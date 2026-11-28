@@ -617,6 +617,29 @@ revoke all on function public.nx_net_poll(), public.nx_net_ingest(text,jsonb), p
   public.nx_res_touch(text,jsonb,text), public.nx_note(text,text), public.nx_find_res(text,text,text,text) from public, anon, authenticated;
 
 -- Activa las extensiones y la tarea de cada minuto (en Supabase: pg_cron y pg_net).
+-- Vuelos de la red para el panel público de salidas (solo indicativo, ruta, avión y estado; sin datos personales)
+create or replace function public.nx_public_flights(p_limit int default 30) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'st' desc, (x->>'ts')::bigint desc), '[]'::jsonb) from (
+    select * from (
+      select jsonb_build_object('id', s.id, 'cs', coalesce(nullif(s.cs,''), s.pilot), 'pilot', s.pilot, 'from', upper(coalesce(s.dep,'')), 'to', upper(coalesce(s.arr,'')),
+             'type', coalesce(s.ac,''), 'plat', s.plat, 'ts', public.nx_ms(coalesce(s.dep_ts, s.first_seen)), 'st', 'live') as x,
+             s.last_seen as seen
+        from public.net_sessions s
+       where s.state = 'live' and s.max_gs >= 30 and s.last_seen > now() - interval '10 minutes'
+         and coalesce(s.dep,'') <> '' and coalesce(s.arr,'') <> ''
+      union all
+      select jsonb_build_object('id', s.id, 'cs', coalesce(nullif(s.cs,''), s.pilot), 'pilot', s.pilot, 'from', l.data->>'from', 'to', l.data->>'to',
+             'type', coalesce(l.data->>'type',''), 'plat', s.plat, 'ts', (l.data->>'depTs')::bigint, 'st', 'done'),
+             s.last_seen
+        from public.net_sessions s join public.nx_docs l on l.coll = 'log' and l.id = s.log_id
+       where s.state = 'done' and l.data->>'status' = 'Completado' and s.last_seen > now() - interval '48 hours'
+    ) q order by seen desc limit greatest(1, least(coalesce(p_limit,30), 60))
+  ) z
+$$;
+revoke all on function public.nx_public_flights(int) from public;
+grant execute on function public.nx_public_flights(int) to anon, authenticated;
+
 do $$
 begin
   begin create extension if not exists pg_net; exception when others then raise notice 'pg_net: activa la extensión en Database → Extensions'; end;

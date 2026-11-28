@@ -21,6 +21,7 @@ async function cloudPull(){const sb=CL.sb;
   const rows=await fetchAll(()=>sb.from('nx_docs').select('coll,id,owner,data').order('updated_at',{ascending:true}));
   const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
+  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
   const sess=S.session;
   Object.keys(CAR).forEach(c=>{S[c]=[]});S.enroll={};S.delReq=[];S.revReq=[];
   rows.forEach(r=>{const c=r.coll;if(CAR[c])S[c].push(r.data);else if(COBJ.includes(c))S[c]=r.data;else if(c==='enroll')S.enroll[r.id]=r.data;else if(c==='delReq')S.delReq.push(r.id);else if(c==='revReq')S.revReq.push(r.id);else if(c==='site'){S.maint=!!r.data.maint;S.incSeq=r.data.incSeq||{}}});
@@ -34,7 +35,7 @@ async function cloudPull(){const sb=CL.sb;
   CL.snap=new Map();docsOf().forEach((d,k)=>{if(!(CL.dirty&&!rows.length))CL.snap.set(k,JSON.stringify(d.data))});
   CL.psnap={};S.pilots.forEach(p=>CL.psnap[p.id]=JSON.stringify(pilotRows(p)));
   if(CL.uid&&S.session){let k=0;S.log.forEach(e=>{if(e.src==='net'&&e.status==='Completado'&&(e.pilot===S.session.id||S.session.staff)&&!S.tx.some(x=>x.ref==='fl:'+e.id)){flightTx(e);k++}});if(k){settle();setTimeout(()=>cloudPush(),0)}}   /* puntos de los vuelos que cerró el servidor */
-  const sig=JSON.stringify([rows.length,rows.map(r=>r.id).join().length,S.pilots.length,rows.reduce((a,r)=>a+JSON.stringify(r.data).length,0)]);const ch=sig!==CL.sig;CL.sig=sig;CL.loaded=true;return ch}
+  const sig=JSON.stringify([(S.pubfl||[]).map(x=>x.id+x.st).join(),rows.length,rows.map(r=>r.id).join().length,S.pilots.length,rows.reduce((a,r)=>a+JSON.stringify(r.data).length,0)]);const ch=sig!==CL.sig;CL.sig=sig;CL.loaded=true;return ch}
 async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.dirty=true;return}CL.busy=true;CL.dirty=false;const sb=CL.sb;
   try{const cur=docsOf(),up=[],del={};
     cur.forEach((d,k)=>{const js=JSON.stringify(d.data);if(CL.snap.get(k)!==js)up.push({coll:d.coll,id:d.id,owner:d.owner,data:d.data})});

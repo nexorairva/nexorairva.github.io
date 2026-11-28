@@ -4,6 +4,15 @@ const LEGAL=()=>t('NEXORA AIR no está relacionada, afiliada ni vinculada con ni
 const gstats=()=>{const L=S.log.filter(e=>e.status==='Completado');return{pil:S.pilots.filter(p=>!['Pending'].includes(p.status)&&!p.sys).length,h:metric(L,'hours')+S.pilots.filter(p=>p.status!=='Pending'&&!p.sys).reduce((a,p)=>a+(+p.hAdj||0),0),fl:L.length,nm:metric(L,'miles'),ap:Object.keys(S.ap).length,ac:S.fleet.length}};
 const tiles=()=>{const g=gstats();return`<div class="card tiles"><div><b>${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b>${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b>${nf(g.fl)}</b><span>${t('vuelos','flights')}</span></div><div><b>${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b>${g.ap}</b><span>${t('aeropuertos','airports')}</span></div></div>`};
 const nextFlights=n=>instances().filter(i=>!i.blocked&&i.free>0).sort((a,b)=>a.ts-b.ts).slice(0,n),boardFlights=n=>instances().sort((a,b)=>a.ts-b.ts).slice(0,n);
+/* Vuelos reales de la red (VATSIM/IVAO) con indicativo NXR: en directo y aterrizados en las últimas 48 h */
+const icaoX=()=>{const n=Object.keys(APX).length;if(!icaoX.m||icaoX.n!==n){icaoX.m={};icaoX.n=n;Object.keys(APX).forEach(k=>{if(APX[k][5])icaoX.m[APX[k][5]]=k})}return icaoX.m};
+const apFix=c=>{c=String(c||'').toUpperCase();return S.ap[c]||APX[c]||ICX[c]?c:(icaoX()[c]||c)};
+function realFlights(){if(CL.on)return(S.pubfl||[]).map(x=>({real:1,st:x.st,no:x.cs||x.pilot,from:apFix(x.from),to:apFix(x.to),type:x.type,ts:x.ts,pl:x.plat}));
+  const o=liveFlights().map(f=>({real:1,st:'live',no:f.cs,from:f.from,to:f.to,type:f.ty,ts:Date.now(),pl:f.pl})),lim=Date.now()-48*36e5;
+  S.log.filter(e=>e.status==='Completado'&&e.src==='net'&&(e.arrTs||e.depTs)>lim).sort((a,b)=>b.depTs-a.depTs).forEach(e=>o.push({real:1,st:'done',no:e.cs||e.no,from:apFix(e.from),to:apFix(e.to),type:e.type,ts:e.depTs,pl:e.platform}));return o}
+/* Panel de salidas: primero los vuelos reales y, hasta llegar al mínimo, las salidas programadas */
+function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),sch=instances().filter(i=>i.ts>Date.now()-30*MIN).sort((a,b)=>a.ts-b.ts);
+  return real.concat(sch.slice(0,Math.max(0,min-real.length)))}
 const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)));
   return[`<span class="mono">${i.no}</span>`,rt(i.from,i.to)+`<div class="muted">${esc(apName(i.from))} → ${esc(apName(i.to))}</div>`,`<span class="nw">${fdt(i.ts)}</span>`,fh(i.mins),`${TYPES[i.type].n}`,(soon?pill(t('Salida próxima','Departing soon'),'warn')+' ':'')+tr.map(x=>pill(x.n,'acc')).join(' ')+(port&&me().fav.includes(i.no)?' '+pill('★'):''),
    `<span class="nw">${port?btn('★','favr',i.no,'sm'):''} ${S.session?btn(t('Reservar','Book'),'rsv',i.id,'pri sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`}</span>`]});
