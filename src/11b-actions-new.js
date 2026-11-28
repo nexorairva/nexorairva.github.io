@@ -12,8 +12,9 @@ Object.assign(A,{
  rlcancel:()=>{ui.rl=null;render()},
  rldel:id=>{const r=S.roles.find(x=>x.id===id);if(!r)return;if(S.pilots.some(p=>p.rol===id))return toast(t('Hay miembros con este nivel. Cámbiales el nivel antes de eliminarlo.','Members still have this level. Change theirs first.'));S.roles=S.roles.filter(x=>x.id!==id);aud('Eliminó el nivel',r.n);done(t('Nivel eliminado','Level deleted'),1)},
  stfquit:id=>{const p=P_(id);if(!p)return;if(isAdmin(p)&&S.pilots.filter(isAdmin).length<2)return toast(t('Debe quedar al menos un administrador.','At least one administrator must remain.'));p.rol=null;notify(p.id,t('Tu acceso de staff ha sido retirado.','Your staff access was removed.'));aud('Quitó acceso de staff',p.id);save();if(S.session&&S.session.id===id){go('portal')}else done(t('Acceso retirado','Access removed'),1)},
- soedit:id=>{const x=S.social.find(s=>s.id===id);ui.so=x?Object.assign({},x):null;render()},
- socancel:()=>{ui.so=null;render()},
+ soedit:id=>{const x=S.social.find(s=>s.id===id);ui.so=x?Object.assign({},x):null;ui.soImg=undefined;render()},
+ soimgdel:()=>{ui.soImg=null;render()},
+ socancel:()=>{ui.so=null;ui.soImg=undefined;render()},
  sodel:id=>{S.social=S.social.filter(s=>s.id!==id);aud('Quitó una red social',id);done(t('Red eliminada','Network removed'),1)},
  srel:id=>{const r=R_(id);if(!r)return;cancelRes(r,t('Liberada por el staff','Released by staff'));notify(r.pilot,t('Tu reserva ','Your booking ')+r.from+'-'+r.to+t(' ha sido liberada por el staff.',' was released by staff.'));aud('Liberó una reserva',r.from+'-'+r.to);done(t('Reserva liberada','Booking released'),1)}
 });
@@ -24,7 +25,7 @@ Object.assign(F,{
  asg:(d)=>{const p=P_(d.get('pid')),rol=d.get('rol');if(!p)return;if(isAdmin(p)&&rol!=='admin'&&S.pilots.filter(isAdmin).length<2)return err('asg-err',t('Debe quedar al menos un administrador.','At least one administrator must remain.'));
    p.rol=rol;notify(p.id,t('Se te ha asignado el nivel de staff: ','You were given the staff level: ')+(rol==='admin'?'Admin':(roleOf(p)||{n:'?'}).n));aud('Asignó nivel de staff',p.id+' → '+rol);done(t('Nivel asignado','Level assigned'),1)},
  soc:(d)=>{const url=(d.get('url')||'').trim(),id=d.get('id');if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url))return err('soc-err',t('El enlace debe empezar por https://','The link must start with https://'));
-   const o={id:id||uid('so'),k:d.get('k'),n:d.get('n').trim(),url,d:(d.get('d')||'').trim()};if(o.k==='discord'){const g=(d.get('gid')||'').trim();if(g&&!/^\d{15,22}$/.test(g))return err('soc-err',t('El ID del servidor son solo números (17–19 cifras).','The server ID is digits only (17–19 digits).'));if(g)o.gid=g}const i=S.social.findIndex(x=>x.id===o.id);if(i>=0)S.social[i]=o;else S.social.push(o);ui.so=null;aud('Guardó una red social',o.n);done(t('Red guardada','Network saved'),1)}
+   const o={id:id||uid('so'),k:d.get('k'),n:d.get('n').trim(),url,d:(d.get('d')||'').trim()};if(o.k==='discord'){const g=(d.get('gid')||'').trim();if(g&&!/^\d{15,22}$/.test(g))return err('soc-err',t('El ID del servidor son solo números (17–19 cifras).','The server ID is digits only (17–19 digits).'));if(g)o.gid=g}const im=ui.soImg!==undefined?ui.soImg:((S.social.find(x=>x.id===o.id)||{}).img||'');if(im)o.img=im;ui.soImg=undefined;const i=S.social.findIndex(x=>x.id===o.id);if(i>=0)S.social[i]=o;else S.social.push(o);ui.so=null;aud('Guardó una red social',o.n);done(t('Red guardada','Network saved'),1)}
 });
 document.addEventListener('change',async e=>{const x=e.target;if(x.id&&x.id.startsWith('br-')&&x.files&&x.files[0]){const k=x.id.slice(3),d=await readPng(x.files[0],(k==='logo'||k==='logoDark')?1200:512);x.value='';
   if(!d){toast(t('Solo se admiten archivos PNG válidos.','Only valid PNG files are accepted.'));return}S.brand[k]=d;aud('Cambió imagen de marca',k);save();render();toast(t('Imagen actualizada','Image updated'))}});
@@ -75,3 +76,6 @@ function readLogo(file){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|w
 document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='ptimg'||!x.files||!x.files[0])return;const d=await readLogo(x.files[0]),i=document.getElementById('npt-info');
   if(!d){ui.ptImg=null;if(i)i.textContent=t('Solo se admiten imágenes PNG, JPG o WebP.','Only PNG, JPG or WebP images are accepted.');return}
   ui.ptImg=d;if(i)i.textContent=t('Logo cargado ✓','Logo loaded ✓')});
+
+document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='so-file'||!x.files||!x.files[0])return;const d=await readPng(x.files[0],128);x.value='';
+  if(!d)return toast(t('Solo se admiten archivos PNG válidos.','Only valid PNG files are accepted.'));ui.soImg=d;const pv=document.getElementById('so-prev');if(pv)pv.innerHTML=socIcon({k:(ui.so&&ui.so.k)||'web',img:d})+btn(t('Quitar icono','Remove icon'),'soimgdel','','sm bad')});
