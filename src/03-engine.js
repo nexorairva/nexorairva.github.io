@@ -57,9 +57,11 @@ function modal(h,b,w){$('#modal').innerHTML=b===undefined?'':`<div class="bg" da
 function go(n){if(location.hash.slice(1)===n)render();else location.hash=n}
 
 /* ===== routes (CSV) and airports ===== */
-let RT=[],RTOK=false;
+let RT=[],RTOK=false;const CATV='2026-11-29';
 const BITS=[['A20N',1],['A21N',2],['B738',4],['B789',8],['E195',16]];
 async function loadData(){
+  /* versión del catálogo: al cambiarla se descartan las importaciones guardadas en cada navegador */
+  try{if(localStorage.getItem('nexora-va-catv')!==CATV){localStorage.removeItem('nexora-va-apx');localStorage.removeItem('nexora-va-rt');localStorage.setItem('nexora-va-catv',CATV)}}catch(e){}
   try{const a=await (await fetch('airports.csv')).text();a.split('\n').forEach(l=>{const c=l.split(',');if(c.length>=5&&!APX[c[0]])APX[c[0]]=[+c[1],+c[2],c[3],c[4],c[5]||'',c[6]||'',(c[7]||'').trim()]})}catch(e){}
   try{const x=JSON.parse(localStorage.getItem('nexora-va-apx')||'null');if(x)Object.assign(APX,x)}catch(e){}
   try{let r=null;try{r=localStorage.getItem('nexora-va-rt')}catch(e){}if(!r)r=await (await fetch('routes.csv')).text();RT=r.split('\n').filter(Boolean).map(l=>{const c=l.split(',');return[norm(c[0]),norm(c[1]),+c[2]]});RTOK=true}catch(e){}
