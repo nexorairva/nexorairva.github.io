@@ -15,6 +15,10 @@ const partnersBar=()=>S.partners&&S.partners.length?`<div class="partners"><smal
 const foot=()=>partnersBar()+`<div class="copy">© ${new Date().getFullYear()} NEXORA AIR. ${t('Todos los derechos reservados.','All rights reserved.')}</div><div class="foot"><span>${LEGAL()}</span><span>NEXORA AIR VA · NXR · ${CL.on?t('Datos en la nube (Supabase)','Cloud data (Supabase)'):t('Prototipo con datos de ejemplo guardados en este navegador','Prototype with sample data stored in this browser')} ${CL.on?'':`<button class="btn sm" data-a="reset">${t('Restablecer','Reset')}</button>`}</span></div>`;
 const gateCard=(h,b)=>head(h)+`<div class="card pad stack"><p>${b}</p></div>`;
 function render(){tick();const n=location.hash.slice(1)||'inicio',se=S.session;let out;
+  /* Mantenimiento: quien no es staff solo ve el aviso (el acceso al login sigue abierto para que el staff pueda entrar) */
+  if(S.maint&&n!=='login'&&!isStaff(se?pilot(se.id):null)){
+    $('#app').innerHTML=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}</div></div><main id="main" class="maint-page"><div class="card pad stack" style="text-align:center;align-items:center;margin:8vh auto 0;max-width:560px"><h1>${t('Estamos en mantenimiento','We are under maintenance')}</h1><p>${t('NEXORA AIR está en mantenimiento controlado. Vuelve en unos minutos.','NEXORA AIR is under controlled maintenance. Please come back shortly.')}</p>${se?`<button class="btn sm" data-a="logout" type="button">${t('Cerrar sesión','Log out')}</button>`:`<a class="muted" href="#login" style="font-size:.85rem">${t('Acceso staff','Staff access')}</a>`}</div></main></div>`;
+    document.documentElement.lang=S.lang;setFav();return}
   if((POR[n]||STF[n])&&!se){location.hash='login';return}
   if(STF[n]&&!isStaff(pilot(se.id))){location.hash='portal';return}
   const navL=(items,cur)=>items.map(x=>`<a href="#${x[0]}" ${x[0]===cur?'aria-current="page"':''}>${x[1]}</a>`).join('');
