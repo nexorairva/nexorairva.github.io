@@ -74,7 +74,9 @@ const win=(p,ts=Date.now())=>{const d=new Date(ts),Y=d.getUTCFullYear(),M=d.getU
   if(p==='year')return[ts-365*DAY,ts+1];
   if(p==='all')return[0,ts+DAY];
   return[Date.UTC(Y,0,1),Date.UTC(Y+1,0,1)]};
-const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[e.from,e.to])).size:m==='long'?L.filter(e=>e.nm>=3000).length:0;
+const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[e.from,e.to])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
+/* un reto puede exigir una aeronave o categoría (c.ac): solo cuentan los vuelos que la cumplen */
+const chL=(c,L)=>c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;
 const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
 const pilot=id=>S.pilots.find(p=>p.id===id)||{id,name:id,status:'?'};
 const me=()=>S.session&&pilot(S.session.id);
@@ -146,8 +148,8 @@ function seed(){
 function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
   S.pilots.forEach(p=>{const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
-  CHALL.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:c.badge,rw:c.rw}});
-  MISS.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:c.badge,rw:c.rw}});
+  CHALL.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:c.badge,rw:c.rw}});
+  MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:c.badge,rw:c.rw}});
   BADGES.forEach(b=>{if(b.f(L))want['bd:'+b.id]={pts:30,xp:20,why:'Logro: '+b.n}});
   S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:ev.badge,rw:ev.rw}});
   S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]);
