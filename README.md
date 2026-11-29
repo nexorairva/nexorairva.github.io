@@ -94,7 +94,7 @@ El formulario de acceso (modo nube) tiene la casilla «Recordarme en este dispos
 - **Exportar** (Pilotos): CSV de usuarios (sin correos ni contraseñas) y de vuelos.
 - **Actividad** (Pilotos): último vuelo, días sin volar y horas de los últimos 30 días; botón «Recordar».
 - **Reportes** (Revisión y soporte): historial de vuelos con filtros y CSV.
-- **Recompensas** (Operaciones): catálogo canjeable con puntos; el piloto canjea desde Estadísticas › Recompensas y el staff entrega o rechaza (el rechazo devuelve los puntos).
+- **Recompensas** (Staff › Operaciones): catálogo de recompensas con nombre, puntos, XP e insignia (imagen PNG opcional). Al crear un evento, vuelo, tour o reto se elige la recompensa y se copian sus puntos e insignia (editables). Las insignias salen en Logros del piloto. La antigua tienda de canje se retiró; los canjes históricos siguen restando puntos y mostrando sus medallas.
 - **Guía administrativa** y **Calendario administrativo** (Administración): manual interno y fechas del staff.
 - **Portal del piloto › Ayuda**: *Tutoriales* (los gestiona el staff en Noticias; texto y hasta 6 vídeos por enlace: YouTube, Vimeo o .mp4 https), *Sugerencias* (tickets con categoría `sug`) y *Enlaces de interés* (el staff añade páginas útiles en Noticias; los pilotos las abren desde Ayuda). Requiere ejecutar `supabase/schema.sql` (migraciones 013 y 014).
 - **Remarks**: cada tipo de vuelo muestra el suyo con botón de copiar en su sección (Rutas, Charter, Tours y Eventos); SimBrief ya los lleva rellenos. Se editan en Staff › Tours, eventos y retos › Remarks.

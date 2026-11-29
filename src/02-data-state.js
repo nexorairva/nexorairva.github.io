@@ -84,7 +84,7 @@ function notify(pid,text){S.notes.push({id:uid('N'),to:pid,text,ts:Date.now(),re
 /* avisa a todo el staff que tenga el permiso indicado; en=texto en inglés, go=sección a la que lleva el botón Revisar */
 function notifyStaff(perm,text,en,go){S.pilots.forEach(p=>{if(isStaff(p)&&can(perm,p))S.notes.push({id:uid('N'),to:p.id,text,en:en||text,ts:Date.now(),read:false,go:go||''})})}
 function aud(a,tg){S.audit.push({ts:Date.now(),who:me()?me().name:'sistema',a,tg:tg||''})}
-function flightTx(e){const b=80+e.nm/8,f=e.kind==='free';S.tx.push({id:uid('X'),pilot:e.pilot,pts:Math.round(f?b*.3:b),xp:Math.round((e.mins*.5+15)*(f?.5:1)),why:(f?'Charter ':'Vuelo ')+e.no+' '+e.from+'-'+e.to,ref:'fl:'+e.id,ts:e.depTs})}
+function flightTx(e){const b=80+e.nm/8,f=e.kind==='free',sf=e.sched?S.flights.find(x=>x.no===e.sched):null,bo=sf&&!f?(sf.pts||0):0;S.tx.push({id:uid('X'),pilot:e.pilot,bg:sf&&sf.badge||undefined,rw:sf&&sf.rw||undefined,pts:Math.round(f?b*.3:b)+bo,xp:Math.round((e.mins*.5+15)*(f?.5:1)),why:(f?'Charter ':'Vuelo ')+e.no+' '+e.from+'-'+e.to,ref:'fl:'+e.id,ts:e.depTs})}
 function addEntry(R,pid,f,depTs,plat,o){const nm=dist(f.from,f.to),mins=cmins(nm,f.type)+Math.round((R()-.4)*6);
   const e=Object.assign({id:uid('L'),pilot:pid,no:pid,kind:'official',from:f.from,to:f.to,type:f.type,platform:plat,depTs,arrTs:depTs+mins*MIN,mins,nm,status:'Completado',session:'S-'+(hs(pid+depTs)%1e6).toString(36).toUpperCase(),sb:'ok',an:[]},o||{});
   S.log.push(e);if(e.status==='Completado')flightTx(e);return e}
@@ -131,10 +131,10 @@ function seed(){
   S.audit=[{ts:D(4),who:'Admin NEXORA',a:'Publicó la normativa v1.0',tg:''},{ts:D(2),who:'Admin NEXORA',a:'Aprobó la plataforma IVAO',tg:'NXR108'}];
   settle(true);save()}
 function settle(silent){S.pilots.forEach(p=>{const L=lE(p.id),want={};
-  TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n}});
-  CHALL.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n}});
-  MISS.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n}});
+  TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
+  CHALL.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:c.badge,rw:c.rw}});
+  MISS.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:c.badge,rw:c.rw}});
   BADGES.forEach(b=>{if(b.f(L))want['bd:'+b.id]={pts:30,xp:20,why:'Logro: '+b.n}});
-  S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n}});
+  S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:ev.badge,rw:ev.rw}});
   S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]);
   Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},want[k]));if(!silent)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
