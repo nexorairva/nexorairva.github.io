@@ -1,12 +1,8 @@
 
-/* ===== Portal del piloto: Remarks, Tutoriales (con vídeo), Sugerencias y Enlaces de interés ===== */
+/* ===== Portal del piloto: Tutoriales (con vídeo), Sugerencias y Enlaces de interés ===== */
 
-/* ---------- Remarks ---------- */
-const RMK=[['flight',['Vuelo oficial','Official flight']],['ff',['Free flight y charter','Free flight and charter']],['tour',['Tour','Tour']],['event',['Evento','Event']],['special',['Especial','Special']]];
-function vPRemarks(){const p=me(),id=p.id,radio=radioCs({no:id});
-  return head('Remarks',t('Cópialos en el campo de remarks de tu plan de vuelo. Al generar el briefing con el botón de SimBrief de tu caso operacional ya van rellenos.','Paste them in the remarks field of your flight plan. When you generate the briefing with the SimBrief button in your operational case they are already filled in.'))+
-  card(t('Tu indicativo','Your callsign'),`<div class="list"><div><span>${t('Indicativo en el plan de vuelo','Flight plan callsign')}</span><b class="mono">${esc(id)}</b></div><div><span>${t('Indicativo por radio','Radio callsign')}</span><b class="mono">${esc(radio)}</b></div></div>`)+
-  `<div class="grid">${RMK.map(r=>{const v=(S.remarks||{})[r[0]]||'';return v?`<div class="card pad stack"><h3>${t(...r[1])}</h3><p class="mono" style="padding:10px;border:1px solid var(--line);border-radius:8px;word-break:break-word">${esc(v)}</p>${btn(t('Copiar remark','Copy remark'),'copy',v,'sm pri')}</div>`:''}).join('')}</div>`}
+/* ---------- Remark de cada tipo de vuelo (se muestra en su sección; SimBrief ya lo lleva relleno) ---------- */
+const remLine=(txt,lbl)=>txt?`<div class="card pad" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="muted">${lbl||'Remark'}</span><code class="mono" style="word-break:break-word">${esc(txt)}</code>${btn(t('Copiar','Copy'),'copy',txt,'sm')}</div>`:'';
 
 /* ---------- Vídeos por enlace (YouTube, Vimeo o archivo .mp4/.webm alojado en otro sitio) ---------- */
 function vidParse(u){u=String(u||'').trim();if(!/^https:\/\//i.test(u))return null;let m;
@@ -23,7 +19,7 @@ function vidHtml(u){const v=vidParse(u);if(!v)return'';
 const TUT0=[
  ['Cómo reservar un vuelo','Del buscador a tu reserva.','En Operaciones pulsa «Buscar vuelo» y te recomendamos 5 vuelos. También puedes reservar una ruta o crear un charter. Al reservar se abre tu caso operacional. La cancelación es libre hasta la salida, incluso tras el check-in.'],
  ['Generar el briefing de SimBrief','Un solo botón, con tu ID ya puesto.','Abre tu reserva y pulsa el botón de SimBrief: el briefing se genera con tu ID de piloto, el indicativo y los remarks ya rellenos. Los datos que se piden van en «Auto» por defecto y puedes cambiarlos. Después verás «Briefing realizado» y podrás hacer el check-in. Ojo: una vez generado el briefing no se puede cambiar la red de vuelo de la reserva.'],
- ['Volar con tu indicativo','Cómo conectarte para que te reconozcamos.','Conéctate a la red de vuelo de tu reserva con el indicativo NXR + tu ID (por ejemplo NXR101). Por radio, el indicativo de la aerolínea es NEXO. Nuestro sistema te reconoce solo: no tienes que hacer nada más. Mira la sección Remarks para copiar los remarks de tu plan.'],
+ ['Volar con tu indicativo','Cómo conectarte para que te reconozcamos.','Conéctate a la red de vuelo de tu reserva con el indicativo NXR + tu ID (por ejemplo NXR101). Por radio, el indicativo de la aerolínea es NEXO. Nuestro sistema te reconoce solo: no tienes que hacer nada más. Los remarks los ves en cada sección (rutas, charter, tours y eventos) y SimBrief ya los lleva puestos.'],
  ['Cómo se valida tu vuelo','Sin papeleo: lo hacemos nosotros.','Cuando cierras el vuelo en la red, lo cerramos y validamos automáticamente (con un margen de unos minutos). Si la ruta no es la reservada o algo no cuadra, pasa a revisión del staff. Los vuelos validados se añaden a tu logbook y suman horas, puntos y progreso.']];
 function vPTut(){const L=(S.tut||[]).slice().sort((a,b)=>a.ts-b.ts);
   return head(t('Tutoriales','Tutorials'),t('Guías y vídeos para sacar el máximo partido a NEXORA AIR.','Guides and videos to get the most out of NEXORA AIR.'))+
@@ -66,7 +62,7 @@ Object.assign(F,{
 });
 
 /* ---------- registro en menús y rutas ---------- */
-POR['p-remarks']=vPRemarks;POR['p-tutoriales']=vPTut;POR['p-enlaces']=vPEnlaces;STF['s-enlaces']=vSEnlaces;SPERM['s-enlaces']='noticias';POR['p-sugerencias']=()=>vSoporte('sug');STF['s-tutoriales']=vSTut;SPERM['s-tutoriales']='noticias';
-Object.assign(TABL,{'p-remarks':['Remarks','Remarks'],'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés','Useful links'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
-{const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales','p-remarks','p-enlaces'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
+POR['p-tutoriales']=vPTut;POR['p-enlaces']=vPEnlaces;STF['s-enlaces']=vSEnlaces;SPERM['s-enlaces']='noticias';POR['p-sugerencias']=()=>vSoporte('sug');STF['s-tutoriales']=vSTut;SPERM['s-tutoriales']='noticias';
+Object.assign(TABL,{'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés','Useful links'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
+{const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales','p-enlaces'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
  sgAdd('s-noticias','s-tutoriales');sgAdd('s-noticias','s-enlaces')}
