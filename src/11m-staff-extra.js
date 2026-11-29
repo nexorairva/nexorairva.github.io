@@ -143,3 +143,6 @@ Object.assign(F,{
    for(let k=1;k<h.length;k++)if(h[k]<=h[k-1])return err('rk-err',t('Cada rango debe pedir más horas que el anterior ('+t(RANKS[k][0],RANKS[k][1])+').','Each rank must need more hours than the previous one ('+t(RANKS[k][0],RANKS[k][1])+').'));
    S.rankCfg={h};aud('Cambió las horas de rango',h.slice(1).join(' / '));done(t('Rangos guardados','Ranks saved'))}
 });
+
+/* el cuadro de rangos vive en la pestaña Pilotos */
+{const base=vSPilotos;STF['s-pilotos']=()=>base()+rkCard()}
