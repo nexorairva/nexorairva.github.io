@@ -374,7 +374,7 @@ function seed(){
   S={v:3,lang:'es',session:null,seq:100,pidSeq:113,ap:JSON.parse(JSON.stringify(AP0)),flights:FL0.map(x=>({no:x[0],from:x[1],to:x[2],m:x[3],type:x[4],slots:x[5],blocked:x[0]==='431'})),
    fleet:[['EC-NXA','A20N','Alhambra'],['EC-NXB','A20N','Giralda'],['EC-NXC','A20N','Montjuïc'],['EC-NXD','A21N','Teide'],['EC-NXE','A21N','Sierra Nevada'],['EC-NXF','B738','Cibeles'],['EC-NXG','B738','Retiro'],['EC-NXJ','B789','Quijote'],['EC-NXK','B789','Atlántico'],['EC-NXL','E195','Duero']].map(x=>({reg:x[0],type:x[1],name:x[2],desc:DESC[x[1]],img:x[1]==='A20N'?GALL.slice():[]})),tours:JSON.parse(JSON.stringify(TOURS0)),
    pilots:[],log:[],tx:[],res:[],enroll:{},prefs:{},accept:[],notes:[],audit:[],tickets:[],inc:[],incSeq:{},news:[],groups:[],events:[],cal:[],sec:[],maint:false,delReq:[],revReq:[],att:{},routeCodes:{},
-   intg:[],notam:[],rew:[],redeem:[],guide:[],acal:[],tut:[],lnk:[],
+   intg:[],notam:[],rew:[],redeem:[],guide:[],acal:[],tut:[],lnk:[],types:[],
    remarks:{ff:'NEXORA AIR VA | FREE FLIGHT | NXR',flight:'NEXORA AIR VA | NXR | VUELO OFICIAL',tour:'NEXORA AIR VA | NXR | TOUR',event:'NEXORA AIR VA | NXR | EVENTO',special:'NEXORA AIR VA | NXR | ESPECIAL'},
    docs:{norm:{v:'1.0',ts:D(300),text:'Los pilotos vuelan con respeto a la red, a los controladores y a la comunidad. Una cuenta por persona. Los vuelos se reservan antes de realizarse y se completan con la plataforma elegida.'},
     terms:{v:'1.0',ts:D(300),text:'NEXORA AIR VA es un servicio de simulación sin ánimo de lucro. El uso de la plataforma implica aceptar estas condiciones y la normativa vigente.'},
@@ -413,9 +413,9 @@ function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot=
   Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},want[k]));if(!silent)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
 /* ===== modo nube: Supabase (PostgreSQL + Auth). Sin public/config.js la web funciona en modo demo local ===== */
 const CL={on:false,sb:null,uid:null,snap:new Map(),psnap:{},busy:false,dirty:false,timer:null,cat:null,loaded:false,sig:''};
-const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id']};
+const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],types:['k']};
 const COBJ=['brand','docs','remarks','ap','routeCodes','apo'];
-const CATS=['flights','fleet','tours','social','roles','intg','news','events','cal','chall','partners','dl','notam','rew','guide','acal','tut','lnk'];
+const CATS=['flights','fleet','tours','social','roles','intg','news','events','cal','chall','partners','dl','notam','rew','guide','acal','tut','lnk','types'];
 const loadSB=()=>new Promise((ok,ko)=>{if(window.supabase)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=ok;s.onerror=()=>ko(new Error('supabase-js'));document.head.appendChild(s)});
 function cloudBlank(){seed();CL.cat={};CATS.forEach(k=>CL.cat[k]=JSON.parse(JSON.stringify(S[k]||[])));CL.cat.roles=clone(DEF_ROLES);CL.cat.social=clone(DEF_SOCIAL);
   ['pilots','log','tx','res','notes','audit','tickets','inc','sec','accept','live','delReq','revReq','redeem'].concat(CATS).forEach(k=>S[k]=[]);S.enroll={};S.brand={};S.session=null;S.maint=false}
@@ -475,12 +475,42 @@ async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anon
     cloudBlank();await cloudPull();
     setInterval(async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(await cloudPull())render()}catch(e){}},45000);
     return true}catch(e){console.error(e);CL.on=false;return false}}
+/* ===== Catálogo de tipos de aeronave (designadores OACI, Doc 8643) =====
+   [OACI, fabricante, modelo, alcance típico (nm), crucero (kt), asientos típicos]. Valores orientativos: el staff puede ajustarlos al añadir el modelo a mano. */
+const ACAT=[
+['A318','Airbus','A318',3100,440,107],['A319','Airbus','A319',3700,440,124],['A320','Airbus','A320ceo',3300,440,150],['A321','Airbus','A321ceo',3200,440,185],
+['A19N','Airbus','A319neo',3750,440,140],['A20N','Airbus','A320neo',3300,440,180],['A21N','Airbus','A321neo',3800,440,220],
+['BCS1','Airbus','A220-100',3400,447,120],['BCS3','Airbus','A220-300',3350,447,145],
+['A306','Airbus','A300-600',4000,450,266],['A310','Airbus','A310',4800,450,220],
+['A332','Airbus','A330-200',7250,470,250],['A333','Airbus','A330-300',6350,470,277],['A338','Airbus','A330-800',8150,470,257],['A339','Airbus','A330-900',7200,470,287],
+['A342','Airbus','A340-200',7800,470,261],['A343','Airbus','A340-300',6700,470,295],['A345','Airbus','A340-500',9000,470,313],['A346','Airbus','A340-600',7500,470,380],
+['A359','Airbus','A350-900',8100,488,315],['A35K','Airbus','A350-1000',8700,488,366],['A388','Airbus','A380-800',8000,490,525],
+['B712','Boeing','717-200',2060,430,106],['B733','Boeing','737-300',2255,430,140],['B734','Boeing','737-400',2060,430,150],['B735','Boeing','737-500',2400,430,120],
+['B736','Boeing','737-600',3200,440,110],['B737','Boeing','737-700',3010,440,128],['B738','Boeing','737-800',2900,435,189],['B739','Boeing','737-900',2900,440,180],
+['B37M','Boeing','737 MAX 7',3850,440,138],['B38M','Boeing','737 MAX 8',3550,440,178],['B39M','Boeing','737 MAX 9',3550,440,193],['B3XM','Boeing','737 MAX 10',3100,440,204],
+['B752','Boeing','757-200',3900,450,200],['B753','Boeing','757-300',3400,450,243],
+['B762','Boeing','767-200',6600,460,214],['B763','Boeing','767-300',5990,470,250],['B764','Boeing','767-400',5625,470,245],
+['B772','Boeing','777-200',7065,490,305],['B77L','Boeing','777-200LR',8555,490,301],['B773','Boeing','777-300',6030,490,368],['B77W','Boeing','777-300ER',7370,490,396],
+['B788','Boeing','787-8',7305,488,242],['B789','Boeing','787-9',7000,490,296],['B78X','Boeing','787-10',6430,488,330],
+['B744','Boeing','747-400',7260,490,416],['B748','Boeing','747-8',7730,490,410],
+['E135','Embraer','ERJ-135',1750,410,37],['E145','Embraer','ERJ-145',1550,410,50],
+['E170','Embraer','E170',2150,430,72],['E75S','Embraer','E175',2200,430,78],['E75L','Embraer','E175 (long wing)',2200,430,78],['E190','Embraer','E190',2450,430,100],['E195','Embraer','E195',2300,420,124],
+['E290','Embraer','E190-E2',2800,440,106],['E295','Embraer','E195-E2',2600,440,132],
+['AT43','ATR','ATR 42-300',700,265,48],['AT45','ATR','ATR 42-500',700,300,48],['AT72','ATR','ATR 72-500',800,275,70],['AT76','ATR','ATR 72-600',900,275,70],
+['CRJ2','Bombardier','CRJ-200',1700,430,50],['CRJ7','Bombardier','CRJ-700',1550,430,70],['CRJ9','Bombardier','CRJ-900',1550,440,90],['CRJX','Bombardier','CRJ-1000',1650,440,100],
+['DH8C','De Havilland Canada','Dash 8-300',800,285,50],['DH8D','De Havilland Canada','Dash 8 Q400',1100,360,78],
+['F100','Fokker','100',1700,430,100],['MD11','McDonnell Douglas','MD-11',6800,480,293],['MD82','McDonnell Douglas','MD-82',2050,430,150],['MD83','McDonnell Douglas','MD-83',2900,430,150],['MD88','McDonnell Douglas','MD-88',2050,430,150],
+['SF34','Saab','340',900,280,34],['SB20','Saab','2000',1300,360,50],['RJ85','BAe','Avro RJ85',1650,390,92],['SU95','Sukhoi','Superjet 100',2500,440,98],
+['C208','Cessna','208 Caravan',1070,175,9],['PC12','Pilatus','PC-12',1800,270,9],['B350','Beechcraft','King Air 350',1800,300,9],['DHC6','De Havilland Canada','DHC-6 Twin Otter',770,150,19]
+];
+/* los modelos añadidos por el staff (S.types) se incorporan a TYPES, que usa todo el resto de la web */
+function rebuildTypes(){(S.types||[]).forEach(x=>{if(x&&x.k)TYPES[x.k]={mf:x.mf,n:x.n,r:+x.r||0,v:+x.v||0,seats:+x.seats||0}})}
 
 /* ===== engine ===== */
 const ACTIVE=['reserved','checkedin','flying','review'];
 const myRes=pid=>S.res.filter(r=>r.pilot===pid&&ACTIVE.includes(r.status)).sort((a,b)=>a.depTs-b.depTs);
 function accepted(p){return['norm','terms','priv'].every(d=>S.accept.some(a=>a.pid===p.id&&a.doc===d&&a.v===S.docs[d].v))}
-function tick(){const now=Date.now();
+function tick(){const now=Date.now();rebuildTypes();
   S.pilots.forEach(p=>{if(p.status==='Suspended'&&p.susp&&!p.susp.ended&&p.susp.until<now)p.susp.ended=true;
     if(p.status==='Active'){const l=S.log.filter(e=>e.pilot===p.id).map(e=>e.depTs);const last=Math.max(p.joined,...l);if(now-last>90*DAY){p.status='Inactive';notify(p.id,t('Tu cuenta está marcada como inactiva. Completa un vuelo para reactivarla.','Your account is marked inactive. Complete a flight to reactivate it.'))}}});
   S.inc.forEach(i=>{if(i.responded||!['Abierta','Reabierta'].includes(i.st))return;const rem=i.deadline-now;
@@ -551,7 +581,8 @@ function importRoutes(txt){const L=txt.split(/\r?\n/).filter(Boolean),p=new Map(
   else L.forEach(l=>{const c=l.split(',');if(/^[A-Za-z]{3}$/.test(c[0])&&/^[A-Za-z]{3}$/.test(c[1]))p.set(c[0].toUpperCase()+','+c[1].toUpperCase(),+c[2]||0)});
   if(!p.size)return 0;const out=[...p].map(([k,m])=>k+','+m).join('\n');try{localStorage.setItem('nexora-va-rt',out)}catch(e){return -1}return p.size}
 const holds=pid=>S.res.filter(r=>r.pilot===pid&&r.kind==='route'&&['reserved','checkedin','flying'].includes(r.status));
-function compat(nm,mask){return Object.keys(TYPES).filter(k=>TYPES[k].r*.9>=nm).sort((a,b)=>((mask&BITS.find(x=>x[0]===b)[1])?1:0)-((mask&BITS.find(x=>x[0]===a)[1])?1:0))}
+function compat(nm,mask){return Object.keys(TYPES).filter(k=>TYPES[k].r*.9>=nm).sort((a,b)=>((mask&bitOf(b))?1:0)-((mask&bitOf(a))?1:0))}
+const bitOf=k=>{const b=BITS.find(x=>x[0]===k);return b?b[1]:0};
 function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyNot(p);if(e){toast(e);return}const nm=dist(a,b);
   if(!nm){toast(t('Faltan las coordenadas de un aeropuerto. Importa airports.dat desde Staff › Aeropuertos.','Airport coordinates are missing. Import airports.dat from Staff › Airports.'));return}
   if(holds(p.id).length>=3){toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));return}
@@ -906,7 +937,7 @@ function ensure(){let ch=0;
   if(!S.partners)S.partners=[];
   if(!S.apo)S.apo={};
   if(!S.dl)S.dl=[];S.intg=(S.intg||[]).filter(x=>x.id);
-  ['notam','rew','redeem','guide','acal','tut','lnk'].forEach(k=>{if(!S[k])S[k]=[]});
+  ['notam','rew','redeem','guide','acal','tut','lnk','types'].forEach(k=>{if(!S[k])S[k]=[]});
   TOURS=S.tours;syncCh();
   if(ch&&!CL.on)save()}
 /* ----- marca ----- */
@@ -2001,6 +2032,32 @@ POR['p-tutoriales']=vPTut;POR['p-enlaces']=vPEnlaces;STF['s-enlaces']=vSEnlaces;
 Object.assign(TABL,{'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés','Useful links'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
 {const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales','p-enlaces'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
  sgAdd('s-noticias','s-tutoriales');sgAdd('s-noticias','s-enlaces')}
+/* ===== Staff › Flota: modelos de aeronave (lista OACI o a mano) ===== */
+const BASE_T=['A20N','A21N','B738','B789','E195'];
+const mdUse=k=>S.fleet.filter(a=>a.type===k).length+S.flights.filter(f=>f.type===k).length+S.res.filter(r=>r.type===k&&ACTIVE.includes(r.status)).length;
+function vModelos(){const e=ui.md||null,own=new Set(Object.keys(TYPES)),free=ACAT.filter(x=>!own.has(x[0]));
+  return card(t('Modelos de aeronave','Aircraft models'),`<div class="pad muted">${t('Los modelos que añadas aquí aparecen al dar de alta una aeronave. El código es el designador OACI del tipo (el mismo que usa SimBrief).','Models added here appear when registering an aircraft. The code is the ICAO type designator (the same one SimBrief uses).')}</div>`+
+    tbl([t('Código','Code'),t('Modelo','Model'),'>'+t('Alcance (nm)','Range (nm)'),'>'+t('Crucero (kt)','Cruise (kt)'),'>'+t('Asientos','Seats'),'>'+t('En uso','In use'),''],Object.keys(TYPES).map(k=>{const x=TYPES[k],c=!BASE_T.includes(k);
+      return[`<span class="mono">${esc(k)}</span>`,esc(x.mf+' '+x.n),'>'+nf(x.r),'>'+x.v,'>'+x.seats,'>'+mdUse(k),c?`<span class="nw">${ico2('mdedit',k,t('Editar','Edit'),'✎')} ${ico2('mddel',k,t('Eliminar','Delete'),'🗑','bad')}</span>`:`<span class="muted">${t('Base','Built-in')}</span>`]}),''))+
+  `<form data-f="mdc" class="card form pad"><h2 class="full">${t('Añadir de la lista oficial','Add from the official list')}</h2>${sel('mdc','k',t('Tipo de aeronave (código OACI)','Aircraft type (ICAO code)'),free.map(x=>[x[0],x[0]+' · '+x[1]+' '+x[2]]))}<p class="full muted">${t('Se rellenan alcance, velocidad y asientos típicos; luego puedes ajustarlos con «Editar».','Typical range, speed and seats are filled in; you can adjust them later with “Edit”.')}</p><div class="full err" id="mdc-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Añadir modelo','Add model')}</button></div></form>`+
+  `<form data-f="mdm" class="card form pad"><h2 class="full">${e?t('Editar modelo','Edit model'):t('Añadir a mano','Add manually')}</h2>${e?`<input type="hidden" name="old" value="${esc(e.k)}">`:''}${fld('mdm','k',t('Código OACI (2-4 letras o cifras)','ICAO code (2-4 letters or digits)'),'text','required pattern="[A-Za-z0-9]{2,4}" maxlength="4" style="text-transform:uppercase"'+(e?' readonly':''),e?e.k:'')}${fld('mdm','mf',t('Fabricante','Manufacturer'),'text','required maxlength="30"',e?e.mf:'')}${fld('mdm','n',t('Modelo','Model'),'text','required maxlength="30"',e?e.n:'')}${fld('mdm','r',t('Alcance típico (nm)','Typical range (nm)'),'number','required min="100" max="10000"',e?e.r:'')}${fld('mdm','v',t('Velocidad de crucero (kt)','Cruise speed (kt)'),'number','required min="80" max="700"',e?e.v:'')}${fld('mdm','seats',t('Asientos','Seats'),'number','required min="1" max="900"',e?e.seats:'')}<div class="full err" id="mdm-err" hidden></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Añadir modelo','Add model')}</button>${e?btn(t('Cancelar','Cancel'),'mdcancel','','sm'):''}</div></form>`}
+Object.assign(A,{
+ mdedit:k=>{const x=(S.types||[]).find(y=>y.k===k);if(!x)return;ui.md=Object.assign({},x);render();scrollEnd()},mdcancel:()=>{ui.md=null;render()},
+ mddel:k=>{const u=mdUse(k);if(u)return toast(t('No se puede eliminar: hay aeronaves, vuelos o reservas que lo usan.','Cannot delete: aircraft, flights or bookings use it.'));
+   confirmModal(t('Eliminar modelo','Delete model'),t('Se quitará ','Remove ')+esc(k)+t(' de la lista de modelos.',' from the model list.'),'mddel',k)}
+});
+Object.assign(F,{
+ mdc:d=>{const x=ACAT.find(y=>y[0]===d.get('k'));if(!x||TYPES[x[0]])return err('mdc-err',t('Ese modelo ya está añadido.','That model is already added.'));
+   if(!S.types)S.types=[];S.types.push({k:x[0],mf:x[1],n:x[2],r:x[3],v:x[4],seats:x[5]});rebuildTypes();aud('Añadió modelo de aeronave',x[0]);done(t('Modelo añadido: ','Model added: ')+x[0],1)},
+ mdm:d=>{const old=d.get('old'),k=(d.get('k')||'').trim().toUpperCase(),mf=(d.get('mf')||'').trim(),n=(d.get('n')||'').trim(),r=Math.round(+d.get('r')),v=Math.round(+d.get('v')),seats=Math.round(+d.get('seats'));
+   if(!/^[A-Z0-9]{2,4}$/.test(k))return err('mdm-err',t('El código debe tener 2 a 4 letras o cifras.','The code must have 2 to 4 letters or digits.'));
+   if(!mf||!n)return err('mdm-err',t('Indica fabricante y modelo.','Enter manufacturer and model.'));
+   if(!(r>=100&&r<=10000)||!(v>=80&&v<=700)||!(seats>=1&&seats<=900))return err('mdm-err',t('Revisa alcance (100-10000 nm), velocidad (80-700 kt) y asientos (1-900).','Check range (100-10000 nm), speed (80-700 kt) and seats (1-900).'));
+   if(!S.types)S.types=[];const cur=old?S.types.find(x=>x.k===old):null;if(!cur&&TYPES[k])return err('mdm-err',t('Ese código ya existe.','That code already exists.'));
+   if(cur)Object.assign(cur,{mf,n,r,v,seats});else S.types.push({k,mf,n,r,v,seats});rebuildTypes();ui.md=null;aud(cur?'Editó modelo de aeronave':'Añadió modelo de aeronave',k);done(t('Modelo guardado: ','Model saved: ')+k,1)},
+ mddel:d=>{const k=d.get('id');if(mdUse(k))return done(t('No se puede eliminar: está en uso.','Cannot delete: in use.'));S.types=(S.types||[]).filter(x=>x.k!==k);delete TYPES[k];aud('Eliminó modelo de aeronave',k);done(t('Modelo eliminado','Model deleted'))}
+});
+{const base=vSFlota;STF['s-flota']=()=>base()+vModelos()}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

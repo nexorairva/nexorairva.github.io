@@ -3,7 +3,7 @@
 const ACTIVE=['reserved','checkedin','flying','review'];
 const myRes=pid=>S.res.filter(r=>r.pilot===pid&&ACTIVE.includes(r.status)).sort((a,b)=>a.depTs-b.depTs);
 function accepted(p){return['norm','terms','priv'].every(d=>S.accept.some(a=>a.pid===p.id&&a.doc===d&&a.v===S.docs[d].v))}
-function tick(){const now=Date.now();
+function tick(){const now=Date.now();rebuildTypes();
   S.pilots.forEach(p=>{if(p.status==='Suspended'&&p.susp&&!p.susp.ended&&p.susp.until<now)p.susp.ended=true;
     if(p.status==='Active'){const l=S.log.filter(e=>e.pilot===p.id).map(e=>e.depTs);const last=Math.max(p.joined,...l);if(now-last>90*DAY){p.status='Inactive';notify(p.id,t('Tu cuenta está marcada como inactiva. Completa un vuelo para reactivarla.','Your account is marked inactive. Complete a flight to reactivate it.'))}}});
   S.inc.forEach(i=>{if(i.responded||!['Abierta','Reabierta'].includes(i.st))return;const rem=i.deadline-now;
@@ -74,7 +74,8 @@ function importRoutes(txt){const L=txt.split(/\r?\n/).filter(Boolean),p=new Map(
   else L.forEach(l=>{const c=l.split(',');if(/^[A-Za-z]{3}$/.test(c[0])&&/^[A-Za-z]{3}$/.test(c[1]))p.set(c[0].toUpperCase()+','+c[1].toUpperCase(),+c[2]||0)});
   if(!p.size)return 0;const out=[...p].map(([k,m])=>k+','+m).join('\n');try{localStorage.setItem('nexora-va-rt',out)}catch(e){return -1}return p.size}
 const holds=pid=>S.res.filter(r=>r.pilot===pid&&r.kind==='route'&&['reserved','checkedin','flying'].includes(r.status));
-function compat(nm,mask){return Object.keys(TYPES).filter(k=>TYPES[k].r*.9>=nm).sort((a,b)=>((mask&BITS.find(x=>x[0]===b)[1])?1:0)-((mask&BITS.find(x=>x[0]===a)[1])?1:0))}
+function compat(nm,mask){return Object.keys(TYPES).filter(k=>TYPES[k].r*.9>=nm).sort((a,b)=>((mask&bitOf(b))?1:0)-((mask&bitOf(a))?1:0))}
+const bitOf=k=>{const b=BITS.find(x=>x[0]===k);return b?b[1]:0};
 function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyNot(p);if(e){toast(e);return}const nm=dist(a,b);
   if(!nm){toast(t('Faltan las coordenadas de un aeropuerto. Importa airports.dat desde Staff › Aeropuertos.','Airport coordinates are missing. Import airports.dat from Staff › Airports.'));return}
   if(holds(p.id).length>=3){toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));return}
