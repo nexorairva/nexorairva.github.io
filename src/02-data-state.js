@@ -42,13 +42,15 @@ const TOURS0=[];   // sin tours de ejemplo: los crea el staff
 let TOURS=TOURS0;
 let CHALL=[],MISS=[];   // retos creados por el staff (S.chall): desafíos (k:'ch') y misiones (k:'ms')
 function syncCh(){S.chall=S.chall||[];CHALL=S.chall.filter(c=>c.k!=='ms');MISS=S.chall.filter(c=>c.k==='ms')}
-const BADGES=[{id:'b1',n:'Primer vuelo',d:'Completa tu primer vuelo.',f:(L)=>L.length>=1},{id:'b2',n:'Diez vuelos',d:'Completa 10 vuelos.',f:L=>L.length>=10},{id:'b3',n:'50 horas',d:'Acumula 50 horas.',f:L=>metric(L,'hours')>=50},
- {id:'b4',n:'Cinco aeropuertos',d:'Visita 5 aeropuertos.',f:L=>metric(L,'airports')>=5},{id:'b5',n:'Tres modelos',d:'Vuela 3 modelos distintos.',f:L=>new Set(L.map(e=>e.type)).size>=3},
- {id:'h1',n:'Noctámbulo',d:'Despega entre 00:00z y 05:00z.',hid:1,f:L=>L.some(e=>new Date(e.depTs).getUTCHours()<5)},{id:'h2',n:'Doblete',d:'Dos vuelos el mismo día.',hid:1,f:L=>new Set(L.map(e=>iso(e.depTs))).size<L.length},
- {id:'h3',n:'Cruce oceánico',d:'Un vuelo de más de 3.000 nm.',hid:1,f:L=>L.some(e=>e.nm>3000)}];
+/* Retos base (antes «logros»): de por vida, vienen hechos y el staff puede concederlos a mano (p.man) si falla un reporte de vuelos u horas */
+const LGR=[['b1','Primer vuelo','First flight','Completa tu primer vuelo.','Complete your first flight.','flights',1],['b2','Diez vuelos','Ten flights','Completa 10 vuelos.','Complete 10 flights.','flights',10],['b3','50 horas','50 hours','Acumula 50 horas de vuelo.','Log 50 flight hours.','hours',50],
+ ['b4','Cinco aeropuertos','Five airports','Visita 5 aeropuertos distintos.','Visit 5 different airports.','airports',5],['b5','Tres modelos','Three models','Vuela 3 modelos de avión distintos.','Fly 3 different aircraft models.','types',3],
+ ['h1','Noctámbulo','Night owl','Despega entre las 00:00z y las 05:00z.','Depart between 00:00z and 05:00z.','night',1,1],['h2','Doblete','Double','Haz dos vuelos el mismo día.','Fly twice on the same day.','double',1,1],
+ ['h3','Cruce oceánico','Ocean crossing','Un vuelo de más de 3.000 nm.','A flight of over 3,000 nm.','long',1,1]].map(x=>({id:'lg-'+x[0],base:1,leg:x[0],k:'ch',n:x[1],ne:x[2],d:x[3],de:x[4],m:x[5],g:x[6],hid:x[7]||0,per:'all',pts:30,xp:20}));
+const ALLCH=()=>[...LGR,...CHALL,...MISS];
 const GALL=['img/livery.jpg','img/front.jpg','img/rear.jpg','img/winglet.jpg','img/engine.jpg','img/top.jpg'];
 const DESC={A20N:'Avión de pasillo único de nueva generación, base de la red de corto y medio radio de NEXORA AIR.',A21N:'Versión alargada del A320neo con más capacidad para rutas de alta demanda.',B738:'Reactor de pasillo único, fiable y versátil, para rutas europeas e islas.',B789:'Bimotor de fuselaje ancho para los vuelos de largo radio y transoceánicos.',E195:'Jet regional para rutas cortas y aeropuertos de menor tamaño.'};
-const STAFFB=['Fundador','Embajador','Instructor'];
+const STAFFB=['Fundador','Embajador','Instructor'];   /* títulos honoríficos que el staff puede dar a mano */
 const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use'],priv:['Política de privacidad','Privacy Policy']};
 
 /* ===== geo / calc ===== */
@@ -74,7 +76,7 @@ const win=(p,ts=Date.now())=>{const d=new Date(ts),Y=d.getUTCFullYear(),M=d.getU
   if(p==='year')return[ts-365*DAY,ts+1];
   if(p==='all')return[0,ts+DAY];
   return[Date.UTC(Y,0,1),Date.UTC(Y+1,0,1)]};
-const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[e.from,e.to])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
+const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[e.from,e.to])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
 /* un reto puede exigir una aeronave o categoría (c.ac): solo cuentan los vuelos que la cumplen */
 const chL=(c,L)=>c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;
 const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
@@ -153,9 +155,9 @@ function seed(){
 function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
   S.pilots.forEach(p=>{const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
-  CHALL.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:bgOf(c),rw:c.rw}});
-  MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
-  BADGES.forEach(b=>{if(b.f(L))want['bd:'+b.id]={pts:30,xp:20,why:'Logro: '+b.n}});
+  [...LGR,...CHALL].forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw,leg:c.leg}});
+  MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
   S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:bgOf(ev),rw:ev.rw}});
+  const leg=new Set(S.tx.filter(x=>x.pilot===p.id&&/^bd:/.test(x.ref)).map(x=>x.ref.slice(3)));   /* logros antiguos: se conservan sin avisar de nuevo */
   S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]);
-  Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},want[k]));if(!silent)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
+  Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){const w0=Object.assign({},want[k]),old=w0.leg&&leg.has(w0.leg);delete w0.leg;S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},w0));if(!silent&&!old)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
