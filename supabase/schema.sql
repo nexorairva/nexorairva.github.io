@@ -72,7 +72,7 @@ $$;
 --  own    : cada piloto escribe lo suyo    secure  : solo staff
 create or replace function public.coll_kind(c text) returns text language sql immutable as $$
   select case
-    when c in ('fleet','tours','events','cal','chall','flights','news','social','partners','dl','notam','rew','brand','docs','ap','apo','routeCodes','remarks','site') then 'public'
+    when c in ('fleet','tours','events','cal','chall','flights','news','social','partners','dl','notam','rew','brand','docs','ap','apo','routeCodes','remarks','site','types') then 'public'
     when c in ('roles','res','log','tx','tut','lnk') then 'shared'
     when c in ('notes','tickets','inc','enroll','accept','delReq','revReq','redeem') then 'own'
     else 'secure'
@@ -80,7 +80,7 @@ create or replace function public.coll_kind(c text) returns text language sql im
 $$;
 create or replace function public.coll_perm(c text) returns text language sql immutable as $$
   select case
-    when c in ('fleet','ap','apo') then 'flota'
+    when c in ('fleet','ap','apo','types') then 'flota'
     when c in ('tours','events','cal','chall','flights','routeCodes','remarks','dl','rew','redeem','acal') then 'operaciones'
     when c in ('news','docs','notam','guide','tut','lnk') then 'noticias'
     when c = 'social' then 'redes'
