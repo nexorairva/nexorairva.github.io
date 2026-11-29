@@ -99,7 +99,9 @@ function notify(pid,text){S.notes.push({id:uid('N'),to:pid,text,ts:Date.now(),re
 /* avisa a todo el staff que tenga el permiso indicado; en=texto en inglés, go=sección a la que lleva el botón Revisar */
 function notifyStaff(perm,text,en,go){S.pilots.forEach(p=>{if(isStaff(p)&&can(perm,p))S.notes.push({id:uid('N'),to:p.id,text,en:en||text,ts:Date.now(),read:false,go:go||''})})}
 function aud(a,tg){S.audit.push({ts:Date.now(),who:me()?me().name:'sistema',a,tg:tg||''})}
-function flightTx(e){const b=80+e.nm/8,f=e.kind==='free',sf=e.sched?S.flights.find(x=>x.no===e.sched):null,bo=sf&&!f?(sf.pts||0):0;S.tx.push({id:uid('X'),pilot:e.pilot,bg:sf&&sf.badge||undefined,rw:sf&&sf.rw||undefined,pts:Math.round(f?b*.3:b)+bo,xp:Math.round((e.mins*.5+15)*(f?.5:1)),why:(f?'Charter ':'Vuelo ')+e.no+' '+e.from+'-'+e.to,ref:'fl:'+e.id,ts:e.depTs})}
+/* nombre de la insignia de un tour/evento/reto/vuelo: sale del catalogo (S.rew); 'badge' es solo herencia de datos antiguos */
+function bgOf(o){const r=o&&o.rw&&(S.rew||[]).find(x=>x.id===o.rw);return r?r.n:(o&&o.badge)||undefined}
+function flightTx(e){const b=80+e.nm/8,f=e.kind==='free',sf=e.sched?S.flights.find(x=>x.no===e.sched):null,bo=sf&&!f?(sf.pts||0):0;S.tx.push({id:uid('X'),pilot:e.pilot,bg:sf&&bgOf(sf)||undefined,rw:sf&&sf.rw||undefined,pts:Math.round(f?b*.3:b)+bo,xp:Math.round((e.mins*.5+15)*(f?.5:1)),why:(f?'Charter ':'Vuelo ')+e.no+' '+e.from+'-'+e.to,ref:'fl:'+e.id,ts:e.depTs})}
 function addEntry(R,pid,f,depTs,plat,o){const nm=dist(f.from,f.to),mins=cmins(nm,f.type)+Math.round((R()-.4)*6);
   const e=Object.assign({id:uid('L'),pilot:pid,no:pid,kind:'official',from:f.from,to:f.to,type:f.type,platform:plat,depTs,arrTs:depTs+mins*MIN,mins,nm,status:'Completado',session:'S-'+(hs(pid+depTs)%1e6).toString(36).toUpperCase(),sb:'ok',an:[]},o||{});
   S.log.push(e);if(e.status==='Completado')flightTx(e);return e}
@@ -148,9 +150,9 @@ function seed(){
 function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
   S.pilots.forEach(p=>{const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
-  CHALL.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:c.badge,rw:c.rw}});
-  MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:c.badge,rw:c.rw}});
+  CHALL.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:bgOf(c),rw:c.rw}});
+  MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
   BADGES.forEach(b=>{if(b.f(L))want['bd:'+b.id]={pts:30,xp:20,why:'Logro: '+b.n}});
-  S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:ev.badge,rw:ev.rw}});
+  S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:bgOf(ev),rw:ev.rw}});
   S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]);
   Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},want[k]));if(!silent)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
