@@ -88,8 +88,7 @@ function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyN
 /* aeronave de una reserva: de la flota (reg) o propia del piloto («own:TIPO» + matrícula opcional) */
 /* dos recuadros independientes: aeronave de la flota (lista) o aeronave propia (se escribe y se autocompleta); solo uno a la vez */
 const acSel=(f,ac,ks)=>`<label>${t('Aeronave de la flota','Fleet aircraft')}<select id="${f}-reg" name="reg"><option value="">${t('— Ninguna —','— None —')}</option>${ac.map(x=>`<option value="${esc(x.reg)}">${esc(x.reg+' · '+TYPES[x.type].mf+' '+TYPES[x.type].n+' «'+x.name+'»')}</option>`).join('')}</select></label>
-  <label>${t('Aeronave propia','Own aircraft')}<input id="${f}-own" name="own" list="${f}-ownl" autocomplete="off" maxlength="60" placeholder="${t('Escribe el modelo, por ejemplo B789','Type the model, e.g. B789')}"><datalist id="${f}-ownl">${ks.map(k=>`<option value="${esc(k+' · '+TYPES[k].mf+' '+TYPES[k].n)}"></option>`).join('')}</datalist></label>
-  ${fld(f,'myreg',t('Matrícula de tu avión (opcional)','Your aircraft registration (optional)'),'text','maxlength="10" autocomplete="off" placeholder="EC-XYZ"')}`;
+  <label>${t('Aeronave propia','Own aircraft')}<input id="${f}-own" name="own" list="${f}-ownl" autocomplete="off" maxlength="60" placeholder="${t('Escribe el modelo, por ejemplo B789','Type the model, e.g. B789')}"><datalist id="${f}-ownl">${ks.map(k=>`<option value="${esc(k+' · '+TYPES[k].mf+' '+TYPES[k].n)}"></option>`).join('')}</datalist></label>`;
 function ownType(v,ks){v=String(v||'').trim();if(!v)return '';const u=v.toUpperCase();let k=ks.find(x=>u===x||u.indexOf(x+' ')===0);if(!k)k=ks.find(x=>[TYPES[x].n,TYPES[x].mf+' '+TYPES[x].n].some(n=>n.toLowerCase()===v.toLowerCase()));return k||null}
 /* elige entre flota y propia; devuelve {reg} o {bad:'both'|'none'|'unk'} */
 function pickAc(d,ks){const fl=d.get('reg')||'',ow=(d.get('own')||'').trim();if(fl&&ow)return{bad:'both'};if(!fl&&!ow)return{bad:'none'};if(fl)return{reg:fl};const k=ownType(ow,ks);return k?{reg:'own:'+k}:{bad:'unk'}}
@@ -99,8 +98,8 @@ function acPopup(bad,back){const T={both:[t('Elige solo una aeronave','Choose on
   unk:[t('No reconocemos esa aeronave','We do not recognise that aircraft'),t('El modelo que has escrito en «Aeronave propia» no está en nuestro catálogo (o no alcanza la distancia). Empieza a escribir el código, por ejemplo B789, y elige una opción de la lista que aparece.','The model you typed in «Own aircraft» is not in our catalogue (or cannot fly that distance). Start typing the code, e.g. B789, and pick an option from the list.')]}[bad];
   modal(T[0],`<div class="pad stack"><p>${T[1]}</p><div>${back?btn(t('Entendido, volver a la reserva','Got it, back to the booking'),'rte',back,'pri'):`<button class="btn pri" data-a="xm">${t('Entendido','Got it')}</button>`}</div></div>`)}
 const regLab=r=>r.reg||(r.own?t('Avión propio','Own aircraft'):'');
-function mkRes(p,kind,a,b,reg,plat,hours,myreg){const own=String(reg||'').indexOf('own:')===0,ac=own?{type:reg.slice(4)}:S.fleet.find(x=>x.reg===reg),nm=dist(a,b),now=Date.now();
-  if(own){reg=String(myreg||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,10);if(S.fleet.some(x=>x.reg===reg))reg=''}
+function mkRes(p,kind,a,b,reg,plat,hours){const own=String(reg||'').indexOf('own:')===0,ac=own?{type:reg.slice(4)}:S.fleet.find(x=>x.reg===reg),nm=dist(a,b),now=Date.now();
+  if(own)reg=''
   const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,own:own||undefined,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
   S.res.push(r);ui.case=r.id;return r}
 const CALLSIGN='NEXO';
