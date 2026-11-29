@@ -8,6 +8,12 @@ const iso=ts=>new Date(ts).toISOString().slice(0,10);
 const fz=ts=>{const d=new Date(ts);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+'z'};
 const fd=ts=>{const d=new Date(ts);return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()};
 const fdt=ts=>fd(ts)+' '+fz(ts);
+/* periodos con día de inicio y de fin (eventos y tours), en UTC */
+const dIso=ts=>ts?new Date(ts).toISOString().slice(0,10):'';
+const dayS=s=>s?Date.parse(s+'T00:00:00Z'):0,dayE=s=>s?Date.parse(s+'T23:59:59Z'):0;
+const perSt=(a,b)=>{const n=Date.now();return a&&n<a?'soon':b&&n>b?'ended':'open'};
+const dRange=(a,b)=>a&&b?fd(a)+' → '+fd(b):a?t('Desde ','From ')+fd(a):b?t('Hasta ','Until ')+fd(b):'';
+const perPill=st=>st==='soon'?pill(t('Próximamente','Coming soon'),'warn'):st==='ended'?pill(t('Finalizado','Ended')):pill(t('Abierto','Open'),'good');
 const fh=m=>Math.floor(m/60)+'h '+pad(Math.round(m%60))+'m';
 const loc=()=>S.lang==='en'?'en-US':'es-ES';
 const nf=n=>Math.round(n).toLocaleString(loc());
@@ -80,7 +86,7 @@ function stats(pid){const L=lE(pid),hl=metric(L,'hours'),ad=+((S.pilots.find(p=>
   return{L,h,hl,ad,fl:L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
   const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
-  for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&(!tr.ac||x.type===tr.ac));if(!e)break;st.push(e);after=e.depTs}
+  for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&(!tr.ac||x.type===tr.ac));if(!e)break;st.push(e);after=e.depTs}
   return{en,st,done:st.length===tr.stages.length}}
 
 /* ===== state ===== */

@@ -10,7 +10,7 @@ Object.assign(A,{
  fdel:id=>{if(S.res.some(r=>r.reg===id&&ACTIVE.includes(r.status))){toast(t('Tiene reservas activas.','It has active bookings.'));return}S.fleet=S.fleet.filter(x=>x.reg!==id);aud('Eliminó aeronave',id);done(t('Aeronave eliminada','Aircraft removed'))},
  fdrm:id=>{ui.fd.img.splice(+id,1);$('#fd-gal').innerHTML=fdGal()},
  tbnew:()=>{ui.tb=tbNew();render()},
- tbedit:id=>{ui.tb=JSON.parse(JSON.stringify(S.tours.find(x=>x.id===id)));render();window.scrollTo(0,document.body.scrollHeight)},
+ tbedit:id=>{ui.tb=JSON.parse(JSON.stringify(S.tours.find(x=>x.id===id)));ui.tb.fromD=dIso(ui.tb.from);ui.tb.toD=dIso(ui.tb.to);render();window.scrollTo(0,document.body.scrollHeight)},
  tbdel:id=>{S.tours=S.tours.filter(x=>x.id!==id);TOURS=S.tours;if(ui.tb&&ui.tb.id===id)ui.tb=null;settle();aud('Eliminó tour',id);done(t('Tour eliminado','Tour deleted'))},
  tbst:()=>{ui.tb.stages.push([]);render()},
  tbrev:()=>{const l=ui.tb.stages[ui.tb.stages.length-1]||[];ui.tb.stages.push(l.map(r=>[r[1],r[0]]));render()},
@@ -36,7 +36,8 @@ Object.assign(F,{
   else{const a=S.fleet.find(x=>x.reg===D.reg);a.name=name;a.desc=desc;a.img=D.img.slice();aud('Actualizó aeronave',D.reg)}
   ui.fd=null;done(t('Flota actualizada','Fleet updated'))},
  tb:(d)=>{const D=ui.tb;if(!D.n.trim())return err('tb-err',t('Pon un nombre al tour.','Give the tour a name.'));if(!D.stages.length||D.stages.some(s=>!s.length))return err('tb-err',t('Cada etapa necesita al menos una ruta.','Each stage needs at least one route.'));
-  const o={id:D.id||uid('t'),n:D.n.trim(),type:D.type,ac:D.ac||undefined,pts:+D.pts||0,xp:+D.xp||0,badge:(D.badge||'').trim()||D.n.trim(),remark:(D.remark||'').trim()||undefined,rw:D.rw||undefined,stages:D.stages};
+  const fr=dayS(D.fromD),to=dayE(D.toD);if(D.type!=='permanent'&&(!fr||!to))return err('tb-err',t('Indica el día de inicio y el de fin del tour.','Enter the start and end day of the tour.'));if(fr&&to&&to<fr)return err('tb-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
+  const o={id:D.id||uid('t'),n:D.n.trim(),type:D.type,ac:D.ac||undefined,pts:+D.pts||0,xp:+D.xp||0,badge:(D.badge||'').trim()||D.n.trim(),remark:(D.remark||'').trim()||undefined,rw:D.rw||undefined,stages:D.stages,from:fr||undefined,to:to||undefined};
   const i=S.tours.findIndex(x=>x.id===o.id);if(i>=0)S.tours[i]=o;else S.tours.push(o);TOURS=S.tours;ui.tb=null;settle();aud('Guardó tour',o.n);done(t('Tour guardado','Tour saved'))}});
 document.addEventListener('input',e=>{const f=e.target.closest('form[data-f="tb"]');if(f&&e.target.name&&ui.tb){const k=e.target.name;ui.tb[k]=(k==='pts'||k==='xp')?+e.target.value:e.target.value}});
 document.addEventListener('change',async e=>{const x=e.target;
