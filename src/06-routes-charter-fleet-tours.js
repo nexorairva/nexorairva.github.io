@@ -4,7 +4,7 @@ ui.rt={a:'',b:'',type:'',hub:'',max:'',ok:'',sort:'',pg:0};ui.tb=null;ui.fd=null
 const BN={1:'A20N',2:'A21N',4:'B738',8:'B789',16:'E195'};
 const maskTypes=m=>Object.keys(BN).filter(k=>m&k).map(k=>TYPES[BN[k]].n);
 function routesView(port){const f=ui.rt,p=port?me():null;
-  const intro=head(t('Rutas','Routes'),t('Red de rutas de NEXORA AIR. Reserva la que quieras: la mantienes 24 horas para volarla.','The NEXORA AIR route network. Book any route and keep it for 24 hours to fly it.'));
+  const intro=head(t('Rutas','Routes'),t('Red de rutas de NEXORA AIR. Reserva la que quieras: la mantienes 24 horas para volarla.','The NEXORA AIR route network. Book any route and keep it for 24 hours to fly it.'))+(port?remLine(S.remarks.flight,t('Remark de vuelo oficial','Official flight remark')):'');
   if(!RTOK)return intro+`<div class="card empty">${t('Cargando rutas…','Loading routes…')}</div>`;
   const q=s=>String(s||'').trim().toLowerCase(),qa=q(f.a),qb=q(f.b),mt=(c,x)=>!x||c.toLowerCase().includes(x)||apName(c).toLowerCase().includes(x);
   const bit=f.type?(Object.keys(BN).find(k=>BN[k]===f.type)):0;
@@ -23,7 +23,7 @@ function routesView(port){const f=ui.rt,p=port?me():null;
   ${unk?`<div class="legal">${nf(unk)} ${t('rutas de esta búsqueda aún no tienen distancia porque faltan coordenadas de aeropuertos. Un administrador puede importar el airports.dat de OpenFlights en Staff › Aeropuertos.','routes in this search have no distance yet because airport coordinates are missing. An admin can import OpenFlights airports.dat in Staff › Airports.')}</div>`:''}`}
 const aplist=()=>`<datalist id="apl">${[...new Set([...Object.keys(S.ap).map(k=>S.ap[k][0]),...Object.keys(APX)])].sort().map(k=>`<option value="${k}" label="${esc(apName(k))}">`).join('')}</datalist>`;
 function vCharter(){const p=me(),mine=S.res.filter(r=>r.pilot===p.id&&r.kind==='free'&&ACTIVE.includes(r.status));
-  return head('Charter',t('Crea tu propio vuelo: elige salida, destino y avión, y genera el briefing en SimBrief. Los puntos son básicos y menores que los de un vuelo de la red.','Create your own flight: pick departure, destination and aircraft, then generate the briefing in SimBrief. Points are basic and lower than network flights.'))+
+  return head('Charter',t('Crea tu propio vuelo: elige salida, destino y avión, y genera el briefing en SimBrief. Los puntos son básicos y menores que los de un vuelo de la red.','Create your own flight: pick departure, destination and aircraft, then generate the briefing in SimBrief. Points are basic and lower than network flights.'))+remLine(S.remarks.ff,t('Remark de charter y free flight','Charter and free flight remark'))+
   `<form data-f="cht" class="card form pad">${aplist()}${fld('cht','from',t('Salida (IATA u OACI)','Departure (IATA or ICAO)'),'text','required list="apl" maxlength="4" autocomplete="off" placeholder="MAD"',p.hub?S.ap[p.hub][0]:'')}${fld('cht','to',t('Destino (IATA u OACI)','Destination (IATA or ICAO)'),'text','required list="apl" maxlength="4" autocomplete="off" placeholder="LHR"')}
   ${sel('cht','reg',t('Avión','Aircraft'),S.fleet.map(x=>[x.reg,x.reg+' · '+TYPES[x.type].mf+' '+TYPES[x.type].n+' «'+x.name+'»']))}${sel('cht','plat',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}<div class="full err" id="cht-err" hidden></div>
   <div class="full"><button class="btn pri" type="submit">${t('Crear vuelo charter','Create charter flight')}</button></div></form>`+
