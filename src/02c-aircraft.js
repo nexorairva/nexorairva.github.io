@@ -27,4 +27,7 @@ const ACAT=[
 ['C208','Cessna','208 Caravan',1070,175,9],['PC12','Pilatus','PC-12',1800,270,9],['B350','Beechcraft','King Air 350',1800,300,9],['DHC6','De Havilland Canada','DHC-6 Twin Otter',770,150,19]
 ];
 /* los modelos añadidos por el staff (S.types) se incorporan a TYPES, que usa todo el resto de la web */
-function rebuildTypes(){(S.types||[]).forEach(x=>{if(x&&x.k)TYPES[x.k]={mf:x.mf,n:x.n,r:+x.r||0,v:+x.v||0,seats:+x.seats||0}})}
+const TYPES0=JSON.parse(JSON.stringify(TYPES));
+/* TYPES = modelos base + cambios del staff (S.types): una entrada ajusta o añade un modelo; {k,del:true} quita uno base */
+function rebuildTypes(){Object.keys(TYPES).forEach(k=>delete TYPES[k]);Object.keys(TYPES0).forEach(k=>TYPES[k]=Object.assign({},TYPES0[k]));
+  (S.types||[]).forEach(x=>{if(!x||!x.k)return;if(x.del)delete TYPES[x.k];else TYPES[x.k]={mf:x.mf,n:x.n,r:+x.r||0,v:+x.v||0,seats:+x.seats||0}})}
