@@ -425,7 +425,7 @@ language sql stable security definer set search_path = public as $$
   select id from public.nx_docs
   where coll = 'res' and data->>'pilot' = p_pilot and data->>'status' in ('reserved','checkedin','flying')
     and upper(coalesce(data->>'platform','')) = upper(coalesce(p_plat,''))
-  order by (upper(data->>'from') = upper(coalesce(p_dep,'')) and upper(data->>'to') = upper(coalesce(p_arr,''))) desc,
+  order by (upper(coalesce(data->>'fromI', data->>'from')) = upper(coalesce(p_dep,'')) and upper(coalesce(data->>'toI', data->>'to')) = upper(coalesce(p_arr,''))) desc,
            coalesce((data->>'created')::bigint, 0) desc limit 1
 $$;
 
@@ -460,8 +460,8 @@ begin
   end if;
   if coalesce(s.gs,0) >= 80 then an := array_append(an, 'Desconexión en vuelo: no se detectó el aterrizaje'::text); end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
-  if res is not null and upper(res->>'from') <> upper(coalesce(s.dep,'')) then an := array_append(an, 'Aeropuerto de salida distinto al reservado'::text); end if;
-  if res is not null and upper(res->>'to') <> upper(coalesce(s.arr,'')) then an := array_append(an, 'Aeropuerto de llegada distinto al reservado'::text); end if;
+  if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;
+  if res is not null and upper(coalesce(res->>'toI', res->>'to')) <> upper(coalesce(s.arr,'')) then an := array_append(an, ('Aeropuerto de llegada distinto al reservado (plan ' || coalesce(nullif(s.arr,''),'—') || ', reserva ' || coalesce(res->>'toI', res->>'to') || ')')::text); end if;
   if mins < 10 or (res is not null and mins < greatest(5, 0.4 * coalesce((res->>'mins')::numeric, 0))) then an := array_append(an, 'Duración anormalmente corta'::text); end if;
   v_status := case when cardinality(an) = 0 then 'Completado' else 'En revisión' end;
   v_lid := 'L' || substr(md5(p_sid), 1, 10);
@@ -544,7 +544,7 @@ begin
         perform public.nx_res_touch(v_rid, jsonb_build_object('status', 'flying', 'flyTs', public.nx_ms(v_now), 'checkin', public.nx_ms(v_now), 'platform', p_plat),
           'Conexión detectada en ' || p_plat || ' (' || r.cs || '): auto check-in y seguimiento iniciado'
           || case when exists (select 1 from public.nx_docs where coll = 'res' and id = v_rid
-                                 and upper(data->>'from') = r.dep and upper(data->>'to') = r.arr) then ''
+                                 and upper(coalesce(data->>'fromI', data->>'from')) = r.dep and upper(coalesce(data->>'toI', data->>'to')) = r.arr) then ''
                   else '. Ruta distinta de la reservada (' || r.dep || ' → ' || r.arr || '): pasará a revisión al cerrar' end);
       end if;
     end if;

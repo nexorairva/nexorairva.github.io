@@ -318,6 +318,8 @@ const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use']
 let APX={},ICX={};
 function applyApo(){try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[k]})}catch(e){}}   /* ediciones del staff sobre el catálogo de aeropuertos */
 const rebuildIx=()=>{ICX={};Object.keys(S.ap).forEach(k=>ICX[S.ap[k][0]]=k)};
+/* código OACI de un aeropuerto (las reservas guardan el código del catálogo, que puede ser IATA; las redes de vuelo usan OACI) */
+const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;const a=APX[c];return a&&a[5]?a[5]:c};
 const norm=c=>{c=String(c||'').trim().toUpperCase();return c.length===3&&ICX[c]?ICX[c]:c};
 const geo=c=>{c=norm(c);if(S.ap[c])return[S.ap[c][3],S.ap[c][4]];const a=APX[c];return a?[a[0],a[1]]:null};
 const apName=c=>{c=norm(c);return S.ap[c]?S.ap[c][1]:APX[c]?APX[c][2]:c};
@@ -399,7 +401,8 @@ function seed(){
   S.sec=[{ts:D(1),txt:'3 intentos fallidos de acceso para el usuario "marta"',sev:'media'}];
   S.audit=[{ts:D(4),who:'Admin NEXORA',a:'Publicó la normativa v1.0',tg:''},{ts:D(2),who:'Admin NEXORA',a:'Aprobó la plataforma IVAO',tg:'NXR108'}];
   settle(true);save()}
-function settle(silent){S.pilots.forEach(p=>{const L=lE(p.id),want={};
+function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
+  S.pilots.forEach(p=>{const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
   CHALL.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:c.badge,rw:c.rw}});
   MISS.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:c.badge,rw:c.rw}});
@@ -497,7 +500,7 @@ function openReserve(id){const p=me();if(!p){go('login');return}const i=instance
    <div class="full"><button class="btn pri" type="submit">${t('Confirmar reserva','Confirm booking')}</button></div></form>`)}
 function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if(!i||i.free<=0)return t('Vuelo no disponible.','Flight unavailable.');
   if(i.ts-Date.now()<30*MIN&&!imm)return t('Confirma la salida inminente.','Confirm the imminent departure.');
-  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:i.from,to:i.to,type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
+  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:i.from,to:i.to,fromI:icaoOf(i.from),toI:icaoOf(i.to),type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
   S.res.push(r);ui.case=r.id;save();return r}
 function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
@@ -558,7 +561,7 @@ function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyN
    ${sel('rte','reg',t('Aeronave','Aircraft'),ac.map(x=>[x.reg,x.reg+' · '+TYPES[x.type].mf+' '+TYPES[x.type].n+' «'+x.name+'»']))}${sel('rte','platform',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}
    <div class="full"><button class="btn pri" type="submit">${t('Reservar 24 horas','Book for 24 hours')}</button></div></form>`)}
 function mkRes(p,kind,a,b,reg,plat,hours){const ac=S.fleet.find(x=>x.reg===reg),nm=dist(a,b),now=Date.now();
-  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,type:ac.type,reg,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
+  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
   S.res.push(r);ui.case=r.id;return r}
 const CALLSIGN='NEXO';
 function remOf(r){if(r.kind==='free')return S.remarks.ff;const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));return trr?(trr.remark||S.remarks.tour):S.remarks.flight}
@@ -927,7 +930,7 @@ function arc(A,B,f0,f1){const g=gcF(A,B),n=Math.max(8,Math.round((f1-f0)*56));le
 /* Vuelos en directo: solo los que la red real está viendo ahora (posición real recibida de VATSIM/IVAO). */
 function liveFlights(){const out=[];
   S.res.forEach(r=>{if(r.status!=='flying'||!r.trk||r.trk.lat==null)return;if(r.trk.ts&&Date.now()-r.trk.ts>10*60000)return;   /* posición de hace más de 10 min = ya no está conectado */const A=geo(r.from),B=geo(r.to);if(!A||!B)return;
-    const a=kmNm(A[0],A[1],r.trk.lat,r.trk.lon),b=kmNm(r.trk.lat,r.trk.lon,B[0],B[1]),pr=Math.min(.99,Math.max(.01,a+b?a/(a+b):0));
+    const a=kmNm(A[0],A[1],r.trk.lat,r.trk.lon),b=kmNm(r.trk.lat,r.trk.lon,B[0],B[1]),parked=b<=15&&(r.trk.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0));   /* parado a menos de 15 nm del destino = llegado: 100 % sin esperar a que cierre la sesión */
     out.push({id:r.id,pid:r.pilot,cs:r.trk.cs||r.no,from:r.from,to:r.to,pl:r.platform,ty:r.type,pr,pos:[r.trk.lat,r.trk.lon],alt:r.trk.alt,gs:r.trk.gs})});
   return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
@@ -1216,7 +1219,7 @@ const F={
  just:(d,f)=>{S.log.find(e=>e.id===f.dataset.id).just=d.get('t');done(t('Justificación enviada al staff','Explanation sent to staff'))},
  free:d=>{const a=d.get('from'),b=d.get('to'),ty=d.get('type');if(a===b)return err('free-err',t('Origen y destino deben ser distintos.','Origin and destination must differ.'));const nm=dist(a,b);
   if(nm>TYPES[ty].r*.9)return err('free-err',t('Esa aeronave no alcanza esa distancia (','That aircraft cannot fly ')+nf(nm)+' nm).');
-  const p=me(),r={id:uid('R'),pilot:p.id,kind:'free',no:p.id,instId:null,from:a,to:b,type:ty,depTs:Date.now(),mins:cmins(nm,ty),nm,platform:d.get('plat'),status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(a+b+Date.now())%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Free Flight creado','Free Flight created')}]};
+  const p=me(),r={id:uid('R'),pilot:p.id,kind:'free',no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ty,depTs:Date.now(),mins:cmins(nm,ty),nm,platform:d.get('plat'),status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(a+b+Date.now())%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Free Flight creado','Free Flight created')}]};
   S.res.push(r);ui.case=r.id;save();go('p-caso')},
  prof:d=>{const p=me();p.name=d.get('name');p.email=d.get('email');p.platform=d.get('platform');p.hub=d.get('hub');p.favT=d.getAll('ft');done(t('Perfil guardado','Profile saved'))},
  pw:async d=>{const p=me(),h=await hp(d.get('new'));if(p.pass===h)return err('pw-err',t('No puedes reutilizar la contraseña actual.','You cannot reuse the current password.'));p.pass=h;S.session=null;save();go('login');toast(t('Contraseña cambiada; se cerraron todas las sesiones.','Password changed; all sessions were closed.'))},
