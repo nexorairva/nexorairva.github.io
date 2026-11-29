@@ -28,7 +28,7 @@ function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if
   S.res.push(r);ui.case=r.id;save();return r}
 function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
-  e.status='Completado';flightTx(e);if(p.status==='Inactive'){p.status='Active';notify(p.id,t('Cuenta reactivada.','Account reactivated.'))}
+  e.status='Completado';if(r&&r.sched&&!e.sched)e.sched=r.sched;flightTx(e);if(p.status==='Inactive'){p.status='Active';notify(p.id,t('Cuenta reactivada.','Account reactivated.'))}
   settle();const a=rankOf(stats(p.id).h);if(a.i>before)notify(p.id,t('¡Ascenso a ','Promoted to ')+a.n+'!');
   notify(p.id,t('Vuelo ','Flight ')+e.no+' '+e.from+'-'+e.to+t(' validado y añadido a tu Logbook.',' validated and added to your Logbook.'))}
 function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el piloto','Cancelled by pilot'))}
