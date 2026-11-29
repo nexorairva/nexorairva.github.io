@@ -413,6 +413,10 @@ function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot=
   S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]);
   Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},want[k]));if(!silent)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
 /* ===== modo nube: Supabase (PostgreSQL + Auth). Sin public/config.js la web funciona en modo demo local ===== */
+/* enlace del correo de recuperación: se anota antes de que Supabase borre el hash de la dirección */
+var NXH=(function(){try{return location.hash||''}catch(e){return ''}})();
+var NX_REC=/type=recovery/.test(NXH),NX_ERR=/error_code=|error=access_denied/.test(NXH)?((NXH.match(/error_code=([a-z_]+)/)||[])[1]||'error'):'';
+if(NX_REC||NX_ERR){try{sessionStorage.setItem('nx-intro','1')}catch(e){}}
 const CL={on:false,sb:null,uid:null,snap:new Map(),psnap:{},busy:false,dirty:false,timer:null,cat:null,loaded:false,sig:''};
 const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],types:['k']};
 const COBJ=['brand','docs','remarks','ap','routeCodes','apo'];
@@ -472,7 +476,7 @@ const remStore={getItem:k=>{try{return sessionStorage.getItem(k)??localStorage.g
 function cloudSaveSoon(){clearTimeout(CL.timer);CL.timer=setTimeout(cloudPush,500)}
 async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anonKey))return false;
   try{await loadSB();CL.sb=window.supabase.createClient(c.supabaseUrl,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storage:remStore}});CL.on=true;
-    CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(window.nxRecovery)window.nxRecovery()},700)});
+    CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(!window.nxRecShown&&window.nxRecovery)window.nxRecovery()},900)});
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
     setInterval(async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(await cloudPull())render()}catch(e){}},45000);
@@ -1423,6 +1427,10 @@ document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='ptimg'|
 document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='so-file'||!x.files||!x.files[0])return;const d=await readPng(x.files[0],128);x.value='';
   if(!d)return toast(t('Solo se admiten archivos PNG válidos.','Only valid PNG files are accepted.'));ui.soImg=d;const pv=document.getElementById('so-prev');if(pv)pv.innerHTML=socIcon({k:(ui.so&&ui.so.k)||'web',img:d})+btn(t('Quitar icono','Remove icon'),'soimgdel','','sm bad')});
 /* ===== acciones de cuenta en modo nube (Supabase Auth) ===== */
+/* al volver desde el enlace del correo: formulario de nueva contraseña, o aviso si el enlace ya no vale */
+function nxLinkNotice(){
+  if(NX_REC&&CL.on&&CL.uid&&window.nxRecovery){window.nxRecovery();return}
+  if(NX_ERR||NX_REC)modal(t('Enlace no válido o caducado','Link invalid or expired'),`<div class="pad stack"><p>${t('El enlace para cambiar la contraseña ya no es válido. Caducan a la hora y solo se pueden usar una vez. Pide uno nuevo y ábrelo en cuanto te llegue.','The password link is no longer valid. They expire after an hour and can only be used once. Request a new one and open it as soon as it arrives.')}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${CL.on?btn(t('Pedir un enlace nuevo','Request a new link'),'forgot','','pri'):''}${btn(t('Cerrar','Close'),'xm','','')}</div></div>`)}
 function cloudHook(){if(!CL.on)return;
   const afterAuth=async()=>{const u=(await CL.sb.auth.getUser()).data.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';await cloudPull()};
   const old={logout:A.logout,del:F.del};
@@ -1445,9 +1453,9 @@ function cloudHook(){if(!CL.on)return;
     const r=await CL.sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
     if(r.error)return err('forgot-err',/rate|seconds|limit/i.test(r.error.message)?t('Espera unos minutos antes de pedir otro enlace.','Wait a few minutes before asking for another link.'):r.error.message);
     modal(t('Revisa tu correo','Check your email'),`<div class="pad stack"><p>${t('Si ese correo está registrado, te hemos enviado un enlace para crear una contraseña nueva. Puede tardar unos minutos; mira también en spam.','If that email is registered, we have sent you a link to create a new password. It may take a few minutes; check spam too.')}</p><div><button class="btn pri" data-a="xm">${t('Entendido','Got it')}</button></div></div>`)};
-  window.nxRecovery=()=>modal(t('Crea tu nueva contraseña','Create your new password'),`<form data-f="newpw" class="form pad">${fld('newpw','new',t('Nueva contraseña (mín. 8)','New password (min. 8)'),'password','required minlength="8" autocomplete="new-password"')}${fld('newpw','new2',t('Repite la contraseña','Repeat the password'),'password','required minlength="8" autocomplete="new-password"')}<div class="full err" id="newpw-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Guardar contraseña','Save password')}</button></div></form>`);
+  window.nxRecovery=()=>{window.nxRecShown=1;modal(t('Crea tu nueva contraseña','Create your new password'),`<form data-f="newpw" class="form pad">${fld('newpw','new',t('Nueva contraseña (mín. 8)','New password (min. 8)'),'password','required minlength="8" autocomplete="new-password"')}${fld('newpw','new2',t('Repite la contraseña','Repeat the password'),'password','required minlength="8" autocomplete="new-password"')}<div class="full err" id="newpw-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Guardar contraseña','Save password')}</button></div></form>`)};
   F.newpw=async d=>{const a=d.get('new')||'';if(a.length<8)return err('newpw-err',t('La contraseña debe tener al menos 8 caracteres.','Password must be at least 8 characters.'));if(a!==d.get('new2'))return err('newpw-err',t('Las contraseñas no coinciden.','Passwords do not match.'));
-    const r=await CL.sb.auth.updateUser({password:a});if(r.error)return err('newpw-err',r.error.message);await CL.sb.auth.signOut();CL.uid=null;CL.email='';await cloudPull();modal();go('login');toast(t('Contraseña cambiada. Ya puedes entrar con la nueva.','Password changed. You can now log in with the new one.'))};
+    const r=await CL.sb.auth.updateUser({password:a});if(r.error)return err('newpw-err',r.error.message);await CL.sb.auth.signOut();CL.uid=null;CL.email='';window.nxRecShown=0;await cloudPull();modal();go('login');toast(t('Contraseña cambiada. Ya puedes entrar con la nueva.','Password changed. You can now log in with the new one.'))};
   F.pw=async d=>{const r=await CL.sb.auth.updateUser({password:d.get('new')});if(r.error)return err('pw-err',r.error.message);await CL.sb.auth.signOut();CL.uid=null;await cloudPull();go('login');toast(t('Contraseña cambiada. Vuelve a entrar.','Password changed. Log in again.'))};
   F.del=async d=>{const r=await CL.sb.auth.signInWithPassword({email:CL.email,password:d.get('pass')});if(r.error)return err('del-err',t('Contraseña incorrecta.','Wrong password.'));return old.del(d)};
   /* rechazar una alta o eliminar una cuenta: se borra de verdad en Supabase (perfil, datos y usuario de acceso) */
@@ -2092,7 +2100,7 @@ Object.assign(F,{
   const cloud=await cloudStart();
   if(!cloud){S=load()||{};if(!S.v)seed()}
   TOURS=S.tours;syncCh();rebuildIx();ensure();cloudHook();
-  render();showIntro();loadData();
+  render();showIntro();loadData();nxLinkNotice();
 })();
 </script>
 </body></html>
