@@ -24,7 +24,7 @@ function openReserve(id){const p=me();if(!p){go('login');return}const i=instance
    <div class="full"><button class="btn pri" type="submit">${t('Confirmar reserva','Confirm booking')}</button></div></form>`)}
 function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if(!i||i.free<=0)return t('Vuelo no disponible.','Flight unavailable.');
   if(i.ts-Date.now()<30*MIN&&!imm)return t('Confirma la salida inminente.','Confirm the imminent departure.');
-  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:i.from,to:i.to,type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
+  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:i.from,to:i.to,fromI:icaoOf(i.from),toI:icaoOf(i.to),type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
   S.res.push(r);ui.case=r.id;save();return r}
 function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
@@ -85,7 +85,7 @@ function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyN
    ${sel('rte','reg',t('Aeronave','Aircraft'),ac.map(x=>[x.reg,x.reg+' · '+TYPES[x.type].mf+' '+TYPES[x.type].n+' «'+x.name+'»']))}${sel('rte','platform',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}
    <div class="full"><button class="btn pri" type="submit">${t('Reservar 24 horas','Book for 24 hours')}</button></div></form>`)}
 function mkRes(p,kind,a,b,reg,plat,hours){const ac=S.fleet.find(x=>x.reg===reg),nm=dist(a,b),now=Date.now();
-  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,type:ac.type,reg,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
+  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
   S.res.push(r);ui.case=r.id;return r}
 const CALLSIGN='NEXO';
 function remOf(r){if(r.kind==='free')return S.remarks.ff;const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));return trr?(trr.remark||S.remarks.tour):S.remarks.flight}

@@ -49,6 +49,8 @@ const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use']
 let APX={},ICX={};
 function applyApo(){try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[k]})}catch(e){}}   /* ediciones del staff sobre el catálogo de aeropuertos */
 const rebuildIx=()=>{ICX={};Object.keys(S.ap).forEach(k=>ICX[S.ap[k][0]]=k)};
+/* código OACI de un aeropuerto (las reservas guardan el código del catálogo, que puede ser IATA; las redes de vuelo usan OACI) */
+const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;const a=APX[c];return a&&a[5]?a[5]:c};
 const norm=c=>{c=String(c||'').trim().toUpperCase();return c.length===3&&ICX[c]?ICX[c]:c};
 const geo=c=>{c=norm(c);if(S.ap[c])return[S.ap[c][3],S.ap[c][4]];const a=APX[c];return a?[a[0],a[1]]:null};
 const apName=c=>{c=norm(c);return S.ap[c]?S.ap[c][1]:APX[c]?APX[c][2]:c};
@@ -130,7 +132,8 @@ function seed(){
   S.sec=[{ts:D(1),txt:'3 intentos fallidos de acceso para el usuario "marta"',sev:'media'}];
   S.audit=[{ts:D(4),who:'Admin NEXORA',a:'Publicó la normativa v1.0',tg:''},{ts:D(2),who:'Admin NEXORA',a:'Aprobó la plataforma IVAO',tg:'NXR108'}];
   settle(true);save()}
-function settle(silent){S.pilots.forEach(p=>{const L=lE(p.id),want={};
+function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
+  S.pilots.forEach(p=>{const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
   CHALL.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Desafío: '+c.n,bg:c.badge,rw:c.rw}});
   MISS.forEach(c=>{const w=win(c.per);if(metric(inW(L,w),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:c.badge,rw:c.rw}});

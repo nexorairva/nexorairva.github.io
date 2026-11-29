@@ -74,7 +74,7 @@ function arc(A,B,f0,f1){const g=gcF(A,B),n=Math.max(8,Math.round((f1-f0)*56));le
 /* Vuelos en directo: solo los que la red real está viendo ahora (posición real recibida de VATSIM/IVAO). */
 function liveFlights(){const out=[];
   S.res.forEach(r=>{if(r.status!=='flying'||!r.trk||r.trk.lat==null)return;if(r.trk.ts&&Date.now()-r.trk.ts>10*60000)return;   /* posición de hace más de 10 min = ya no está conectado */const A=geo(r.from),B=geo(r.to);if(!A||!B)return;
-    const a=kmNm(A[0],A[1],r.trk.lat,r.trk.lon),b=kmNm(r.trk.lat,r.trk.lon,B[0],B[1]),pr=Math.min(.99,Math.max(.01,a+b?a/(a+b):0));
+    const a=kmNm(A[0],A[1],r.trk.lat,r.trk.lon),b=kmNm(r.trk.lat,r.trk.lon,B[0],B[1]),parked=b<=15&&(r.trk.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0));   /* parado a menos de 15 nm del destino = llegado: 100 % sin esperar a que cierre la sesión */
     out.push({id:r.id,pid:r.pilot,cs:r.trk.cs||r.no,from:r.from,to:r.to,pl:r.platform,ty:r.type,pr,pos:[r.trk.lat,r.trk.lon],alt:r.trk.alt,gs:r.trk.gs})});
   return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
