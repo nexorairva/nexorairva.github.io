@@ -244,6 +244,12 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .chk{background:repeating-conic-gradient(var(--surface2) 0 25%,var(--surface) 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:12px;min-height:110px;display:flex;align-items:center;justify-content:center;padding:14px}.chk.dk{background:repeating-conic-gradient(#0B1812 0 25%,#13241B 0 50%) 0 0/16px 16px}
 .chk img{max-height:96px;max-width:100%;object-fit:contain}
 .permg{display:grid;gap:8px;margin-top:8px}.chk-l{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:.88rem}
+.back-home{display:inline-flex;margin:4px 0 6px}
+.accs-w{margin:18px 0}.accs-w h2{margin:0 0 10px}
+.accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.accl{display:flex;flex-direction:column;gap:4px;position:relative;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.accl b{font-family:var(--display);font-size:1.05rem}.accl i{position:absolute;right:14px;top:12px;font-style:normal;color:var(--lime,#7ED321)}
+.accl:hover,.accl:focus-visible{border-color:var(--lime,#7ED321);transform:translateY(-2px)}
 .soc-img{background:transparent!important;padding:0}.soc-img img{width:100%;height:100%;object-fit:contain;border-radius:12px}
 .soc-i{width:42px;height:42px;border-radius:12px;color:#fff;font-family:var(--display);font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -965,6 +971,8 @@ function tabsBar(G,n,ok,P){const cur=G.find(g=>g[2].includes(n)||(n==='p-caso'&&
 /* ===== vistas nuevas: portada, resumen staff, marca, roles, redes, charter staff ===== */
 const permName=k=>{const p=PERMS.find(x=>x[0]===k);return p?t(p[1][0],p[1][1]):k};
 const countUp=()=>{try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}document.querySelectorAll('[data-count]').forEach(el=>{const v=+el.dataset.count,t0=performance.now(),d=1000;const st=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);el.textContent=nf(v*e);if(k<1)requestAnimationFrame(st);else el.textContent=nf(v)};requestAnimationFrame(st)})};
+const ACC=()=>[['compania',t('Compañía','Company'),t('Quiénes somos y cómo funcionamos','Who we are and how we work')],['flota',t('Flota','Fleet'),t('Nuestras aeronaves','Our aircraft')],['operaciones',t('Vuelos','Flights'),t('Salidas y vuelos programados','Departures and scheduled flights')],['rutas',t('Rutas','Routes'),t('Todas las rutas de la red','Every route in the network')],['destinos',t('Destinos','Destinations'),t('Aeropuertos y hubs','Airports and hubs')],['tours',t('Tours','Tours'),t('Etapas, desafíos y eventos','Stages, challenges and events')],['pilotos',t('Pilotos','Pilots'),t('La tripulación de NEXORA AIR','The NEXORA AIR crew')],['noticias',t('Noticias','News'),t('Lo último de la aerolínea','Latest from the airline')],['redes',t('Redes sociales','Social networks'),t('Únete a la comunidad','Join the community')],['normativa',t('Normativa','Rules'),t('Reglas, términos y privacidad','Rules, terms and privacy')],['contacto',t('Contacto','Contact'),t('Tickets y correo','Tickets and email')]];
+const accesos=()=>`<section class="accs-w"><h2>${t('Descubre NEXORA AIR','Discover NEXORA AIR')}</h2><div class="accs">${ACC().map(a=>`<a class="card pad accl" href="#${a[0]}"><b>${a[1]}</b><span class="muted">${a[2]}</span><i aria-hidden="true">→</i></a>`).join('')}</div></section>`;
 function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   return `<section class="hero2"><div class="h2-in"><div class="h2-txt">${logoLight(44)}<span class="eyebrow">NEXO · NXR · ${t('REDES DE VUELO','FLIGHT NETWORKS')}</span><h1>${t('Conecta. ','Connect. ')}<span class="lime">${t('Vuela. Disfruta.','Fly. Enjoy.')}</span></h1>
   <p class="h2-free">${t('El piloto vuela, NEXORA AIR hace el resto. Elige volar donde quieras, con el avión que quieras y supera nuestros desafíos. <b>El cielo está en tus manos.</b>','The pilot flies, NEXORA AIR does the rest. Choose to fly wherever you want, with the aircraft you want, and take on our challenges. <b>The sky is in your hands.</b>')}</p>
@@ -972,6 +980,7 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   <div class="h2-map">${liveMap({})}</div></div>
   <div class="h2-stats"><div><b data-count="${g.pil}">${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b data-count="${Math.round(g.h)}">${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b data-count="${g.fl}">${g.fl}</b><span>${t('vuelos','flights')}</span></div><div><b data-count="${Math.round(g.nm)}">${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b data-count="${fl.length}">${fl.length}</b><span>${t('en vuelo ahora','airborne now')}</span></div></div></section>
   <div class="legal">${LEGAL()}</div>
+  ${accesos()}
   ${notamCard()}${dcCard(0)}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   <div class="grid">${S.fleet.slice(5,8).map(acCard).join('')}</div>
@@ -1091,7 +1100,7 @@ function render(){tick();const n=location.hash.slice(1)||'inicio',se=S.session;l
   if(STF[n]&&!isStaff(pilot(se.id))){location.hash='portal';return}
   const navL=(items,cur)=>items.map(x=>`<a href="#${x[0]}" ${x[0]===cur?'aria-current="page"':''}>${x[1]}</a>`).join('');
   if(PUB[n]){const ok=()=>true;
-    out=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}${se?`<a class="btn pri sm" href="#${isStaff(pilot(se.id))?'s-dash':'portal'}">${t('Mi portal','My portal')}</a>`:`<a class="btn sm" href="#login">Login</a><a class="btn pri sm" href="#registro">${t('Únete','Join')}</a>`}</div></div><nav class="nav" aria-label="Web" style="padding-top:8px">${groupNav(PG,n,ok)}</nav><main>${tabsBar(PG,n,ok)}${PUB[n]()}</main>${foot()}</div>`}
+    out=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}${se?`<a class="btn pri sm" href="#${isStaff(pilot(se.id))?'s-dash':'portal'}">${t('Mi portal','My portal')}</a>`:`<a class="btn sm" href="#login">Login</a><a class="btn pri sm" href="#registro">${t('Únete','Join')}</a>`}</div></div><main style="padding-top:10px">${n==='inicio'?'':`<a class="btn sm back-home" href="#inicio">‹ ${t('Inicio','Home')}</a>`}${PUB[n]()}</main>${foot()}</div>`}
   else if(POR[n]||STF[n]){const st=!!STF[n],p=me();let nav,body;
     const un=S.notes.filter(x=>x.to===p.id&&!x.read).length;
     const OKS=h=>can(SPERM[h],p);if(st){nav=groupNav(SG,n,OKS);body=can(SPERM[n],p)?tabsBar(SG,n,OKS)+STF[n]():gateCard(t('Sin permiso','No permission'),t('Tu nivel de staff no incluye esta área. Pide a un administrador que te la asigne.','Your staff level does not include this area. Ask an administrator to assign it.'))}
