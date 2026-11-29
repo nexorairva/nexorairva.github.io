@@ -14,15 +14,20 @@ const certName=x=>(x.why||'').replace(/^[^:]*:\s*/,'');
 const certId=(pid,ref)=>{let h=0;const s=pid+'|'+ref;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return 'NXR-C-'+pid.replace(/\D/g,'')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(0,6)};
 function vPCert(){const p=me(),L=certList(p.id);
   return head(t('Certificados','Certificates'),t('Se generan solos cuando completas un tour, un evento o un desafío. Descárgalos en PNG o PDF.','They are generated automatically when you complete a tour, event or challenge. Download them as PNG or PDF.'))+
-  (L.length?`<div class="grid">${L.map(x=>{const k=certKind(x.ref);return`<div class="card pad stack"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(certName(x))}</h3>${pill(t(...k),'acc')}</div><p class="muted">${t('Conseguido el ','Earned on ')}${fd(x.ts)} · +${x.pts} ${t('puntos','points')}</p><p class="muted mono">${certId(p.id,x.ref)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('PNG ↓','certpng',x.ref,'pri sm')}${btn('PDF ↓','certpdf',x.ref,'sm')}</div></div>`}).join('')}</div>`:card('',`<p class="muted pad">${t('Aún no tienes certificados. Completa un tour, un evento o un desafío y aparecerá aquí con la felicitación de NEXORA AIR.','You have no certificates yet. Complete a tour, event or challenge and it will appear here with a message of congratulations from NEXORA AIR.')}</p>`))}
-function certCanvas(pid,ref){const x=certList(pid).find(r=>r.ref===ref),p=P_(pid);if(!x||!p)return null;
+  (L.length?`<div class="grid">${L.map(x=>{const k=certKind(x.ref);return`<div class="card pad stack"><button class="cert-th" data-a="certview" data-id="${esc(x.ref)}" title="${t('Ver certificado','View certificate')}"><img data-cthumb="${esc(x.ref)}" alt="" width="320" height="226"></button><div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(certName(x))}</h3>${pill(t(...k),'acc')}</div><p class="muted">${t('Conseguido el ','Earned on ')}${fd(x.ts)} · +${x.pts} ${t('puntos','points')}</p><p class="muted mono">${certId(p.id,x.ref)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Ver','View'),'certview',x.ref,'sm')}${btn('PNG ↓','certpng',x.ref,'pri sm')}${btn('PDF ↓','certpdf',x.ref,'sm')}</div></div>`}).join('')}</div>`:card('',`<p class="muted pad">${t('Aún no tienes certificados. Completa un tour, un evento o un desafío y aparecerá aquí con la felicitación de NEXORA AIR.','You have no certificates yet. Complete a tour, event or challenge and it will appear here with a message of congratulations from NEXORA AIR.')}</p>`))}
+const loadImg=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+/* insignia (medalla) asociada a un certificado */
+const certBadge=(pid,ref)=>earnedBadges(pid).find(b=>b.ref===ref)||null;
+async function certCanvas(pid,ref){const bd=certBadge(pid,ref),[lg,mk,md]=await Promise.all([loadImg(brandLogo(true)),loadImg(BR().mark||'img/brand-mark.png'),loadImg(bd&&bd.img)]);return certDraw(pid,ref,lg,mk,md,bd)}
+function certDraw(pid,ref,lg,mk,md,bd){const x=certList(pid).find(r=>r.ref===ref),p=P_(pid);if(!x||!p)return null;
   const W=1754,H=1240,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),k=certKind(ref),kind=S.lang==='en'?k[1]:k[0];
   const grd=g.createLinearGradient(0,0,W,H);grd.addColorStop(0,'#03100A');grd.addColorStop(.55,'#07210f');grd.addColorStop(1,'#0c3a16');g.fillStyle=grd;g.fillRect(0,0,W,H);
   g.globalAlpha=.16;const rg=g.createRadialGradient(W*.82,H*.2,10,W*.82,H*.2,W*.6);rg.addColorStop(0,'#7ED321');rg.addColorStop(1,'transparent');g.fillStyle=rg;g.fillRect(0,0,W,H);g.globalAlpha=1;
   g.strokeStyle='#7ED321';g.lineWidth=6;g.strokeRect(46,46,W-92,H-92);g.lineWidth=1.5;g.strokeStyle='rgba(126,211,33,.5)';g.strokeRect(68,68,W-136,H-136);
   const tx=(s,x0,y0,font,col,al='center')=>{g.font=font;g.fillStyle=col;g.textAlign=al;g.fillText(s,x0,y0)};
   const FF='Inter, Segoe UI, Arial, sans-serif',cx=W/2;
-  tx('NEXORA AIR',cx,230,'800 74px '+FF,'#ffffff');tx(S.lang==='en'?'CONNECT · FLY · EXCEL':'CONECTA · VUELA · SUPERA',cx,276,'500 22px '+FF,'#9fc3ad');
+  if(lg){const lh=120,lw=lg.width*lh/lg.height;g.drawImage(lg,cx-lw/2,130,lw,lh)}else tx('NEXORA AIR',cx,230,'800 74px '+FF,'#ffffff');tx(S.lang==='en'?'CONNECT · FLY · EXCEL':'CONECTA · VUELA · SUPERA',cx,296,'500 22px '+FF,'#9fc3ad');
+  if(mk){const mh=110,mw=mk.width*mh/mk.height;g.drawImage(mk,250,140,mw,mh);g.drawImage(mk,W-250-mw,140,mw,mh)}
   tx(S.lang==='en'?'CERTIFICATE OF ACHIEVEMENT':'CERTIFICADO DE LOGRO',cx,420,'700 56px '+FF,'#7ED321');
   tx(S.lang==='en'?'NEXORA AIR is proud to certify that':'NEXORA AIR se enorgullece de certificar que',cx,500,'400 30px '+FF,'#cfe3d6');
   let fs=96;g.font='800 '+fs+'px '+FF;while(g.measureText(p.name).width>W-300&&fs>40){fs-=4;g.font='800 '+fs+'px '+FF}
@@ -32,6 +37,8 @@ function certCanvas(pid,ref){const x=certList(pid).find(r=>r.ref===ref),p=P_(pid
   tx(nm,cx,840,'700 '+fs+'px '+FF,'#7ED321');
   const msg=S.lang==='en'?['Congratulations from everyone at NEXORA AIR.','Thank you for your effort and dedication: the pilot flies, NEXORA AIR does the rest.']:['Enhorabuena de parte de toda la aerolínea NEXORA AIR.','Gracias por tu esfuerzo y dedicación: el piloto vuela, NEXORA AIR hace el resto.'];
   tx(msg[0],cx,940,'500 30px '+FF,'#ffffff');tx(msg[1],cx,984,'400 26px '+FF,'#cfe3d6');
+  if(bd){const R=62,mx=cx,my=1052;if(md){const mh=2*R,mw=md.width*mh/md.height;g.drawImage(md,mx-mw/2,my-R,mw,mh)}else{g.fillStyle='#7ED321';g.beginPath();g.arc(mx,my,R*.72,0,7);g.fill();g.fillStyle='#0c3a16';g.beginPath();g.arc(mx,my,R*.54,0,7);g.fill();tx('★',mx,my+17,'700 48px '+FF,'#7ED321')}
+  }
   g.strokeStyle='rgba(126,211,33,.6)';g.lineWidth=2;g.beginPath();g.moveTo(240,1100);g.lineTo(640,1100);g.moveTo(W-640,1100);g.lineTo(W-240,1100);g.stroke();
   tx(S.lang==='en'?'Airline Management':'Dirección de NEXORA AIR',440,1128,'500 22px '+FF,'#9fc3ad');tx(fd(x.ts),W-440,1128,'500 22px '+FF,'#9fc3ad');
   tx(certId(pid,ref)+' · '+(S.lang==='en'?'Flight simulation only':'Solo simulación'),cx,1150,'400 18px ui-monospace, Menlo, monospace','#6f9a80');return c}
@@ -59,8 +66,11 @@ function vSDescargas(){const e=ui.dl||null,cats=Object.keys(DLCAT),ico=(a,id,tt,
 const dlRead=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(f)});
 Object.assign(A,{
  dlget:id=>{const x=dlGet(id);if(!x||!x.data)return;try{const b=atob(x.data.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);saveBlob(new Blob([u],{type:x.mime||'application/octet-stream'}),x.fname||x.n)}catch(e){toast(t('No se pudo descargar el archivo.','Could not download the file.'))}},
- certpng:ref=>{const p=me(),c=certCanvas(p.id,ref);if(!c)return;c.toBlob(b=>saveBlob(b,certFile(p.id,ref,'png')),'image/png')},
- certpdf:ref=>{const p=me(),c=certCanvas(p.id,ref);if(!c)return;saveBlob(pdfFromJpeg(certJpegBytes(c),c.width,c.height),certFile(p.id,ref,'pdf'))},
+ certpng:async ref=>{const p=me(),c=await certCanvas(p.id,ref);if(!c)return;c.toBlob(b=>saveBlob(b,certFile(p.id,ref,'png')),'image/png')},
+ certpdf:async ref=>{const p=me(),c=await certCanvas(p.id,ref);if(!c)return;saveBlob(pdfFromJpeg(certJpegBytes(c),c.width,c.height),certFile(p.id,ref,'pdf'))},
+ certview:async ref=>{const p=me();if(!p||!certList(p.id).some(r=>r.ref===ref))return;const x=certList(p.id).find(r=>r.ref===ref);
+  modal(certName(x),`<div class="pad stack"><img class="cert-big" id="cert-big" alt="${t('Certificado','Certificate')}" width="877" height="620"><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${btn('PNG ↓','certpng',ref,'pri sm')}${btn('PDF ↓','certpdf',ref,'sm')}</div></div>`);
+  const c=await certCanvas(p.id,ref),im=document.getElementById('cert-big');if(c&&im)im.src=c.toDataURL('image/jpeg',.85)},
  dledit:id=>{const x=dlGet(id);if(!x)return;ui.dl=Object.assign({},x);ui.dlFile=null;render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},
  dlcancel:()=>{ui.dl=null;ui.dlFile=null;render()},
  dldel:id=>{const x=dlGet(id);if(!x)return;modal(t('Eliminar descarga','Delete download'),`<form data-f="dldel" class="form pad"><input type="hidden" name="id" value="${esc(id)}"><p class="full">${t('Se eliminará «','«')}${esc(x.n)}${t('» para todos los pilotos.','» for all pilots.')}</p><div class="full" style="display:flex;gap:8px"><button class="btn bad" type="submit">${t('Eliminar','Delete')}</button>${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)}
@@ -86,3 +96,7 @@ Object.assign(F,{
 document.addEventListener('change',e=>{const x=e.target;if(x.id!=='dlfile')return;const f=x.files&&x.files[0],i=document.getElementById('ndl-info');if(!f){ui.dlFile=null;return}
   if(f.size>(CL.on?DLMAX:DLMAXLOCAL)){ui.dlFile=null;x.value='';if(i)i.textContent=t('Ese archivo supera el máximo permitido; usa un enlace externo.','That file exceeds the maximum; use an external link.');return}
   ui.dlFile={name:f.name,size:f.size,file:f};if(i)i.textContent=f.name+' · '+fsz(f.size)});
+
+/* miniaturas de certificados: se dibujan una vez al aparecer en pantalla */
+(()=>{const cache={};let busy=false;async function fill(){if(busy)return;busy=true;try{const im=[...document.querySelectorAll('img[data-cthumb]:not([src])')],p=me();for(const el of im){if(!p)break;const ref=el.dataset.cthumb,k=p.id+ref+S.lang+(S.rew||[]).length;if(!cache[k]){const c=await certCanvas(p.id,ref);if(!c)continue;const m=document.createElement('canvas');m.width=640;m.height=Math.round(640*c.height/c.width);m.getContext('2d').drawImage(c,0,0,m.width,m.height);cache[k]=m.toDataURL('image/jpeg',.8)}el.src=cache[k]}}catch(e){}busy=false}
+  new MutationObserver(()=>{if(document.querySelector('img[data-cthumb]:not([src])'))fill()}).observe(document.documentElement,{childList:true,subtree:true})})();
