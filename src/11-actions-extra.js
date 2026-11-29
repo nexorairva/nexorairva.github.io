@@ -23,8 +23,10 @@ Object.assign(A,{
 Object.assign(F,{
  rtf:d=>{['a','b','type','hub','max','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
-  const rg=d.get('reg')||'';if(rg.indexOf('own:')===0&&!TYPES[rg.slice(4)])return toast(t('Modelo no válido.','Invalid model.'));const rr=mkRes(p,'route',a,b,rg,d.get('platform'),24,d.get('myreg'));save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
- cht:d=>{const a=norm(d.get('from')),b=norm(d.get('to')),rg=d.get('reg')||'',own=rg.indexOf('own:')===0,ac=own?(TYPES[rg.slice(4)]?{type:rg.slice(4),reg:rg}:null):S.fleet.find(x=>x.reg===rg);if(!ac)return err('cht-err',t('Elige una aeronave válida.','Choose a valid aircraft.'));
+  const nmr=dist(a,b),pk=pickAc(d,compat(nmr,+f.dataset.mask||0));if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0));
+  const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24,d.get('myreg'));save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
+ cht:d=>{const a=norm(d.get('from')),b=norm(d.get('to')),pk=pickAc(d,Object.keys(TYPES));if(pk.bad)return acPopup(pk.bad);
+  const rg=pk.reg,ac=rg.indexOf('own:')===0?{type:rg.slice(4),reg:rg}:S.fleet.find(x=>x.reg===rg);if(!ac)return err('cht-err',t('Elige una aeronave válida.','Choose a valid aircraft.'));
   if(!apKnown(a)||!apKnown(b))return err('cht-err',t('No conozco las coordenadas de ','I do not know the coordinates of ')+(!apKnown(a)?a:b)+t('. Un administrador puede importar airports.dat.','. An admin can import airports.dat.'));
   if(a===b)return err('cht-err',t('Salida y destino deben ser distintos.','Departure and destination must differ.'));const nm=dist(a,b);
   if(nm>TYPES[ac.type].r*.9)return err('cht-err',t('Ese avión no alcanza ','That aircraft cannot fly ')+nf(nm)+' nm.');
