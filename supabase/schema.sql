@@ -86,7 +86,7 @@ create or replace function public.coll_perm(c text) returns text language sql im
     when c = 'social' then 'redes'
     when c in ('brand','roles') then 'admin'
     when c in ('res','log','tx','tickets','inc','notes') then 'revision'
-    when c in ('accept','enroll','delReq','revReq') then 'pilotos'
+    when c in ('accept','enroll','delReq','revReq','rankCfg') then 'pilotos'
     else 'sistema'
   end
 $$;
