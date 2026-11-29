@@ -55,6 +55,7 @@ const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;c
 let _ik={m:null,n:-1};const icaoKey=c=>{const n=Object.keys(APX).length;if(_ik.n!==n){_ik={m:{},n};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}return _ik.m[c]};
 const norm=c=>{c=String(c||'').trim().toUpperCase();if(c.length===3&&ICX[c])return ICX[c];if(c.length===4&&!S.ap[c]){const k=icaoKey(c);if(k)return k}return c};
 const geo=c=>{c=norm(c);if(S.ap[c])return[S.ap[c][3],S.ap[c][4]];const a=APX[c];return a?[a[0],a[1]]:null};
+const apStands=c=>{c=norm(c);const a=S.ap[c];if(a)return a[8]?{n:a[9]||''}:null;const x=APX[c];return x&&x[7]?{n:x[8]||''}:null};
 const apName=c=>{c=norm(c);return S.ap[c]?S.ap[c][1]:APX[c]?APX[c][2]:c};
 const apKnown=c=>!!geo(c);
 const dist=(a,b)=>{const A=geo(a),B=geo(b);if(!A||!B)return null;const r=x=>x*Math.PI/180,dp=r(B[0]-A[0]),dl=r(B[1]-A[1]);
