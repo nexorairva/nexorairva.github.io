@@ -1,4 +1,8 @@
 /* ===== modo nube: Supabase (PostgreSQL + Auth). Sin public/config.js la web funciona en modo demo local ===== */
+/* enlace del correo de recuperación: se anota antes de que Supabase borre el hash de la dirección */
+var NXH=(function(){try{return location.hash||''}catch(e){return ''}})();
+var NX_REC=/type=recovery/.test(NXH),NX_ERR=/error_code=|error=access_denied/.test(NXH)?((NXH.match(/error_code=([a-z_]+)/)||[])[1]||'error'):'';
+if(NX_REC||NX_ERR){try{sessionStorage.setItem('nx-intro','1')}catch(e){}}
 const CL={on:false,sb:null,uid:null,snap:new Map(),psnap:{},busy:false,dirty:false,timer:null,cat:null,loaded:false,sig:''};
 const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],types:['k']};
 const COBJ=['brand','docs','remarks','ap','routeCodes','apo'];
@@ -58,7 +62,7 @@ const remStore={getItem:k=>{try{return sessionStorage.getItem(k)??localStorage.g
 function cloudSaveSoon(){clearTimeout(CL.timer);CL.timer=setTimeout(cloudPush,500)}
 async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anonKey))return false;
   try{await loadSB();CL.sb=window.supabase.createClient(c.supabaseUrl,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storage:remStore}});CL.on=true;
-    CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(window.nxRecovery)window.nxRecovery()},700)});
+    CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(!window.nxRecShown&&window.nxRecovery)window.nxRecovery()},900)});
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
     setInterval(async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(await cloudPull())render()}catch(e){}},45000);
