@@ -136,3 +136,10 @@ const sgAdd=(g,k)=>{const x=SG.find(y=>y[0]===g);if(x&&!x[2].includes(k))x[2].pu
 
 document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='rw-file'||!x.files||!x.files[0])return;const d=await readPng(x.files[0],256);x.value='';
   if(!d)return toast(t('Solo se admiten archivos PNG válidos.','Only valid PNG files are accepted.'));ui.rwImg=d;const pv=document.getElementById('rw-prev');if(pv)pv.innerHTML=medalImg(d,'',64)+btn(t('Quitar imagen','Remove image'),'rwimgdel','','sm bad')});
+
+/* horas mínimas de cada rango (Staff › Configuración) */
+Object.assign(F,{
+ rk:d=>{const h=[0];for(let k=1;k<RANKS.length;k++){const v=Math.round(+d.get('h'+k));if(!isFinite(v)||v<1||v>100000)return err('rk-err',t('Indica horas válidas (entre 1 y 100000) para cada rango.','Enter valid hours (1 to 100000) for every rank.'));h.push(v)}
+   for(let k=1;k<h.length;k++)if(h[k]<=h[k-1])return err('rk-err',t('Cada rango debe pedir más horas que el anterior ('+t(RANKS[k][0],RANKS[k][1])+').','Each rank must need more hours than the previous one ('+t(RANKS[k][0],RANKS[k][1])+').'));
+   S.rankCfg={h};aud('Cambió las horas de rango',h.slice(1).join(' / '));done(t('Rangos guardados','Ranks saved'))}
+});
