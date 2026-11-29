@@ -30,6 +30,7 @@ Cada vez que alguien se registra, todo el staff con permiso **Pilotos** (Admin y
 
 ## Menú staff unificado, aeropuertos y presentación
 - **Staff → Operaciones → Tours, eventos y retos:** una sola pestaña con sub-pestañas Tours / Eventos / Retos / Remarks. Cada tour y cada evento tiene su propio campo **Remark** (si se deja vacío se usa el general). El calendario se gestiona en Eventos.
+- **ID en el alta (opcional):** el piloto puede elegir su ID NXR (3 o 4 cifras, comprobado en vivo) o dejarlo vacío y se le asigna automáticamente el siguiente libre.
 - **Portada:** sección «Así funciona» (registro → reserva → vuelo → validación automática) con botón «Quiero unirme»; el aviso legal ya no va en naranja en la portada (queda en el pie y, en versión corta, en el formulario de registro).
 - **Web pública de una sola página:** ya no hay pestañas de navegación. La portada incluye el bloque «Descubre NEXORA AIR» con accesos directos a Compañía, Rutas, Pilotos, Normativa y Contacto (el resto de secciones ya tienen su enlace en la propia portada: Salidas, Flota, Destinos, Tours, Noticias y Comunidad); el resto de páginas públicas llevan un botón «‹ Inicio». El portal del piloto y el panel de staff no cambian.
 - **Modo mantenimiento:** (Staff → Configuración) quien no es staff, tenga o no sesión, solo ve la pantalla «Estamos en mantenimiento» en toda la web (pública y portal). La ruta `#login` sigue abierta para que el staff pueda entrar.
