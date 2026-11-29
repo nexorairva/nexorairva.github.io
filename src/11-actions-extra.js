@@ -5,7 +5,7 @@ Object.assign(A,{
  rte:id=>{const[a,b,m]=id.split('|');openRoute(a,b,+m)},
  rpg:id=>{ui.rt.pg=Math.max(0,ui.rt.pg+(+id));render();window.scrollTo(0,0)},
  gal:id=>{const a=S.fleet.find(x=>x.reg===id);modal(a.reg+' · '+a.name,`<div class="gal">${a.img.map(s=>`<img src="${esc(s)}" alt="">`).join('')}</div>`)},
- fnew:()=>{ui.fd={isNew:true,reg:'',type:'A20N',name:'',desc:'',img:[]};modal(t('Añadir aeronave','Add aircraft'),fdForm())},
+ fnew:()=>{ui.fd={isNew:true,reg:'',type:Object.keys(TYPES)[0]||'',name:'',desc:'',img:[]};modal(t('Añadir aeronave','Add aircraft'),fdForm())},
  fedit:id=>{const a=S.fleet.find(x=>x.reg===id);ui.fd={isNew:false,reg:a.reg,type:a.type,name:a.name,desc:a.desc||'',img:(a.img||[]).slice()};modal(t('Editar ','Edit ')+a.reg,fdForm())},
  fdel:id=>{if(S.res.some(r=>r.reg===id&&ACTIVE.includes(r.status))){toast(t('Tiene reservas activas.','It has active bookings.'));return}S.fleet=S.fleet.filter(x=>x.reg!==id);aud('Eliminó aeronave',id);done(t('Aeronave eliminada','Aircraft removed'))},
  fdrm:id=>{ui.fd.img.splice(+id,1);$('#fd-gal').innerHTML=fdGal()},

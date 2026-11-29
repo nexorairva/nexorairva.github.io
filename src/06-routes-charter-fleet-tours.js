@@ -2,7 +2,7 @@
 /* ===== routes (CSV), charter, fleet, tour builder ===== */
 ui.rt={a:'',b:'',type:'',hub:'',max:'',ok:'',sort:'',pg:0};ui.tb=null;ui.fd=null;
 const BN={1:'A20N',2:'A21N',4:'B738',8:'B789',16:'E195'};
-const maskTypes=m=>Object.keys(BN).filter(k=>m&k).map(k=>TYPES[BN[k]].n);
+const maskTypes=m=>Object.keys(BN).filter(k=>m&k).map(k=>(TYPES[BN[k]]||{n:BN[k]}).n);
 function routesView(port){const f=ui.rt,p=port?me():null;
   const intro=head(t('Rutas','Routes'),t('Red de rutas de NEXORA AIR. Reserva la que quieras: la mantienes 24 horas para volarla.','The NEXORA AIR route network. Book any route and keep it for 24 hours to fly it.'))+(port?remLine(S.remarks.flight,t('Remark de vuelo oficial','Official flight remark')):'');
   if(!RTOK)return intro+`<div class="card empty">${t('Cargando rutas…','Loading routes…')}</div>`;
