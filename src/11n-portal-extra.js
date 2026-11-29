@@ -1,5 +1,5 @@
 
-/* ===== Portal del piloto: Remarks, Tutoriales (con vídeo), Sugerencias y Bloc de notas ===== */
+/* ===== Portal del piloto: Remarks, Tutoriales (con vídeo), Sugerencias y Enlaces de interés ===== */
 
 /* ---------- Remarks ---------- */
 const RMK=[['flight',['Vuelo oficial','Official flight']],['ff',['Free flight y charter','Free flight and charter']],['tour',['Tour','Tour']],['event',['Evento','Event']],['special',['Especial','Special']]];
@@ -33,18 +33,21 @@ function vSTut(){const e=ui.tu||null,L=(S.tut||[]).slice().sort((a,b)=>a.ts-b.ts
   (L.length?card(L.length+' '+t('tutoriales','tutorials'),tbl([t('Título','Title'),t('Vídeos','Videos'),''],L.map(x=>[esc(x.n),(x.v||[]).length,`<span class="nw">${ico2('tuedit',x.id,t('Editar','Edit'),'✎')} ${ico2('tudel',x.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]))):card('',`<div class="empty">${t('Aún no hay tutoriales.','No tutorials yet.')}</div>`))+
   `<form data-f="tu" class="card form pad"><h2 class="full">${e?t('Editar tutorial','Edit tutorial'):t('Nuevo tutorial','New tutorial')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}${fld('tu','n',t('Título','Title'),'text','required maxlength="80"',e?e.n:'')}${fld('tu','d',t('Descripción breve (opcional)','Short description (optional)'),'text','maxlength="120"',e?e.d||'':'')}${ta('tu','b',t('Texto (opcional)','Text (optional)'),e?e.b||'':'','maxlength="4000" rows="6"')}${ta('tu','v',t('Vídeos: un enlace por línea (YouTube, Vimeo o .mp4)','Videos: one link per line (YouTube, Vimeo or .mp4)'),e?(e.v||[]).join('\n'):'','rows="3" placeholder="https://www.youtube.com/watch?v=…"')}<div class="full err" id="tu-err" hidden></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Publicar','Publish')}</button>${e?btn(t('Cancelar','Cancel'),'tucancel','','sm'):''}</div></form>`}
 
-/* ---------- Bloc de notas ---------- */
-function vPNotas(){const p=me(),e=ui.pd||null,L=(S.pad||[]).filter(x=>x.pilot===p.id).sort((a,b)=>b.ts-a.ts);
-  return head(t('Bloc de notas','Notepad'),t('Tus notas personales. Solo las ves tú.','Your personal notes. Only you can see them.'))+
-  (L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack">${x.t?`<h3>${esc(x.t)}</h3>`:''}<p style="white-space:pre-wrap">${esc(x.b)}</p><span class="muted">${fd(x.ts)}</span><div class="nw">${ico2('pdedit',x.id,t('Editar','Edit'),'✎')} ${ico2('pddel',x.id,t('Eliminar','Delete'),'🗑','bad')}</div></div>`).join('')}</div>`:card('',`<div class="empty">${t('Aún no tienes notas.','You have no notes yet.')}</div>`))+
-  `<form data-f="pd" class="card form pad"><h2 class="full">${e?t('Editar nota','Edit note'):t('Nueva nota','New note')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}${fld('pd','t',t('Título (opcional)','Title (optional)'),'text','maxlength="60"',e?e.t||'':'')}${ta('pd','b',t('Nota','Note'),e?e.b:'','required maxlength="2000" rows="5"')}<div class="full err" id="pd-err" hidden></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Guardar nota','Save note')}</button>${e?btn(t('Cancelar','Cancel'),'pdcancel','','sm'):''}</div></form>`}
+/* ---------- Enlaces de interés ---------- */
+function vPEnlaces(){const L=(S.lnk||[]).slice().sort((a,b)=>a.ts-b.ts);
+  return head(t('Enlaces de interés','Useful links'),t('Páginas recomendadas por el staff.','Pages recommended by the staff.'))+
+  (L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack"><h3>${esc(x.n)}</h3>${x.d?`<p class="muted">${esc(x.d)}</p>`:''}<a class="btn sm pri" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${t('Abrir enlace','Open link')} ↗</a></div>`).join('')}</div>`:card('',`<div class="empty">${t('Aún no hay enlaces.','No links yet.')}</div>`))}
+function vSEnlaces(){const e=ui.ln||null,L=(S.lnk||[]).slice().sort((a,b)=>a.ts-b.ts);
+  return head(t('Enlaces de interés','Useful links'),t('Páginas interesantes para los pilotos (cartas, tráfico, meteorología…). Solo enlaces https.','Interesting pages for pilots (charts, traffic, weather…). https links only.'))+
+  card(L.length+' '+t('enlaces','links'),tbl([t('Título','Title'),t('Enlace','Link'),''],L.map(x=>[esc(x.n),`<span class="mono">${esc(x.u.slice(0,50))}</span>`,`<span class="nw">${ico2('lnedit',x.id,t('Editar','Edit'),'✎')} ${ico2('lndel',x.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]),t('Sin enlaces.','No links.')))+
+  `<form data-f="ln" class="card form pad"><h2 class="full">${e?t('Editar enlace','Edit link'):t('Nuevo enlace','New link')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}${fld('ln','n',t('Título','Title'),'text','required maxlength="60"',e?e.n:'')}${fld('ln','u',t('Dirección (https://…)','Address (https://…)'),'url','required maxlength="300" placeholder="https://"',e?e.u:'')}${fld('ln','d',t('Descripción breve (opcional)','Short description (optional)'),'text','maxlength="120"',e?e.d||'':'')}<div class="full err" id="ln-err" hidden></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Añadir','Add')}</button>${e?btn(t('Cancelar','Cancel'),'lncancel','','sm'):''}</div></form>`}
 
 Object.assign(A,{
  tuedit:id=>{const x=(S.tut||[]).find(y=>y.id===id);if(!x)return;ui.tu=Object.assign({},x);render();scrollEnd()},tucancel:()=>{ui.tu=null;render()},
  tudel:id=>{const x=(S.tut||[]).find(y=>y.id===id);if(x)confirmModal(t('Eliminar tutorial','Delete tutorial'),t('Se eliminará «','«')+esc(x.n)+t('».','».'),'tudel',id)},
  tustart:()=>{S.tut=TUT0.map((x,i)=>({id:uid('TU'),n:x[0],d:x[1],b:x[2],v:[],ts:Date.now()+i}));aud('Cargó los tutoriales básicos','');done('',1)},
- pdedit:id=>{const x=(S.pad||[]).find(y=>y.id===id&&y.pilot===S.session.id);if(!x)return;ui.pd=Object.assign({},x);render();scrollEnd()},pdcancel:()=>{ui.pd=null;render()},
- pddel:id=>{const x=(S.pad||[]).find(y=>y.id===id&&y.pilot===S.session.id);if(x)confirmModal(t('Eliminar nota','Delete note'),t('Se eliminará esta nota.','This note will be deleted.'),'pddel',id)}
+ lnedit:id=>{const x=(S.lnk||[]).find(y=>y.id===id);if(!x)return;ui.ln=Object.assign({},x);render();scrollEnd()},lncancel:()=>{ui.ln=null;render()},
+ lndel:id=>{const x=(S.lnk||[]).find(y=>y.id===id);if(x)confirmModal(t('Eliminar enlace','Delete link'),t('Se eliminará «','«')+esc(x.n)+t('».','».'),'lndel',id)}
 });
 Object.assign(F,{
  tu:d=>{const id=d.get('id'),n=(d.get('n')||'').trim(),b=(d.get('b')||'').trim(),dd=(d.get('d')||'').trim(),v=(d.get('v')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -54,17 +57,16 @@ Object.assign(F,{
    const old=(S.tut||[]).find(x=>x.id===id),o={id:id||uid('TU'),n,d:dd,b,v,ts:old?old.ts:Date.now()};if(!S.tut)S.tut=[];
    if(old)Object.assign(old,o);else S.tut.push(o);ui.tu=null;aud('Guardó un tutorial',n);done(t('Tutorial guardado','Tutorial saved'),1)},
  tudel:d=>{delFrom('tut',d.get('id'));aud('Eliminó un tutorial','');done(t('Tutorial eliminado','Tutorial deleted'))},
- pd:d=>{const p=me(),id=d.get('id'),b=(d.get('b')||'').trim(),tt=(d.get('t')||'').trim();if(!b)return err('pd-err',t('Escribe la nota.','Write the note.'));if(!S.pad)S.pad=[];
-   const old=id?S.pad.find(x=>x.id===id&&x.pilot===p.id):null;
-   if(!old&&S.pad.filter(x=>x.pilot===p.id).length>=50)return err('pd-err',t('Máximo 50 notas. Elimina alguna para añadir más.','Maximum 50 notes. Delete one to add more.'));
-   if(old){old.t=tt;old.b=b;old.ts=Date.now()}else S.pad.push({id:uid('PD'),pilot:p.id,t:tt,b,ts:Date.now()});
-   ui.pd=null;done(t('Nota guardada','Note saved'),1)},
- pddel:d=>{const p=me();S.pad=(S.pad||[]).filter(x=>!(x.id===d.get('id')&&x.pilot===p.id));done(t('Nota eliminada','Note deleted'))}
+ ln:d=>{const id=d.get('id'),n=(d.get('n')||'').trim(),u=(d.get('u')||'').trim(),dd=(d.get('d')||'').trim();
+   if(!/^https:\/\/[^\s"'<>]+$/i.test(u))return err('ln-err',t('El enlace debe empezar por https://','The link must start with https://'));
+   if(!S.lnk)S.lnk=[];const old=S.lnk.find(x=>x.id===id);
+   if(old)Object.assign(old,{n,u,d:dd});else S.lnk.push({id:uid('LN'),n,u,d:dd,ts:Date.now()});
+   ui.ln=null;aud('Guardó un enlace de interés',n);done(t('Enlace guardado','Link saved'),1)},
+ lndel:d=>{delFrom('lnk',d.get('id'));aud('Eliminó un enlace de interés','');done(t('Enlace eliminado','Link deleted'))}
 });
 
 /* ---------- registro en menús y rutas ---------- */
-POR['p-remarks']=vPRemarks;POR['p-tutoriales']=vPTut;POR['p-notas']=vPNotas;POR['p-sugerencias']=()=>vSoporte('sug');STF['s-tutoriales']=vSTut;SPERM['s-tutoriales']='noticias';
-Object.assign(TABL,{'p-remarks':['Remarks','Remarks'],'p-tutoriales':['Tutoriales','Tutorials'],'p-notas':['Bloc de notas','Notepad'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials']});
-{const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales','p-remarks'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
- const b=PTG.find(y=>y[0]==='p-perfil');if(b&&!b[2].includes('p-notas'))b[2].push('p-notas');
- sgAdd('s-noticias','s-tutoriales')}
+POR['p-remarks']=vPRemarks;POR['p-tutoriales']=vPTut;POR['p-enlaces']=vPEnlaces;STF['s-enlaces']=vSEnlaces;SPERM['s-enlaces']='noticias';POR['p-sugerencias']=()=>vSoporte('sug');STF['s-tutoriales']=vSTut;SPERM['s-tutoriales']='noticias';
+Object.assign(TABL,{'p-remarks':['Remarks','Remarks'],'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés','Useful links'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
+{const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales','p-remarks','p-enlaces'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
+ sgAdd('s-noticias','s-tutoriales');sgAdd('s-noticias','s-enlaces')}
