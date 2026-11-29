@@ -149,9 +149,9 @@ Object.assign(F,{
 
 /* eventos: cambiar el día de inicio y de fin */
 Object.assign(A,{
- evedit:id=>{const e=S.events.find(x=>x.id===id);if(!e)return;modal(t('Fechas del evento','Event dates')+' · '+esc(e.n),`<form data-f="evd" data-id="${esc(id)}" class="form pad">${fld('evd','s',t('Día de inicio','Start day'),'date','required',dIso(e.s))}${fld('evd','e',t('Día de fin','End day'),'date','required',dIso(e.e))}<div class="full err" id="evd-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar fechas','Save dates')}</button>${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)}
+ evedit:id=>{const e=S.events.find(x=>x.id===id);if(!e)return;modal(t('Fechas y aeronave del evento','Event dates and aircraft')+' · '+esc(e.n),`<form data-f="evd" data-id="${esc(id)}" class="form pad">${fld('evd','s',t('Día de inicio','Start day'),'date','required',dIso(e.s))}${fld('evd','e',t('Día de fin','End day'),'date','required',dIso(e.e))}${acReqSel('evd',e.ac||'')}<div class="full err" id="evd-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar fechas','Save dates')}</button>${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)}
 });
 Object.assign(F,{
  evd:(d,f)=>{const e=S.events.find(x=>x.id===f.dataset.id);if(!e)return;const s=dayS(d.get('s')),en=dayE(d.get('e'));if(!s||!en||en<s)return err('evd-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
-   e.s=s;e.e=en;e.rng=1;aud('Cambió las fechas del evento',e.n+' · '+d.get('s')+' → '+d.get('e'));done(t('Fechas guardadas','Dates saved'))}
+   e.s=s;e.e=en;e.rng=1;e.ac=d.get('ac')||undefined;aud('Cambió las fechas o la aeronave del evento',e.n+' · '+d.get('s')+' → '+d.get('e'));done(t('Fechas guardadas','Dates saved'))}
 });
