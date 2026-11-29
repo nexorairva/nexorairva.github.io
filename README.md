@@ -96,7 +96,7 @@ El formulario de acceso (modo nube) tiene la casilla «Recordarme en este dispos
 - **Reportes** (Revisión y soporte): historial de vuelos con filtros y CSV.
 - **Recompensas** (Operaciones): catálogo canjeable con puntos; el piloto canjea desde Estadísticas › Recompensas y el staff entrega o rechaza (el rechazo devuelve los puntos).
 - **Guía administrativa** y **Calendario administrativo** (Administración): manual interno y fechas del staff.
-- **Portal del piloto › Ayuda**: *Remarks* (indicativos y remarks con botón de copiar), *Tutoriales* (los gestiona el staff en Noticias; texto y hasta 6 vídeos por enlace: YouTube, Vimeo o .mp4 https), *Sugerencias* (tickets con categoría `sug`) y, en Mi perfil, *Bloc de notas* privado. Requiere ejecutar `supabase/schema.sql` (migración 013).
+- **Portal del piloto › Ayuda**: *Remarks* (indicativos y remarks con botón de copiar), *Tutoriales* (los gestiona el staff en Noticias; texto y hasta 6 vídeos por enlace: YouTube, Vimeo o .mp4 https), *Sugerencias* (tickets con categoría `sug`) y *Enlaces de interés* (el staff añade páginas útiles en Noticias; los pilotos las abren desde Ayuda). Requiere ejecutar `supabase/schema.sql` (migraciones 013 y 014).
 
 Base de datos: ejecuta `supabase/schema.sql` (o `migrations/008`) para dar de alta las colecciones nuevas.
 
