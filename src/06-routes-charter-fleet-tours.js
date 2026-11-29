@@ -6,7 +6,7 @@ const maskTypes=m=>Object.keys(BN).filter(k=>m&k).map(k=>TYPES[BN[k]].n);
 function routesView(port){const f=ui.rt,p=port?me():null;
   const intro=head(t('Rutas','Routes'),t('Red de rutas de NEXORA AIR. Reserva la que quieras: la mantienes 24 horas para volarla.','The NEXORA AIR route network. Book any route and keep it for 24 hours to fly it.'))+(port?remLine(S.remarks.flight,t('Remark de vuelo oficial','Official flight remark')):'');
   if(!RTOK)return intro+`<div class="card empty">${t('Cargando rutas…','Loading routes…')}</div>`;
-  const q=s=>String(s||'').trim().toLowerCase(),qa=q(f.a),qb=q(f.b),mt=(c,x)=>!x||c.toLowerCase().includes(x)||apName(c).toLowerCase().includes(x);
+  const q=s=>String(s||'').trim().toLowerCase(),qa=q(f.a),qb=q(f.b),mt=(c,x)=>!x||c.toLowerCase().includes(x)||icaoOf(c).toLowerCase().includes(x)||apName(c).toLowerCase().includes(x);   /* por IATA, OACI o nombre */
   const bit=f.type?(Object.keys(BN).find(k=>BN[k]===f.type)):0;
   let D=[];for(const r of RT){if(!mt(r[0],qa)||!mt(r[1],qb))continue;if(bit&&!(r[2]&bit))continue;if(f.hub&&r[0]!==f.hub&&r[1]!==f.hub)continue;D.push({r,nm:dist(r[0],r[1])})}
   const unk=D.filter(x=>!x.nm).length;if(f.ok)D=D.filter(x=>x.nm);if(f.max)D=D.filter(x=>x.nm&&x.nm<=+f.max);
