@@ -1507,6 +1507,7 @@ Object.assign(F,{
 function introSeen(){try{return sessionStorage.getItem('nx-intro')==='1'}catch(e){return false}}
 function showIntro(){
   const h=location.hash;if(introSeen()||(h&&h!=='#'&&h!=='#inicio'))return;
+  if(/bot|crawl|spider|slurp|lighthouse|headless|inspect/i.test(navigator.userAgent||''))return;   /* los buscadores no hacen clic: que vean la web, no la animación */
   const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el=document.createElement('div');el.id='intro';el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',t('Entrar a NEXORA AIR','Enter NEXORA AIR'));
   const words=[t('Conecta.','Connect.'),t('Vuela.','Fly.'),t('Supera.','Rise.')],
