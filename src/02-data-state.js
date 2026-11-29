@@ -86,7 +86,7 @@ function stats(pid){const L=lE(pid),hl=metric(L,'hours'),ad=+((S.pilots.find(p=>
   return{L,h,hl,ad,fl:L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
   const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
-  for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&(!tr.ac||x.type===tr.ac));if(!e)break;st.push(e);after=e.depTs}
+  for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type));if(!e)break;st.push(e);after=e.depTs}
   return{en,st,done:st.length===tr.stages.length}}
 
 /* ===== state ===== */
