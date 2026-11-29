@@ -22,6 +22,7 @@ let regCodeT=0,regCodeN=0;
 document.addEventListener('input',e=>{const x=e.target;if(!x||x.id!=='reg-code')return;x.value=x.value.replace(/\D/g,'').slice(0,4);
   const go=document.getElementById('reg-go'),msg=document.getElementById('reg-code-msg'),n=++regCodeN;if(go)go.disabled=true;clearTimeout(regCodeT);
   const say=(txt,cls)=>{if(msg){msg.textContent=txt;msg.className=cls}};
+  if(!x.value.length){say(t('Déjalo vacío y te asignamos uno automáticamente.','Leave it empty and we will assign one automatically.'),'muted');if(go)go.disabled=false;return}
   if(x.value.length<3){say(t('3 o 4 cifras. Comprobaremos que esté libre.','3 or 4 digits. We will check it is free.'),'muted');return}
   say(t('Comprobando…','Checking…'),'muted');
   regCodeT=setTimeout(async()=>{const ok=await codeFree(x.value);if(n!==regCodeN)return;
