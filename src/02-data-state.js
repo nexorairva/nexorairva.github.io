@@ -73,7 +73,9 @@ const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
 const pilot=id=>S.pilots.find(p=>p.id===id)||{id,name:id,status:'?'};
 const me=()=>S.session&&pilot(S.session.id);
 const lE=(pid)=>S.log.filter(e=>e.pilot===pid&&e.status==='Completado');
-function rankOf(h){let i=0;RANKS.forEach((r,k)=>{if(h>=r[2])i=k});const nx=RANKS[i+1];return{i,n:t(RANKS[i][0],RANKS[i][1]),next:nx?{n:t(nx[0],nx[1]),min:nx[2]}:null,min:RANKS[i][2]}}
+/* horas mínimas de cada rango: las del staff (S.rankCfg.h) si existen, si no las de fábrica */
+const rkMin=k=>k===0?0:(S.rankCfg&&Array.isArray(S.rankCfg.h)&&S.rankCfg.h[k]!=null&&!isNaN(+S.rankCfg.h[k])?+S.rankCfg.h[k]:RANKS[k][2]);
+function rankOf(h){let i=0;RANKS.forEach((r,k)=>{if(h>=rkMin(k))i=k});const nx=RANKS[i+1];return{i,n:t(RANKS[i][0],RANKS[i][1]),next:nx?{n:t(nx[0],nx[1]),min:rkMin(i+1)}:null,min:rkMin(i)}}
 function stats(pid){const L=lE(pid),hl=metric(L,'hours'),ad=+((S.pilots.find(p=>p.id===pid)||{}).hAdj)||0,h=Math.max(0,hl+ad);const tx=S.tx.filter(x=>x.pilot===pid);const xp=tx.reduce((a,x)=>a+x.xp,0);
   return{L,h,hl,ad,fl:L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
