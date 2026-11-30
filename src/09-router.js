@@ -21,12 +21,12 @@ const langBtn=()=>themeBtn()+`<button class="btn sm" data-a="lang">${S.lang==='e
 const NETS=()=>(S.partners||[]).filter(x=>x.k==='net'),PARTS=()=>(S.partners||[]).filter(x=>x.k!=='net');
 const logoTile=x=>{const im=`<img src="${esc(x.img)}" alt="${esc(x.n)}" loading="lazy">`;return x.url?`<a class="lgt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.n)}">${im}</a>`:`<span class="lgt" title="${esc(x.n)}">${im}</span>`};
 const partnersBar=()=>PARTS().length?`<section class="partners"><h2>${t('Colaboraciones','Collaborations')}</h2><div>${PARTS().map(logoTile).join('')}</div></section>`:'';
-const netsBar=()=>NETS().length?`<div class="nets-m" aria-label="${t('Redes de vuelo','Flight networks')}"><div>${NETS().map(logoTile).join('')}</div></div>`:'';
+const netsBar=()=>NETS().length?`<div class="nets-m" aria-label="${t('Redes de vuelo oficiales','Official flight networks')}"><small>${t('Redes de vuelo oficiales','Official flight networks')}</small><div>${NETS().map(logoTile).join('')}</div></div>`:'';
 /* Redes de vuelo: logos fijos en el lateral izquierdo (en móvil van en el pie) */
 function netRail(on){let r=document.getElementById('netrail');const L=on?NETS():[];
   if(!L.length){if(r)r.remove();document.body.classList.remove('has-nets');return}
   if(!r){r=document.createElement('aside');r.id='netrail';document.body.appendChild(r)}
-  r.setAttribute('aria-label',t('Redes de vuelo','Flight networks'));r.innerHTML=L.map(logoTile).join('');document.body.classList.add('has-nets')}
+  r.setAttribute('aria-label',t('Redes de vuelo','Flight networks'));r.innerHTML=`<small>${t('Redes de vuelo oficiales','Official flight networks')}</small>`+L.map(logoTile).join('');document.body.classList.add('has-nets')}
 const foot=()=>partnersBar()+netsBar()+`<div class="copy">© ${new Date().getFullYear()} NEXORA AIR. ${t('Todos los derechos reservados.','All rights reserved.')}</div><div class="foot"><span>${LEGAL()}</span><span>NEXORA AIR VA · NXR ${CL.on?'':`· ${t('Prototipo con datos de ejemplo guardados en este navegador','Prototype with sample data stored in this browser')} <button class="btn sm" data-a="reset">${t('Restablecer','Reset')}</button>`}</span></div>`;
 const gateCard=(h,b)=>head(h)+`<div class="card pad stack"><p>${b}</p></div>`;
 function render(){tick();const n=location.hash.slice(1)||'inicio',se=S.session;let out;
