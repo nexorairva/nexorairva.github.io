@@ -19,6 +19,7 @@ function render(){tick();const n=location.hash.slice(1)||'inicio',se=S.session;l
   if(S.maint&&n!=='login'&&!isStaff(se?pilot(se.id):null)){
     $('#app').innerHTML=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}</div></div><main id="main" class="maint-page"><div class="card pad stack" style="text-align:center;align-items:center;margin:8vh auto 0;max-width:560px"><h1>${t('Estamos en mantenimiento','We are under maintenance')}</h1><p>${t('NEXORA AIR está en mantenimiento controlado. Vuelve en unos minutos.','NEXORA AIR is under controlled maintenance. Please come back shortly.')}</p>${se?`<button class="btn sm" data-a="logout" type="button">${t('Cerrar sesión','Log out')}</button>`:`<a class="muted" href="#login" style="font-size:.85rem">${t('Acceso staff','Staff access')}</a>`}</div></main></div>`;
     document.documentElement.lang=S.lang;setFav();return}
+  const AL={'s-seguridad':'s-roles','s-config':'s-marca'};if(AL[n]){location.hash=AL[n];return}
   if((POR[n]||STF[n])&&!se){location.hash='login';return}
   if(STF[n]&&!isStaff(pilot(se.id))){location.hash='portal';return}
   const navL=(items,cur)=>items.map(x=>`<a href="#${x[0]}" ${x[0]===cur?'aria-current="page"':''}>${x[1]}</a>`).join('');
