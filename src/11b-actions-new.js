@@ -21,7 +21,7 @@ Object.assign(A,{
 Object.assign(F,{
  role:(d)=>{const n=(d.get('n')||'').trim(),perms=d.getAll('perm'),id=d.get('id');if(!n)return err('role-err',t('Pon un nombre.','Enter a name.'));if(!perms.length)return err('role-err',t('Elige al menos un permiso.','Choose at least one permission.'));
    if(S.roles.some(r=>r.n.toLowerCase()===n.toLowerCase()&&r.id!==id))return err('role-err',t('Ya existe un nivel con ese nombre.','A level with that name already exists.'));
-   if(id){const r=S.roles.find(x=>x.id===id);if(r){r.n=n;r.perms=perms}}else S.roles.push({id:uid('r'),n,perms});ui.rl=null;aud('Guardó el nivel',n);done(t('Nivel guardado','Level saved'),1)},
+   if(id){const r=S.roles.find(x=>x.id===id);if(r){r.n=n;r.perms=perms;r.sd=1}}else S.roles.push({id:uid('r'),n,perms,sd:1});ui.rl=null;aud('Guardó el nivel',n);done(t('Nivel guardado','Level saved'),1)},
  asg:(d)=>{const p=P_(d.get('pid')),rol=d.get('rol');if(!p)return;if(isAdmin(p)&&rol!=='admin'&&S.pilots.filter(isAdmin).length<2)return err('asg-err',t('Debe quedar al menos un administrador.','At least one administrator must remain.'));
    p.rol=rol;notify(p.id,t('Se te ha asignado el nivel de staff: ','You were given the staff level: ')+(rol==='admin'?'Admin':(roleOf(p)||{n:'?'}).n));aud('Asignó nivel de staff',p.id+' → '+rol);done(t('Nivel asignado','Level assigned'),1)},
  soc:(d)=>{const url=(d.get('url')||'').trim(),id=d.get('id');if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url))return err('soc-err',t('El enlace debe empezar por https://','The link must start with https://'));
