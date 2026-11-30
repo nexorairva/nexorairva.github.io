@@ -11,8 +11,17 @@ function realFlights(){if(CL.on)return(S.pubfl||[]).map(x=>({real:1,st:x.st,no:x
   const o=liveFlights().map(f=>({real:1,st:'live',no:f.cs,from:f.from,to:f.to,type:f.ty,ts:Date.now(),pl:f.pl})),lim=Date.now()-48*36e5;
   S.log.filter(e=>e.status==='Completado'&&e.src==='net'&&(e.arrTs||e.depTs)>lim).sort((a,b)=>b.depTs-a.depTs).forEach(e=>o.push({real:1,st:'done',no:e.cs||e.no,from:apFix(e.from),to:apFix(e.to),type:e.type,ts:e.depTs,pl:e.platform}));return o}
 /* Panel de salidas: primero los vuelos reales y, hasta llegar al mínimo, las salidas programadas */
-function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),sch=instances().filter(i=>i.ts>Date.now()-30*MIN).sort((a,b)=>a.ts-b.ts);
-  return real.concat(sch.slice(0,Math.max(0,min-real.length)))}
+function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),need=Math.max(0,min-real.length),now=Date.now();
+  const all=instances().filter(i=>i.ts>now-30*MIN).sort((a,b)=>a.ts-b.ts);let pick=all.slice(0,need);
+  /* Lo que el staff marca como retraso o cancelado siempre sale en el panel, en su hora (hasta 3), aunque quede fuera de las primeras */
+  const seen={},fl=all.filter(i=>(i.delay||i.blocked)&&i.ts<now+24*H&&!seen[i.no]&&(seen[i.no]=1)),miss=fl.filter(i=>!pick.includes(i)).slice(0,3);
+  if(miss.length&&need){const keep=pick.filter(i=>i.delay||i.blocked);const free=pick.filter(i=>!(i.delay||i.blocked)).slice(0,Math.max(0,need-keep.length-miss.length));pick=keep.concat(free,miss)}
+  /* El relleno simula incidencias para que el panel sea realista: hasta 1 cancelado y 2 con retraso en total (cuenta los del staff), estables durante el día */
+  if(pick.length>=5){let nc=Math.max(0,1-pick.filter(i=>i.blocked).length),nd=Math.max(0,2-pick.filter(i=>i.delay&&!i.blocked).length);
+    const rk=pick.map((i,n)=>[hs(i.no+iso(i.ts)),n]).filter(x=>!pick[x[1]].delay&&!pick[x[1]].blocked).sort((x,y)=>x[0]-y[0]).map(x=>x[1]),mk={};
+    rk.forEach(n=>{if(nc>0){mk[n]='blocked';nc--}else if(nd>0){mk[n]='delay';nd--}});
+    pick=pick.map((i,n)=>mk[n]?Object.assign({},i,{[mk[n]]:true}):i)}
+  return real.concat(pick.sort((a,b)=>a.ts-b.ts))}
 const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)));
   return[`<span class="mono">${i.no}</span>`,rt(i.from,i.to)+`<div class="muted">${esc(apName(i.from))} → ${esc(apName(i.to))}</div>`,`<span class="nw">${fdt(i.ts)}</span>`,fh(i.mins),`${TYPES[i.type].n}`,(soon?pill(t('Salida próxima','Departing soon'),'warn')+' ':'')+tr.map(x=>pill(x.n,'acc')).join(' ')+(port&&me().fav.includes(i.no)?' '+pill('★'):''),
    `<span class="nw">${port?btn('★','favr',i.no,'sm'):''} ${S.session?btn(t('Reservar','Book'),'rsv',i.id,'pri sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`}</span>`]});
