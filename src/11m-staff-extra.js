@@ -169,3 +169,6 @@ function vSPagina(){const p=me(),a=can('admin',p),c=can('sistema',p);
    (a?`<h2 class="rt-h">${t('Marca y aspecto','Brand and look')}</h2>`+noHead(vSMarca()):'')+(c?`<h2 class="rt-h">${t('Ajustes generales','General settings')}</h2>`+noHead(vSConfig()):'')}
 STF['s-marca']=vSPagina;STF['s-config']=vSPagina;TABL['s-marca']=['Configuración página','Page settings'];
 SPERM['s-marca']='sistema';
+
+F.sec=d=>{if(!isAdmin(me()))return;const n=k=>Math.round(+d.get(k)),o={pw:Math.min(64,Math.max(6,n('pw')||8)),att:Math.min(20,Math.max(3,n('att')||5)),lock:Math.min(1440,Math.max(1,n('lock')||10))};S.secCfg=o;aud('Cambió la política de seguridad',`pw ${o.pw} · intentos ${o.att} · bloqueo ${o.lock} min`);done(t('Política guardada','Policy saved'))};
+A.secreset=()=>{if(!isAdmin(me()))return;delete S.secCfg;aud('Restableció la política de seguridad');done(t('Valores restablecidos','Defaults restored'))};

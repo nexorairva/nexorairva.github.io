@@ -83,6 +83,8 @@ const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
 const pilot=id=>S.pilots.find(p=>p.id===id)||{id,name:id,status:'?'};
 const me=()=>S.session&&pilot(S.session.id);
 const lE=(pid)=>S.log.filter(e=>e.pilot===pid&&e.status==='Completado');
+/* política de seguridad editable por los admin (S.secCfg); valores de fábrica si no hay */
+const secCfg=()=>Object.assign({pw:8,att:5,lock:10},S.secCfg||{});
 /* horas mínimas de cada rango: las del staff (S.rankCfg.h) si existen, si no las de fábrica */
 const rkMin=k=>k===0?0:(S.rankCfg&&Array.isArray(S.rankCfg.h)&&S.rankCfg.h[k]!=null&&!isNaN(+S.rankCfg.h[k])?+S.rankCfg.h[k]:RANKS[k][2]);
 /* hombrera aeronáutica del rango: 1 a 4 barras doradas; el rango máximo suma una estrella */
