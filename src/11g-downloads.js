@@ -110,7 +110,7 @@ document.addEventListener('change',e=>{const x=e.target;if(x.id!=='dlfile')retur
     const ys=Object.keys(rows).map(Number).sort((a,b)=>a-b);if(ys.length<2)return;
     const cols=Math.max(...ys.map(y=>rows[y].length)),last=rows[ys[ys.length-1]];
     if(cols>=2&&last.length<cols){const e=last[last.length-1];
-      if(e.getBoundingClientRect().height>260){if(last.length===1&&cols%2===1){e.style.gridColumn=(cols+1)/2+' / span 1';e.dataset.bal=1}}   /* tarjetas con imagen: se centran, no se estiran */
+      if(e.querySelector('.ph,img,canvas')&&e.getBoundingClientRect().height>260){if(last.length===1&&cols%2===1){e.style.gridColumn=(cols+1)/2+' / span 1';e.dataset.bal=1}}   /* tarjetas con imagen: se centran, no se estiran */
       else{e.style.gridColumn='span '+(cols-last.length+1);e.dataset.bal=1}}})};
   const sched=()=>{if(!q)q=setTimeout(run,80)};
   new MutationObserver(sched).observe(document.documentElement,{childList:true,subtree:true});addEventListener('resize',sched)})();
