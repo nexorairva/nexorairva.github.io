@@ -40,14 +40,15 @@ const FL0=[['101','LEMD','LEBL','06:30','A20N',8],['102','LEBL','LEMD','08:10','
 ['801','LEMD','KJFK','10:00','B789',6],['802','KJFK','LEMD','20:30','B789',6],['811','LEMD','KMIA','11:30','B789',6],['812','KMIA','LEMD','17:00','B789',6],['821','LEMD','SBGR','22:00','B789',6],['822','SBGR','LEMD','09:20','B789',6]];
 const TOURS0=[];   // sin tours de ejemplo: los crea el staff
 let TOURS=TOURS0;
-let CHALL=[],MISS=[];   // retos creados por el staff (S.chall): desafíos (k:'ch') y misiones (k:'ms')
-function syncCh(){S.chall=S.chall||[];CHALL=S.chall.filter(c=>c.k!=='ms');MISS=S.chall.filter(c=>c.k==='ms')}
+let CHALL=[],MISS=[],BASE=[];   // retos creados por el staff (S.chall): desafíos (k:'ch') y misiones (k:'ms')
+function syncCh(){S.chall=S.chall||[];const ov={};S.chall.forEach(c=>{if(c.base)ov[c.id]=c});BASE=LGR.map(d=>ov[d.id]?Object.assign({},d,ov[d.id]):d);CHALL=S.chall.filter(c=>c.k!=='ms'&&!c.base);MISS=S.chall.filter(c=>c.k==='ms')}   /* los retos base se editan desde el staff: la copia editada vive en S.chall con el mismo id */
 /* Retos base (antes «logros»): de por vida, vienen hechos y el staff puede concederlos a mano (p.man) si falla un reporte de vuelos u horas */
 const LGR=[['b1','Primer vuelo','First flight','Completa tu primer vuelo.','Complete your first flight.','flights',1],['b2','Diez vuelos','Ten flights','Completa 10 vuelos.','Complete 10 flights.','flights',10],['b3','50 horas','50 hours','Acumula 50 horas de vuelo.','Log 50 flight hours.','hours',50],
  ['b4','Cinco aeropuertos','Five airports','Visita 5 aeropuertos distintos.','Visit 5 different airports.','airports',5],['b5','Tres modelos','Three models','Vuela 3 modelos de avión distintos.','Fly 3 different aircraft models.','types',3],
  ['h1','Noctámbulo','Night owl','Despega entre las 00:00z y las 05:00z.','Depart between 00:00z and 05:00z.','night',1,1],['h2','Doblete','Double','Haz dos vuelos el mismo día.','Fly twice on the same day.','double',1,1],
  ['h3','Cruce oceánico','Ocean crossing','Un vuelo de más de 3.000 nm.','A flight of over 3,000 nm.','long',1,1]].map(x=>({id:'lg-'+x[0],base:1,leg:x[0],k:'ch',n:x[1],ne:x[2],d:x[3],de:x[4],m:x[5],g:x[6],hid:x[7]||0,per:'all',pts:30,xp:20}));
-const ALLCH=()=>[...LGR,...CHALL,...MISS];
+BASE=LGR;
+const ALLCH=()=>[...BASE,...CHALL,...MISS];
 /* Motivos de baja que elige el piloto al solicitar la eliminación (para que el staff sepa qué mejorar) */
 const DELWHY=[['time','Falta de tiempo','Lack of time'],['content','Poco contenido o poca variedad de vuelos','Not enough content or flight variety'],['tech','Problemas técnicos o de uso de la web','Technical or usability problems'],['comm','La comunicación o la atención del staff','Staff communication or support'],['other_va','Me paso a otra aerolínea virtual','Moving to another virtual airline'],['sim','Dejo la simulación','Leaving flight simulation'],['priv','Privacidad o protección de datos','Privacy or data protection'],['none','Prefiero no decirlo','I prefer not to say'],['other','Otro motivo','Other reason']];
 const delWhyLab=k=>{const x=DELWHY.find(y=>y[0]===k);return x?t(x[1],x[2]):k};
@@ -160,7 +161,7 @@ function seed(){
 function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
   S.pilots.forEach(p=>{const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
-  [...LGR,...CHALL].forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw,leg:c.leg}});
+  [...BASE,...CHALL].forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw,leg:c.leg}});
   MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
   S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:bgOf(ev),rw:ev.rw}});
   const leg=new Set(S.tx.filter(x=>x.pilot===p.id&&/^bd:/.test(x.ref)).map(x=>x.ref.slice(3)));   /* logros antiguos: se conservan sin avisar de nuevo */
