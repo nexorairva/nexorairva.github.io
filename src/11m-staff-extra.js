@@ -161,3 +161,11 @@ Object.assign(F,{
  evd:(d,f)=>{const e=S.events.find(x=>x.id===f.dataset.id);if(!e)return;const s=dayS(d.get('s')),en=dayE(d.get('e'));if(!s||!en||en<s)return err('evd-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
    e.s=s;e.e=en;e.rng=1;e.ac=d.get('ac')||undefined;aud('Cambió las fechas o la aeronave del evento',e.n+' · '+d.get('s')+' → '+d.get('e'));done(t('Fechas guardadas','Dates saved'))}
 });
+
+/* Configuración de la página: marca (logos, fondo) y configuración general en una sola pestaña */
+const noHead=h=>h.replace(/^<div class="head">.*?<\/h1>(<p>.*?<\/p>)?<\/div><\/div>/s,'');
+function vSPagina(){const p=me(),a=can('admin',p),c=can('sistema',p);
+  return head(t('Configuración de la página','Page settings'),t('Marca, fondo y ajustes generales de la web en un solo sitio.','Brand, background and general website settings in one place.'))+
+   (a?`<h2 class="rt-h">${t('Marca y aspecto','Brand and look')}</h2>`+noHead(vSMarca()):'')+(c?`<h2 class="rt-h">${t('Ajustes generales','General settings')}</h2>`+noHead(vSConfig()):'')}
+STF['s-marca']=vSPagina;STF['s-config']=vSPagina;TABL['s-marca']=['Configuración página','Page settings'];
+SPERM['s-marca']='sistema';
