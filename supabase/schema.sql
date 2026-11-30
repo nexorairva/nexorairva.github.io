@@ -82,9 +82,9 @@ create or replace function public.coll_perm(c text) returns text language sql im
   select case
     when c in ('fleet','ap','apo','types') then 'flota'
     when c in ('tours','events','cal','chall','flights','routeCodes','remarks','dl','rew','redeem','acal') then 'operaciones'
-    when c in ('news','docs','notam','guide','tut','lnk') then 'noticias'
+    when c in ('news','notam','guide','tut','lnk') then 'noticias'
     when c = 'social' then 'redes'
-    when c in ('brand','roles','secCfg') then 'admin'
+    when c in ('brand','roles','secCfg','docs') then 'admin'
     when c in ('res','log','tx','tickets','inc','notes') then 'revision'
     when c in ('accept','enroll','delReq','revReq','rankCfg') then 'pilotos'
     else 'sistema'
