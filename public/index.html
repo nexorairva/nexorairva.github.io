@@ -1812,6 +1812,18 @@ document.addEventListener('change',e=>{const x=e.target;if(x.id!=='dlfile')retur
   new MutationObserver(()=>{if(document.querySelector('img[data-cthumb]:not([src])'))fill()}).observe(document.documentElement,{childList:true,subtree:true})})();
 /* en móvil, la botonera con scroll centra la opción activa para que no quede cortada */
 (()=>{let q=0;new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;document.querySelectorAll('.side a[aria-current="page"],.tabs a[aria-selected="true"],.nav a[aria-current="page"]').forEach(a=>{const c=a.parentElement;if(c&&c.scrollWidth>c.clientWidth+4)c.scrollLeft=a.offsetLeft-(c.clientWidth-a.offsetWidth)/2})},60)}).observe(document.documentElement,{childList:true,subtree:true})})();
+/* simetría: si la última fila de una cuadrícula queda incompleta, la última tarjeta ocupa el hueco (se recalcula al renderizar y al cambiar el ancho) */
+(()=>{let q=0;const run=()=>{q=0;document.querySelectorAll('.wrap .grid,.wrap .accs,.wrap .how').forEach(g=>{
+    [...g.children].forEach(e=>{if(e.dataset.bal){e.style.gridColumn='';delete e.dataset.bal}});
+    const k=[...g.children].filter(e=>e.offsetParent&&e.getBoundingClientRect().height>10);if(k.length<3)return;
+    const rows={};k.forEach(e=>{const y=Math.round(e.getBoundingClientRect().top/8);(rows[y]=rows[y]||[]).push(e)});
+    const ys=Object.keys(rows).map(Number).sort((a,b)=>a-b);if(ys.length<2)return;
+    const cols=Math.max(...ys.map(y=>rows[y].length)),last=rows[ys[ys.length-1]];
+    if(cols>=2&&last.length<cols){const e=last[last.length-1];
+      if(e.getBoundingClientRect().height>260){if(last.length===1&&cols%2===1){e.style.gridColumn=(cols+1)/2+' / span 1';e.dataset.bal=1}}   /* tarjetas con imagen: se centran, no se estiran */
+      else{e.style.gridColumn='span '+(cols-last.length+1);e.dataset.bal=1}}})};
+  const sched=()=>{if(!q)q=setTimeout(run,80)};
+  new MutationObserver(sched).observe(document.documentElement,{childList:true,subtree:true});addEventListener('resize',sched)})();
 /* ----- Seguimiento en VATSIM / IVAO -----
    Solo se reconocen los vuelos que el SERVIDOR (supabase/schema.sql) ve en el listado público de VATSIM o IVAO con
    indicativo NXR… y cuyo ID de red pertenece a un piloto de nuestra base de datos. La web no consulta ninguna red
