@@ -238,7 +238,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 :root[data-theme="dark"] .pill.net.VATSIM{color:#7DD3FC}:root[data-theme="dark"] .pill.net.IVAO{color:#FDBA74}
 /* ---- panel de salidas (Solari) ---- */
 .board{background:#07110C;border-radius:14px;padding:6px 14px 12px;color:#FFC93C;font-family:var(--mono);overflow-x:auto;border:1px solid #1B2F24;box-shadow:inset 0 2px 20px rgba(0,0,0,.6)}
-.br{display:grid;grid-template-columns:78px 92px minmax(200px,1fr) minmax(200px,1fr) 112px 176px;white-space:nowrap;gap:10px;padding:8px 0;border-top:1px solid #16271E;font-size:.9rem;min-width:960px;letter-spacing:.04em}
+.br{display:grid;grid-template-columns:78px 92px minmax(200px,1fr) minmax(200px,1fr) 112px 205px;white-space:nowrap;gap:10px;padding:8px 0;border-top:1px solid #16271E;font-size:.9rem;min-width:990px;letter-spacing:.04em}
 .br.bh{border:0;color:#6F8B7B;font-size:.66rem;text-transform:uppercase;letter-spacing:.14em}
 .br span i{display:inline-block;font-style:normal;min-width:.62em;text-align:center;animation:flip .55s both;background:linear-gradient(180deg,#0E1C15 49%,#050B08 50%);margin-right:1px;padding:0 1px;border-radius:2px}
 .br.bh span{color:#6F8B7B}.br span.bd{color:#7ED321}.br span.dl{color:#FFB84D}.br span.cx{color:#FF5C5C}.br span.ld{color:#9AA4B2}
@@ -717,8 +717,17 @@ function realFlights(){if(CL.on)return(S.pubfl||[]).map(x=>({real:1,st:x.st,no:x
   const o=liveFlights().map(f=>({real:1,st:'live',no:f.cs,from:f.from,to:f.to,type:f.ty,ts:Date.now(),pl:f.pl})),lim=Date.now()-48*36e5;
   S.log.filter(e=>e.status==='Completado'&&e.src==='net'&&(e.arrTs||e.depTs)>lim).sort((a,b)=>b.depTs-a.depTs).forEach(e=>o.push({real:1,st:'done',no:e.cs||e.no,from:apFix(e.from),to:apFix(e.to),type:e.type,ts:e.depTs,pl:e.platform}));return o}
 /* Panel de salidas: primero los vuelos reales y, hasta llegar al mínimo, las salidas programadas */
-function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),sch=instances().filter(i=>i.ts>Date.now()-30*MIN).sort((a,b)=>a.ts-b.ts);
-  return real.concat(sch.slice(0,Math.max(0,min-real.length)))}
+function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),need=Math.max(0,min-real.length),now=Date.now();
+  const all=instances().filter(i=>i.ts>now-30*MIN).sort((a,b)=>a.ts-b.ts);let pick=all.slice(0,need);
+  /* Lo que el staff marca como retraso o cancelado siempre sale en el panel, en su hora (hasta 3), aunque quede fuera de las primeras */
+  const seen={},fl=all.filter(i=>(i.delay||i.blocked)&&i.ts<now+24*H&&!seen[i.no]&&(seen[i.no]=1)),miss=fl.filter(i=>!pick.includes(i)).slice(0,3);
+  if(miss.length&&need){const keep=pick.filter(i=>i.delay||i.blocked);const free=pick.filter(i=>!(i.delay||i.blocked)).slice(0,Math.max(0,need-keep.length-miss.length));pick=keep.concat(free,miss)}
+  /* El relleno simula incidencias para que el panel sea realista: hasta 1 cancelado y 2 con retraso en total (cuenta los del staff), estables durante el día */
+  if(pick.length>=5){let nc=Math.max(0,1-pick.filter(i=>i.blocked).length),nd=Math.max(0,2-pick.filter(i=>i.delay&&!i.blocked).length);
+    const rk=pick.map((i,n)=>[hs(i.no+iso(i.ts)),n]).filter(x=>!pick[x[1]].delay&&!pick[x[1]].blocked).sort((x,y)=>x[0]-y[0]).map(x=>x[1]),mk={};
+    rk.forEach(n=>{if(nc>0){mk[n]='blocked';nc--}else if(nd>0){mk[n]='delay';nd--}});
+    pick=pick.map((i,n)=>mk[n]?Object.assign({},i,{[mk[n]]:true}):i)}
+  return real.concat(pick.sort((a,b)=>a.ts-b.ts))}
 const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)));
   return[`<span class="mono">${i.no}</span>`,rt(i.from,i.to)+`<div class="muted">${esc(apName(i.from))} → ${esc(apName(i.to))}</div>`,`<span class="nw">${fdt(i.ts)}</span>`,fh(i.mins),`${TYPES[i.type].n}`,(soon?pill(t('Salida próxima','Departing soon'),'warn')+' ':'')+tr.map(x=>pill(x.n,'acc')).join(' ')+(port&&me().fav.includes(i.no)?' '+pill('★'):''),
    `<span class="nw">${port?btn('★','favr',i.no,'sm'):''} ${S.session?btn(t('Reservar','Book'),'rsv',i.id,'pri sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`}</span>`]});
