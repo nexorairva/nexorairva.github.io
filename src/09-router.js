@@ -20,7 +20,11 @@ const themeBtn=()=>{const d=document.documentElement.getAttribute('data-theme')!
 const langBtn=()=>themeBtn()+`<button class="btn sm" data-a="lang">${S.lang==='es'?'EN':'ES'}</button>`;
 const NETS=()=>(S.partners||[]).filter(x=>x.k==='net'),PARTS=()=>(S.partners||[]).filter(x=>x.k!=='net');
 const logoTile=x=>{const im=`<img src="${esc(x.img)}" alt="${esc(x.n)}" loading="lazy">`;return x.url?`<a class="lgt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.n)}">${im}</a>`:`<span class="lgt" title="${esc(x.n)}">${im}</span>`};
-const partnersBar=()=>PARTS().length?`<section class="partners"><h2>${t('Colaboraciones','Collaborations')}</h2><div>${PARTS().map(logoTile).join('')}</div></section>`:'';
+/* Colaboraciones: máximo 3 logos visibles; si hay más, rotan solos de 3 en 3 */
+let PTI=0;const PTMAX=3;
+const ptWin=()=>{const L=PARTS(),n=L.length;if(n<=PTMAX)return L;const pg=Math.ceil(n/PTMAX),i=PTI%pg;return [0,1,2].map(k=>L[(i*PTMAX+k)%n])};
+const partnersBar=()=>PARTS().length?`<section class="partners"><h2>${t('Colaboraciones','Collaborations')}</h2><div id="ptrow">${ptWin().map(logoTile).join('')}</div></section>`:'';
+setInterval(()=>{const row=document.getElementById('ptrow');if(!row||document.hidden||PARTS().length<=PTMAX||row.matches(':hover')||row.contains(document.activeElement))return;PTI++;row.classList.add('ptfade');setTimeout(()=>{const r=document.getElementById('ptrow');if(!r)return;r.innerHTML=ptWin().map(logoTile).join('');r.classList.remove('ptfade')},350)},4500);
 const netsBar=()=>NETS().length?`<div class="nets-m" aria-label="${t('Redes de vuelo oficiales','Official flight networks')}"><small>${t('Redes de vuelo oficiales','Official flight networks')}</small><div>${NETS().map(logoTile).join('')}</div></div>`:'';
 /* Redes de vuelo: logos fijos en el lateral izquierdo (en móvil van en el pie) */
 function netRail(on){let r=document.getElementById('netrail');const L=on?NETS():[];
