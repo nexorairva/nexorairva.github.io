@@ -34,7 +34,7 @@ function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlo
 function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el piloto','Cancelled by pilot'))}
 function rejectEntry(e){S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=S.res.find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();notify(e.pilot,t('Vuelo ','Flight ')+e.no+t(' rechazado: se han revertido horas, millas y puntos.',' rejected: hours, miles and points were reverted.'))}
 function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
-  if(p.hub&&i.from===p.hub)s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s-=8;
+  if(p.hub&&i.from===p.hub)s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
   if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>r[0]===i.from&&r[1]===i.to))))s+=15;
   if(!L.some(e=>e.to===i.to||e.from===i.to))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
   if(i.ts-Date.now()<3*H)s+=20;return s+i.free/i.slots*10}
