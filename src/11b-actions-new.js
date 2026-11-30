@@ -3,7 +3,7 @@ Object.assign(A,{
  nedit:id=>{const n=S.news.find(x=>x.id===id);if(!n)return;ui.nw=Object.assign({},n);render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},
  ncancel:()=>{ui.nw=null;render()},
  ndel:id=>{const n=S.news.find(x=>x.id===id);if(!n)return;modal(t('Eliminar noticia','Delete news'),`<form data-f="ndel" class="form pad"><input type="hidden" name="id" value="${esc(id)}"><p class="full">${t('Se eliminará «','«')}${esc(n.n)}${t('» para todos. No se puede deshacer.','» will be deleted for everyone. This cannot be undone.')}</p><div class="full" style="display:flex;gap:8px"><button class="btn bad" type="submit">${t('Eliminar','Delete')}</button>${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)},
- pdel:id=>{const k=S.nets.some(p=>p.id===id)?'nets':'partners',x=S[k].find(p=>p.id===id);if(!x)return;S[k]=S[k].filter(p=>p.id!==id);aud(k==='nets'?'Quitó una red de vuelo':'Quitó una colaboración',x.n);done(t('Quitado','Removed'),1)},
+ pdel:id=>{const x=S.partners.find(p=>p.id===id);if(!x)return;S.partners=S.partners.filter(p=>p.id!==id);aud(x.k==='net'?'Quitó una red de vuelo':'Quitó una colaboración',x.n);done(t('Quitado','Removed'),1)},
  ctab:id=>{ui.ctab=id;render()},
  bgreset:()=>{['bgL','bgD','bgImg','bgVeil'].forEach(k=>delete S.brand[k]);aud('Restauró el fondo de la web','');done(t('Fondo restaurado','Background restored'),1)},
  bgimgdel:()=>{delete S.brand.bgImg;delete S.brand.bgVeil;aud('Quitó la imagen de fondo','');done(t('Imagen quitada','Image removed'),1)},
@@ -69,9 +69,9 @@ document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='bgimg'|
 
 F.npt=(d)=>{const k=d.get('k')==='nets'?'nets':'partners',o=LOGOK[k],ik=o.p+'Img',n=(d.get('n')||'').trim(),max=k==='nets'?8:12;let url=(d.get('url')||'').trim();
   if(!ui[ik]){toast(t('Sube primero el logo.','Upload the logo first.'));return}
-  if(S[k].length>=max){toast(t('Máximo ','Maximum ')+max+'.');return}
+  if((k==='nets'?NETS():PARTS()).length>=max){toast(t('Máximo ','Maximum ')+max+'.');return}
   if(url&&!/^https?:\/\//i.test(url))url='https://'+url;if(url&&!/^https?:\/\/[^\s"'<>]+$/i.test(url))url='';
-  if(!n)return;S[k].push({id:uid(o.p),n,url,img:ui[ik]});ui[ik]=null;aud(k==='nets'?'Añadió una red de vuelo':'Añadió una colaboración',n);done(t('Añadido','Added'),1)};
+  if(!n)return;if(!url){toast(t('Pon el enlace a su web: el logo debe llevar a ella.','Add the link to their website: the logo must lead to it.'));return}S.partners.push({id:uid(o.p),n,url,img:ui[ik],...(k==='nets'?{k:'net'}:{})});ui[ik]=null;aud(k==='nets'?'Añadió una red de vuelo':'Añadió una colaboración',n);done(t('Añadido','Added'),1)};
 function readLogo(file){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 document.addEventListener('change',async e=>{const x=e.target,pk=x.id==='ptimg'?'pt':x.id==='ntimg'?'nt':'';if(!pk||!x.files||!x.files[0])return;const d=await readLogo(x.files[0]),i=document.getElementById(pk+'-info');
   if(!d){ui[pk+'Img']=null;if(i)i.textContent=t('Solo se admiten imágenes PNG, JPG o WebP.','Only PNG, JPG or WebP images are accepted.');return}

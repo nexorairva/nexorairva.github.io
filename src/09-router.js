@@ -18,11 +18,12 @@ const POR={'p-redes':vRedes,portal:vDash,'p-ops':vOps,'p-vuelos':opsW('p-vuelos'
 const STF={'s-charter':vSCharter,'s-redes':vSRedes,'s-marca':vSMarca,'s-roles':vSRoles,'s-dash':vSDash,'s-pilotos':vSPilotos,'s-operaciones':vSOperaciones,'s-revision':vSRevision,'s-incidentes':vSIncidentes,'s-tickets':vSTickets,'s-flota':vSFlota,'s-tours':vSContenido,'s-aeropuertos':vSAeropuertos,'s-rutas':vSRutas,'s-contenido':vSContenido,'s-descargas':vSDescargas,'s-noticias':vSNoticias,'s-normativa':vSNormativa,'s-integraciones':vSIntegr,'s-seguridad':vSSeg,'s-auditoria':vSAud,'s-config':vSConfig};
 const themeBtn=()=>{const d=document.documentElement.getAttribute('data-theme')!=='light';return`<button class="btn sm" data-a="theme" title="${d?t('Cambiar a modo claro','Switch to light mode'):t('Cambiar a modo oscuro','Switch to dark mode')}" aria-label="${t('Cambiar tema','Toggle theme')}">${d?'☀':'🌙'}</button>`};
 const langBtn=()=>themeBtn()+`<button class="btn sm" data-a="lang">${S.lang==='es'?'EN':'ES'}</button>`;
+const NETS=()=>(S.partners||[]).filter(x=>x.k==='net'),PARTS=()=>(S.partners||[]).filter(x=>x.k!=='net');
 const logoTile=x=>{const im=`<img src="${esc(x.img)}" alt="${esc(x.n)}" loading="lazy">`;return x.url?`<a class="lgt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.n)}">${im}</a>`:`<span class="lgt" title="${esc(x.n)}">${im}</span>`};
-const partnersBar=()=>S.partners&&S.partners.length?`<section class="partners"><h2>${t('Colaboraciones','Collaborations')}</h2><div>${S.partners.map(logoTile).join('')}</div></section>`:'';
-const netsBar=()=>S.nets&&S.nets.length?`<div class="nets-m"><small>${t('Redes de vuelo','Flight networks')}</small><div>${S.nets.map(logoTile).join('')}</div></div>`:'';
+const partnersBar=()=>PARTS().length?`<section class="partners"><h2>${t('Colaboraciones','Collaborations')}</h2><div>${PARTS().map(logoTile).join('')}</div></section>`:'';
+const netsBar=()=>NETS().length?`<div class="nets-m"><small>${t('Redes de vuelo','Flight networks')}</small><div>${NETS().map(logoTile).join('')}</div></div>`:'';
 /* Redes de vuelo: logos fijos en el lateral izquierdo (en móvil van en el pie) */
-function netRail(on){let r=document.getElementById('netrail');const L=on&&S.nets&&S.nets.length?S.nets:[];
+function netRail(on){let r=document.getElementById('netrail');const L=on?NETS():[];
   if(!L.length){if(r)r.remove();document.body.classList.remove('has-nets');return}
   if(!r){r=document.createElement('aside');r.id='netrail';document.body.appendChild(r)}
   r.setAttribute('aria-label',t('Redes de vuelo','Flight networks'));r.innerHTML=`<small>${t('Redes de vuelo','Flight networks')}</small>`+L.map(logoTile).join('');document.body.classList.add('has-nets')}
