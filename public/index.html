@@ -257,13 +257,20 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .chk img{max-height:96px;max-width:100%;object-fit:contain}
 .permg{display:grid;gap:8px;margin-top:8px}.chk-l{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:.88rem}
 .back-home{display:inline-flex;width:fit-content;margin:4px 0 6px}
-.how-w{margin:22px 0}.how-w h2{margin:0 0 10px}
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.how-i{position:relative;display:flex;flex-direction:column;gap:6px}
-.how-n{font-family:var(--display);font-weight:700;font-size:2rem;line-height:1;color:var(--lime,#7ED321)}
-.how-i h3{margin:0}.how-i p{margin:0}
-.accs-w{margin:18px 0}.accs-w h2{margin:0 0 10px}
-.accs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.hero .lmap svg{max-height:440px}
+.hero .lmap svg{max-height:440px}
+.acc-row{display:grid;gap:16px;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);align-items:stretch;margin:20px 0}.acc-row.solo{grid-template-columns:minmax(0,1fr)}
+.accs-w h2{margin:0 0 10px}.accs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.acc-row:not(.solo) .accs{grid-template-columns:repeat(2,minmax(0,1fr))}.acc-row:not(.solo) .accs>.accl:last-child:nth-child(odd){grid-column:1/-1}
+.acc-row .accl{padding:20px 22px;min-height:92px;border-left:3px solid var(--lime,#7ED321)}.acc-row .accl b{font-size:1.2rem}
+.join-c{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:26px 24px;border-radius:20px;color:#fff;background:linear-gradient(140deg,#06231A,#0B5E3B 70%,#4E9A1F);border:1px solid rgba(126,211,33,.3);box-shadow:var(--shadow)}
+.join-c h2{margin:0;font-size:1.6rem}.join-c p{margin:0;color:rgba(255,255,255,.82)}.join-c .btn{align-self:flex-start;padding:12px 24px;font-size:1rem}.join-l{color:rgba(255,255,255,.8);font-size:.85rem;text-decoration:underline}
+.flow-w{margin:22px 0}.flow-w h2{margin:0 0 8px;font-size:1rem;color:var(--muted);font-weight:600}
+.flow{list-style:none;margin:0;padding:16px 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.flow li{display:flex;gap:12px;align-items:flex-start;padding:0 18px}.flow li+li{border-left:1px dashed var(--line)}
+.fl-n{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--lime,#7ED321);color:var(--lime,#7ED321);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:.9rem}
+.flow b{display:block;font-size:.95rem}.flow small{display:block;margin-top:2px;font-size:.8rem;line-height:1.4}
+@media(max-width:1000px){.acc-row:not(.solo){grid-template-columns:minmax(0,1fr)}.join-c{order:-1}.flow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.flow li:nth-child(3){border-left:0}}
+@media(max-width:560px){.acc-row:not(.solo) .accs{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.flow li+li{border-left:0}}
 .accl{display:flex;flex-direction:column;gap:4px;position:relative;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
 .accl b{font-family:var(--display);font-size:1.05rem}.accl i{position:absolute;right:14px;top:12px;font-style:normal;color:var(--lime,#7ED321)}
 .accl:hover,.accl:focus-visible{border-color:var(--lime,#7ED321);transform:translateY(-2px)}
@@ -1117,21 +1124,21 @@ function tabsBar(G,n,ok,P){const cur=G.find(g=>g[2].includes(n)||(n==='p-caso'&&
 const permName=k=>{const p=PERMS.find(x=>x[0]===k);return p?t(p[1][0],p[1][1]):k};
 const countUp=()=>{try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}document.querySelectorAll('[data-count]').forEach(el=>{const v=+el.dataset.count,t0=performance.now(),d=1000;const st=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);el.textContent=nf(v*e);if(k<1)requestAnimationFrame(st);else el.textContent=nf(v)};requestAnimationFrame(st)})};
 const ACC=()=>[['compania',t('Compañía','Company'),t('Quiénes somos y cómo funcionamos','Who we are and how we work')],['rutas',t('Rutas','Routes'),t('Todas las rutas de la red','Every route in the network')],['pilotos',t('Pilotos','Pilots'),t('La tripulación de NEXORA AIR','The NEXORA AIR crew')],...(S.social.length?[]:[['redes',t('Redes sociales','Social networks'),t('Únete a la comunidad','Join the community')]]),['normativa',t('Normativa','Rules'),t('Reglas, términos y privacidad','Rules, terms and privacy')],['contacto',t('Contacto','Contact'),t('Tickets y correo','Tickets and email')]];
-const comoFunciona=()=>`<section class="how-w"><h2>${t('Así funciona','How it works')}</h2><div class="how">${[
+const comoFunciona=()=>`<section class="flow-w"><h2>${t('Así funciona','How it works')}</h2><ol class="flow card">${[
  [t('Regístrate','Sign up'),t('Elige tu ID de piloto NXR y el staff revisa y aprueba tu alta.','Choose your NXR pilot ID and the staff reviews and approves your sign-up.')],
  [t('Reserva','Book'),t('Escoge una ruta o crea un charter y reserva tu vuelo. Cancelación libre hasta la salida.','Pick a route or create a charter and book your flight. Free cancellation until departure.')],
  [t('Vuela','Fly'),t('Genera el briefing con un clic y vuela en las redes de vuelo con el avión que quieras.','Generate your briefing in one click and fly on the flight networks in any aircraft you like.')],
  [t('Se valida solo','It validates itself'),t('Reconocemos tu vuelo automáticamente: sin papeleo. Se añade a tu logbook y suma horas y rango.','We recognise your flight automatically: no paperwork. It goes into your logbook and adds hours and rank.')]
- ].map((x,i)=>`<div class="card pad how-i"><span class="how-n" aria-hidden="true">${i+1}</span><h3>${x[0]}</h3><p class="muted">${x[1]}</p></div>`).join('')}</div>${S.session?'':`<p style="text-align:center;margin-top:14px"><a class="btn pri" href="#registro">${t('Quiero unirme','I want to join')}</a></p>`}</section>`;
-const accesos=()=>`<section class="accs-w"><h2>${t('Descubre NEXORA AIR','Discover NEXORA AIR')}</h2><div class="accs">${ACC().map(a=>`<a class="card pad accl" href="#${a[0]}"><b>${a[1]}</b><span class="muted">${a[2]}</span><i aria-hidden="true">→</i></a>`).join('')}</div></section>`;
+ ].map((x,i)=>`<li><span class="fl-n" aria-hidden="true">${i+1}</span><div><b>${x[0]}</b><small class="muted">${x[1]}</small></div></li>`).join('')}</ol></section>`;
+const accesos=()=>{const j=!S.session;return `<section class="acc-row${j?'':' solo'}"><div class="accs-w"><h2>${t('Descubre NEXORA AIR','Discover NEXORA AIR')}</h2><div class="accs">${ACC().map(a=>`<a class="card pad accl" href="#${a[0]}"><b>${a[1]}</b><span class="muted">${a[2]}</span><i aria-hidden="true">→</i></a>`).join('')}</div></div>${j?`<aside class="join-c"><span class="eyebrow">${t('ÚNETE','JOIN')}</span><h2>${t('Vuela con nosotros','Fly with us')}</h2><p>${t('Gratis, sin ánimo de lucro y solo simulación. El staff revisa tu alta y empiezas a sumar horas y rango.','Free, non-profit and simulation only. The staff reviews your sign-up and you start earning hours and rank.')}</p><a class="btn lime" href="#registro">${t('Quiero unirme','I want to join')}</a><a class="join-l" href="#login">${t('Ya tengo cuenta · Entrar','I already have an account · Log in')}</a></aside>`:''}</section>`};
 function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   return `<section class="hero2"><div class="h2-in"><div class="h2-txt">${logoLight(44)}<span class="eyebrow">NEXO · NXR · ${t('REDES DE VUELO','FLIGHT NETWORKS')}</span><h1>${t('Conecta. ','Connect. ')}<span class="lime">${t('Vuela. Disfruta.','Fly. Enjoy.')}</span></h1>
   <p class="h2-free">${t('El piloto vuela, NEXORA AIR hace el resto. Elige volar donde quieras, con el avión que quieras y supera nuestros desafíos. <b>El cielo está en tus manos.</b>','The pilot flies, NEXORA AIR does the rest. Choose to fly wherever you want, with the aircraft you want, and take on our challenges. <b>The sky is in your hands.</b>')}</p>
   <form data-f="hero" class="search">${sel('hero','from',t('Origen','From'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}${sel('hero','to',t('Destino','To'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}<button class="btn lime" type="submit">${t('Buscar vuelo','Search flight')}</button>${S.session?'':`<a class="btn ghost" href="#registro">${t('Únete','Join')}</a>`}</form></div>
   <div class="h2-map">${liveMap({})}</div></div>
   <div class="h2-stats"><div><b data-count="${g.pil}">${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b data-count="${Math.round(g.h)}">${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b data-count="${g.fl}">${g.fl}</b><span>${t('vuelos','flights')}</span></div><div><b data-count="${Math.round(g.nm)}">${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b data-count="${fl.length}">${fl.length}</b><span>${t('en vuelo ahora','airborne now')}</span></div></div></section>
-  ${comoFunciona()}
   ${accesos()}
+  ${comoFunciona()}
   ${notamCard()}${dcCard(0)}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   <div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px"><h2 style="margin:0">${t('Nuestra flota','Our fleet')}</h2><a class="btn sm" href="#flota">${t('Ver toda la flota','See the whole fleet')}</a></div>
