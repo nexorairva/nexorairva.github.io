@@ -47,7 +47,7 @@ function ensure(){let ch=0;
   if(!CL.on&&!S.clean1){   /* retirada única de los tours, eventos, retos y avisos de ejemplo */
     S.tours=[];S.events=[];S.cal=[];S.chall=[];S.enroll={};S.news=(S.news||[]).filter(n=>!/^n[123]$/.test(n.id));S.clean1=1;ch=1}
   if(!S.chall){S.chall=[];if(!CL.on)ch=1}
-  if(!S.partners)S.partners=[];
+  if(!S.partners)S.partners=[];if(!S.nets)S.nets=[];
   if(!S.apo)S.apo={};
   if(!S.dl)S.dl=[];S.intg=(S.intg||[]).filter(x=>x.id);
   ['notam','rew','redeem','guide','acal','tut','lnk','types'].forEach(k=>{if(!S[k])S[k]=[]});
