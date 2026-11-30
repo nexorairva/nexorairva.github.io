@@ -5,7 +5,7 @@ const myRes=pid=>S.res.filter(r=>r.pilot===pid&&ACTIVE.includes(r.status)).sort(
 function accepted(p){return['norm','terms','priv'].every(d=>S.accept.some(a=>a.pid===p.id&&a.doc===d&&a.v===S.docs[d].v))}
 function tick(){const now=Date.now();rebuildTypes();
   S.pilots.forEach(p=>{if(p.status==='Suspended'&&p.susp&&!p.susp.ended&&p.susp.until<now)p.susp.ended=true;
-    if(p.status==='Active'){const l=S.log.filter(e=>e.pilot===p.id).map(e=>e.depTs);const last=Math.max(p.joined,...l);if(now-last>90*DAY){p.status='Inactive';notify(p.id,t('Tu cuenta está marcada como inactiva. Completa un vuelo para reactivarla.','Your account is marked inactive. Complete a flight to reactivate it.'))}}});
+    if(p.status==='Active'&&!p.away){const l=S.log.filter(e=>e.pilot===p.id).map(e=>e.depTs);const last=Math.max(p.joined,...l);if(now-last>90*DAY){p.status='Inactive';notify(p.id,t('Tu cuenta está marcada como inactiva. Completa un vuelo para reactivarla.','Your account is marked inactive. Complete a flight to reactivate it.'))}}});
   S.inc.forEach(i=>{if(i.responded||!['Abierta','Reabierta'].includes(i.st))return;const rem=i.deadline-now;
     if(rem<=24*H&&!i.r24){i.r24=1;notify(i.pilot,t('Recordatorio: te quedan menos de 24 h para responder al incidente ','Reminder: under 24 h left to answer incident ')+i.id)}
     if(rem<=0){i.st='Sin respuesta';notify(i.pilot,t('Plazo agotado en el incidente ','Deadline reached on incident ')+i.id)}});
@@ -14,6 +14,7 @@ function tick(){const now=Date.now();rebuildTypes();
   S.audit=S.audit.filter(a=>a.ts>now-365*DAY);save()}
 function whyNot(p,i,ts){if(S.maint)return t('La plataforma está en mantenimiento.','Platform under maintenance.');
   if(p.status!=='Active'&&p.status!=='Inactive')return t('Tu cuenta no puede reservar ahora.','Your account cannot book right now.');
+  if(p.away)return t('Estás en modo ausente. Vuelve a estar activo desde tu perfil para reservar.','You are in away mode. Go back to active from your profile to book.');
   if(!accepted(p))return t('Debes aceptar la normativa vigente.','You must accept the current rules.');return null}
 function openReserve(id){const p=me();if(!p){go('login');return}const i=instances().find(x=>x.id===id);if(!i||i.free<=0||i.blocked){toast(t('Este vuelo ya no está disponible.','This flight is no longer available.'));render();return}
   const e=whyNot(p);if(e){toast(e);return}if(S.res.some(r=>r.instId===id&&r.pilot===p.id&&r.status!=='cancelled')){toast(t('Ya tienes este vuelo reservado.','You already booked this flight.'));return}
@@ -28,7 +29,7 @@ function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if
   S.res.push(r);ui.case=r.id;save();return r}
 function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
-  e.status='Completado';if(r&&r.sched&&!e.sched)e.sched=r.sched;flightTx(e);if(p.status==='Inactive'){p.status='Active';notify(p.id,t('Cuenta reactivada.','Account reactivated.'))}
+  e.status='Completado';if(r&&r.sched&&!e.sched)e.sched=r.sched;flightTx(e);if(p.away)delete p.away;if(p.status==='Inactive'){p.status='Active';notify(p.id,t('Cuenta reactivada.','Account reactivated.'))}
   settle();const a=rankOf(stats(p.id).h);if(a.i>before)notify(p.id,t('¡Ascenso a ','Promoted to ')+a.n+'!');
   notify(p.id,t('Vuelo ','Flight ')+e.no+' '+e.from+'-'+e.to+t(' validado y añadido a tu Logbook.',' validated and added to your Logbook.'))}
 function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el piloto','Cancelled by pilot'))}
@@ -51,7 +52,7 @@ const fld=(f,n,l,ty='text',at='',v='')=>`<label>${l}<input id="${f}-${n}" name="
 const sel=(f,n,l,o,v='',at='')=>`<label>${l}<select id="${f}-${n}" name="${n}" ${at}>${o.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`}).join('')}</select></label>`;
 const ta=(f,n,l,v='',at='')=>`<label class="full">${l}<textarea id="${f}-${n}" name="${n}" ${at}>${esc(v)}</textarea></label>`;
 const head=(h,p,act='')=>`<div class="head"><div><h1>${h}</h1>${p?`<p>${p}</p>`:''}</div>${act}</div>`;
-const stPill=s=>pill({Active:t('Activo','Active'),Inactive:t('Inactivo','Inactive'),Suspended:t('Suspendido','Suspended'),Pending:t('Pendiente','Pending')}[s]||s,{Active:'good',Inactive:'warn',Suspended:'bad',Pending:'warn'}[s]);
+const stPill=(s,p)=>p&&p.away&&(s==='Active'||s==='Inactive')?pill(t('Ausente','Away'),'warn'):pill({Active:t('Activo','Active'),Inactive:t('Inactivo','Inactive'),Suspended:t('Suspendido','Suspended'),Pending:t('Pendiente','Pending')}[s]||s,{Active:'good',Inactive:'warn',Suspended:'bad',Pending:'warn'}[s]);
 let tt;function toast(x){const e=$('#toast');e.textContent=x;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3400)}
 function modal(h,b,w){$('#modal').innerHTML=b===undefined?'':`<div class="bg" data-a="xm"><div class="modal${w?' wide':''}" role="dialog" aria-modal="true"><header><h2>${h}</h2><button class="btn sm" data-a="xm" type="button">${t('Cerrar','Close')}</button></header>${b}</div></div>`}
 function go(n){if(location.hash.slice(1)===n)render();else location.hash=n}
