@@ -18,7 +18,7 @@ function vPCert(){const p=me(),L=certList(p.id);
 const loadImg=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 /* insignia (medalla) asociada a un certificado */
 const certBadge=(pid,ref)=>earnedBadges(pid).find(b=>b.ref===ref)||null;
-async function certCanvas(pid,ref){const bd=certBadge(pid,ref),[lg,mk,md]=await Promise.all([loadImg(brandLogo(true)),loadImg(BR().mark||'img/brand-mark.png'),loadImg(bd&&bd.img)]);return certDraw(pid,ref,lg,mk,md,bd)}
+async function certCanvas(pid,ref){const bd=certBadge(pid,ref),[lg,mk,md]=await Promise.all([loadImg(brandLogo(true)),loadImg(BR().mark||'img/brand-mark.png'),loadImg(bd&&(bd.img||NXM_URI))]);return certDraw(pid,ref,lg,mk,md,bd)}
 function certDraw(pid,ref,lg,mk,md,bd){const x=certList(pid).find(r=>r.ref===ref),p=P_(pid);if(!x||!p)return null;
   const W=1754,H=1240,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),k=certKind(ref),kind=S.lang==='en'?k[1]:k[0];
   const grd=g.createLinearGradient(0,0,W,H);grd.addColorStop(0,'#03100A');grd.addColorStop(.55,'#07210f');grd.addColorStop(1,'#0c3a16');g.fillStyle=grd;g.fillRect(0,0,W,H);
