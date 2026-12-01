@@ -27,7 +27,10 @@ function vapActivity(){const now=Date.now(),lim=now-90*864e5,L=S.log.filter(e=>e
   card(t('Últimos vuelos','Latest flights'),tbl([t('Indicativo','Callsign'),t('Origen','From'),t('Destino','To'),t('Fecha (UTC)','Date (UTC)'),t('Red','Network')],last.map(e=>[`<span class="mono">${esc(cs(e))}</span>`,esc(icaoOf(e.from)||e.from),esc(icaoOf(e.to)||e.to),fd(e.depTs),esc(e.platform)]),t('Aún no hay vuelos registrados.','No flights recorded yet.')),'')}
 
 /* ----- Perfil: el piloto marca las plataformas de vuelo que usa y escribe su ID en cada una ----- */
-function platBlock(p){const use=k=>!!p[k.toLowerCase()],both=use('VATSIM')&&use('IVAO');
+/* plataformas que usa el piloto (las que tienen ID); si no tiene ninguna, ambas */
+const myPlats=p=>{const L=['VATSIM','IVAO'].filter(k=>p[k.toLowerCase()]);return L.length?L:['VATSIM','IVAO']};
+function platBlock(p){const use=k=>!!p[k.toLowerCase()];
   return `<div class="full"><span class="muted">${t('Plataformas de vuelo','Flight platforms')}</span><small class="muted" style="display:block">${t('Marca las redes donde vuelas e indica tu ID en cada una. Si cambias un ID, el staff lo verificará.','Tick the networks you fly on and enter your ID for each. If you change an ID, staff will verify it.')}</small>
   <div class="stack" style="margin-top:6px">${['VATSIM','IVAO'].map(k=>{const l=k.toLowerCase();return`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="flex-direction:row;align-items:center;gap:6px;min-width:110px"><input id="prof-use-${l}" type="checkbox" name="use_${l}" value="1" ${use(k)?'checked':''}> <b>${k}</b></label><input id="prof-${l}" name="${l}" type="text" inputmode="numeric" pattern="[0-9]{5,8}" maxlength="8" placeholder="${t('ID de '+k,k+' ID')}" value="${esc(p[l]||'')}" style="max-width:180px"></div>`}).join('')}</div>
-  ${both?`<label style="margin-top:8px">${t('Plataforma por defecto al reservar','Default platform when booking')}<select name="platform"><option value="VATSIM"${p.platform==='VATSIM'?' selected':''}>VATSIM</option><option value="IVAO"${p.platform==='IVAO'?' selected':''}>IVAO</option></select></label>`:''}</div>`}
+</div>`}
+
