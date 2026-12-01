@@ -813,13 +813,12 @@ function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx
   const nuev=S.notes.filter(n=>n.to===p.id).slice(-4).reverse(),pos=rankList('gen').findIndex(x=>x.p.id===p.id);
   const mine=S.log.filter(e=>e.pilot===p.id),rev=mine.filter(e=>e.status==='En revisión').length,mo=inW(lE(p.id),win('month'));
   return opsBar('portal')+head(t('Centro de operaciones','Operations Center'),t('Hola, ','Hello, ')+esc(p.name.split(' ')[0])+'. '+t('Lo que vuelas, lo que falta por hacer y todo para preparar tu próximo vuelo. Cancelación libre hasta la salida, incluso tras el check-in.','What you are flying, what is left to do and everything to prepare your next flight. Free cancellation until departure, even after check-in.'),`<button class="btn sm" data-a="edit">${ui.edit?t('Terminar','Done'):t('Personalizar','Customize')}</button>`)+
-  `${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2${a?'':' solo'}">${a?W.live:''}<div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
+  `${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2"><div class="stack">${a?W.live:''}${recCard(p)}</div><div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
   ${notamCard()}
   <div class="tiles card"><div><b>${rs.length}</b><span>${t('reservas activas','active bookings')}</span></div><div><b style="font-size:1.3rem">${nx?fdt(nx.depTs):'—'}</b><span>${t('próxima salida','next departure')}</span></div><div><b>${rev}</b><span>${t('vuelos en revisión','flights under review')}</span></div><div><b>${mo.length}</b><span>${t('vuelos este mes','flights this month')}</span></div></div>
   ${bienv()}
   <div class="cols"><div class="stack">${card(t('Acciones pendientes','Pending actions'),pendList(p))}
   ${card(t('Mis reservas','My bookings'),rs.length?`<div class="pad stack">${rs.map(bpass).join('')}</div>`:`<div class="empty">${t('Sin vuelos reservados.','No booked flights.')}</div>`)}
-  <div class="card pad" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><h3>${t('¿Quieres volar?','Want to fly?')}</h3><p class="muted">${t('Pulsa buscar vuelo y te recomendamos 5 vuelos a tu medida.','Press search flight and we will recommend 5 flights for you.')}</p></div>${btn(t('Buscar vuelo','Search flight'),'findfl','','pri')}</div>
   ${card(t('Notificaciones','Notifications'),nuev.length?`<div class="list">${nuev.map(n=>`<div><span>${esc(n.text)}</span><span class="muted">${fd(n.ts)}</span></div>`).join('')}</div>`:`<div class="empty">—</div>`)}</div>
   <div class="stack">
   ${card(t('Mis retos','My challenges'),`<div class="pad" style="padding-bottom:0"><b>${got.length}</b> <span class="muted">/ ${nTot} ${t('conseguidos','achieved')}</span></div>`+(got.length?`<div class="list">${got.slice(-4).reverse().map(c=>{const r=c.rw&&(S.rew||[]).find(y=>y.id===c.rw);return`<div><span style="display:flex;align-items:center;gap:8px">${medalOr(r&&r.img,'',28)}<b>${esc(t(c.n,c.ne||c.n))}</b></span>${pill(t('Conseguido','Achieved'),'good')}</div>`}).join('')}</div>`:`<div class="empty">${t('Aún no has conseguido ningún reto. ¡Vuela para desbloquear el primero!','You have not achieved any challenge yet. Fly to unlock the first one!')}</div>`),`<a class="btn sm" href="#p-logros">${t('Ver todos','See all')}</a>`)}</div></div>
@@ -2463,6 +2462,15 @@ function platBlock(p){const use=k=>!!p[k.toLowerCase()];
   <div class="stack" style="margin-top:6px">${['VATSIM','IVAO'].map(k=>{const l=k.toLowerCase();return`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="flex-direction:row;align-items:center;gap:6px;min-width:110px"><input id="prof-use-${l}" type="checkbox" name="use_${l}" value="1" ${use(k)?'checked':''}> <b>${k}</b></label><input id="prof-${l}" name="${l}" type="text" inputmode="numeric" pattern="[0-9]{5,8}" maxlength="8" placeholder="${t('ID de '+k,k+' ID')}" value="${esc(p[l]||'')}" style="max-width:180px"></div>`}).join('')}</div>
 </div>`}
 
+/* ----- Centro de operaciones: «Te recomendamos estos vuelos para hoy» (3 a la vez; el botón enseña otros 3) ----- */
+function recList(p){const now=Date.now(),mine=new Set(S.res.filter(r=>r.pilot===p.id&&r.status!=='cancelled'&&r.instId).map(r=>r.instId));
+  let L=instances().filter(i=>!i.blocked&&i.free>0&&i.ts>now&&!mine.has(i.id)).sort((a,b)=>score(b,p)-score(a,p));
+  const today=L.filter(i=>i.ts-now<24*H);return today.length>=3?today:L}
+function recCard(p){const L=recList(p),n=L.length,off=n?((ui.recOff|0)%n):0,pick=n?[0,1,2].filter(k=>k<n).map(k=>L[(off+k)%n]):[];
+  const row=i=>`<div style="gap:10px;flex-wrap:wrap"><span style="min-width:0">${rt(i.from,i.to)} <span class="muted">${esc(apName(i.from))} → ${esc(apName(i.to))}</span><br><small class="muted">${fdt(i.ts)} · ${fh(i.mins)} · ${TYPES[i.type].n}</small></span>${btn(t('Reservar','Book'),'rsv',i.id,'pri sm')}</div>`;
+  return card(t('Te recomendamos estos vuelos para hoy','We recommend these flights for today'),pick.length?`<div class="list">${pick.map(row).join('')}</div>`:`<div class="empty">${t('Ahora mismo no hay vuelos disponibles.','No flights available right now.')}</div>`,
+    `${n>3?btn(t('Recomiéndame otros 3','Recommend 3 more'),'rec3','','sm'):''} ${btn(t('Ver todos','See all'),'findfl','','sm')}`)}
+Object.assign(A,{rec3:()=>{ui.recOff=(ui.recOff|0)+3;render()}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
