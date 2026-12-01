@@ -1,6 +1,6 @@
 
 /* ===== routes (CSV), charter, fleet, tour builder ===== */
-ui.rt={a:'',b:'',type:'',hub:'',max:'',ok:'',sort:'',pg:0};ui.tb=null;ui.fd=null;
+ui.rt={a:'',b:'',type:'',hub:'',max:'',tm:'',ok:'',sort:'',pg:0};ui.tb=null;ui.fd=null;
 const BN={1:'A20N',2:'A21N',4:'B738',8:'B789',16:'E195'};
 const maskTypes=m=>Object.keys(BN).filter(k=>m&k).map(k=>(TYPES[BN[k]]||{n:BN[k]}).n);
 function routesView(port){const f=ui.rt,p=port?me():null;
@@ -9,13 +9,13 @@ function routesView(port){const f=ui.rt,p=port?me():null;
   const q=s=>String(s||'').trim().toLowerCase(),qa=q(f.a),qb=q(f.b),mt=(c,x)=>!x||c.toLowerCase().includes(x)||icaoOf(c).toLowerCase().includes(x)||apName(c).toLowerCase().includes(x);   /* por IATA, OACI o nombre */
   const bit=f.type?(Object.keys(BN).find(k=>BN[k]===f.type)):0;
   let D=[];for(const r of RT){if(!mt(r[0],qa)||!mt(r[1],qb))continue;if(bit&&!(r[2]&bit))continue;if(f.hub&&r[0]!==f.hub&&r[1]!==f.hub)continue;D.push({r,nm:dist(r[0],r[1])})}
-  const unk=D.filter(x=>!x.nm).length;if(f.ok)D=D.filter(x=>x.nm);if(f.max)D=D.filter(x=>x.nm&&x.nm<=+f.max);
+  const unk=D.filter(x=>!x.nm).length;if(f.ok)D=D.filter(x=>x.nm);if(f.max)D=D.filter(x=>x.nm&&x.nm<=+f.max);if(f.tm){const[lo,hi]=f.tm.split('-').map(Number);D=D.filter(x=>{if(!x.nm)return false;const m=cmins(x.nm,'A20N');return m>=lo&&(!hi||m<hi)})}
   D.sort((x,y)=>f.sort==='nm'?(x.nm||1e9)-(y.nm||1e9):f.sort==='nmd'?(y.nm||0)-(x.nm||0):(!!y.nm-!!x.nm)||(x.r[0]+x.r[1]).localeCompare(y.r[0]+y.r[1]));
   const PS=20,pages=Math.max(1,Math.ceil(D.length/PS));if(f.pg>=pages)f.pg=pages-1;const rows=D.slice(f.pg*PS,f.pg*PS+PS);
   const mine=p?holds(p.id):[];
   return intro+
   (mine.length?card(t('Mis rutas reservadas','My held routes'),`<div class="list">${mine.map(r=>`<div><span>${rt(r.from,r.to)} <span class="muted">${esc(regLab(r))}</span></span><span>${pill(t('Caduca en ','Expires in ')+cd(r.expires),'warn')} ${btn(t('Abrir vuelo','Open flight'),'case',r.id,'sm pri')}</span></div>`).join('')}</div>`):'')+
-  `<section class="card"><form data-f="rtf" class="filters">${fld('rtf','a',t('Origen (código o ciudad)','From (code or city)'),'search','',f.a)}${fld('rtf','b',t('Destino (código o ciudad)','To (code or city)'),'search','',f.b)}${sel('rtf','type',t('Aeronave habitual','Usual aircraft'),[['',t('Cualquiera','Any')],...Object.values(BN).map(k=>[k,TYPES[k].mf+' '+TYPES[k].n])],f.type)}${sel('rtf','hub','Hub',[['',t('Todos','All')],['LEMD','LEMD · Madrid'],['LEBL','LEBL · Barcelona']],f.hub)}${sel('rtf','max',t('Distancia máx.','Max distance'),[['',t('Cualquiera','Any')],['500','500 nm'],['1500','1.500 nm'],['3000','3.000 nm'],['5000','5.000 nm']],f.max)}${sel('rtf','sort',t('Ordenar','Sort'),[['',t('Código','Code')],['nm',t('Distancia ↑','Distance ↑')],['nmd',t('Distancia ↓','Distance ↓')]],f.sort)}
+  `<section class="card"><form data-f="rtf" class="filters">${fld('rtf','a',t('Origen (código o ciudad)','From (code or city)'),'search','',f.a)}${fld('rtf','b',t('Destino (código o ciudad)','To (code or city)'),'search','',f.b)}${sel('rtf','type',t('Aeronave habitual','Usual aircraft'),[['',t('Cualquiera','Any')],...Object.values(BN).map(k=>[k,TYPES[k].mf+' '+TYPES[k].n])],f.type)}${sel('rtf','hub','Hub',[['',t('Todos','All')],['LEMD','LEMD · Madrid'],['LEBL','LEBL · Barcelona']],f.hub)}${sel('rtf','max',t('Distancia máx.','Max distance'),[['',t('Cualquiera','Any')],['500','500 nm'],['1500','1.500 nm'],['3000','3.000 nm'],['5000','5.000 nm']],f.max)}${sel('rtf','tm',t('Tiempo de vuelo','Flight time'),[['',t('Cualquiera','Any')],['0-60',t('Menos de 1 h','Under 1 h')],['60-120','1 h – 2 h'],['120-240','2 h – 4 h'],['240-480','4 h – 8 h'],['480-',t('Más de 8 h','Over 8 h')]],f.tm)}${sel('rtf','sort',t('Ordenar','Sort'),[['',t('Código','Code')],['nm',t('Distancia ↑','Distance ↑')],['nmd',t('Distancia ↓','Distance ↓')]],f.sort)}
   <label style="flex-direction:row;align-items:center;gap:8px;align-self:end"><input id="rtf-ok" type="checkbox" name="ok" ${f.ok?'checked':''}> ${t('Solo con distancia','Only with distance')}</label></form>
   ${tbl([t('Ruta','Route'),t('Ciudades','Cities'),'>nm',t('Tiempo est.','Est. time'),t('Aeronave habitual','Usual aircraft'),''],rows.map(x=>{const r=x.r,eq=maskTypes(r[2]);return[rt(r[0],r[1]),esc(apName(r[0]))+' → '+esc(apName(r[1])),'>'+(x.nm?nf(x.nm):'—'),x.nm?fh(cmins(x.nm,'A20N')):'—',eq.length?eq.map(e=>pill(e)).join(' '):'<span class="muted">—</span>',
     S.session?btn(t('Reservar','Book'),'rte',r[0]+'|'+r[1]+'|'+r[2],x.nm?'pri sm':'sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`]}),t('Ninguna ruta coincide.','No routes match.'))}
