@@ -31,7 +31,7 @@ Object.assign(F,{
    if(d.has('status'))v.status=g('status');
    const rol=d.has('rol')?(g('rol')||null):p.rol;
    if(isAdmin(p)&&rol!=='admin'&&S.pilots.filter(isAdmin).length<2)return err('pdata-err',t('Debe quedar al menos un administrador.','At least one administrator must remain.'));
-   const ch=[];Object.keys(v).forEach(k=>{if(v[k]!==p[k]&&!(v[k]===''&&p[k]===undefined)){ch.push(k);p[k]=v[k]}});
+   if(v.netOk)delete p.idPend;const ch=[];Object.keys(v).forEach(k=>{if(v[k]!==p[k]&&!(v[k]===''&&p[k]===undefined)){ch.push(k);p[k]=v[k]}});
    if(rol!==(p.rol||null)){ch.push('rol');p.rol=rol;notify(p.id,rol?t('Se te ha asignado el nivel de staff: ','You were given the staff level: ')+(rol==='admin'?'Admin':(roleOf(p)||{n:'?'}).n):t('Tu acceso de staff ha sido retirado.','Your staff access was removed.'))}
    if(!ch.length){modal();return}
    if(S.session&&S.session.id===id)S.session.staff=isStaff(p);
