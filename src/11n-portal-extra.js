@@ -2,7 +2,7 @@
 /* ===== Portal del piloto: Tutoriales (con vídeo), Sugerencias y Enlaces de interés ===== */
 
 /* ---------- Remark de cada tipo de vuelo (se muestra en su sección; SimBrief ya lo lleva relleno) ---------- */
-const remLine=(txt,lbl)=>txt?`<div class="card pad" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="muted">${lbl||'Remark'}</span><code class="mono" style="word-break:break-word">${esc(txt)}</code>${btn(t('Copiar','Copy'),'copy',txt,'sm')}</div>`:'';
+const remLine=(txt,lbl)=>txt?`<div class="card pad" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="muted">${lbl||'Remark'}</span><code class="mono" style="word-break:break-word">${esc(remD(txt))}</code>${btn(t('Copiar','Copy'),'copy',txt,'sm')}</div>`:'';
 
 /* ---------- Vídeos por enlace (YouTube, Vimeo o archivo .mp4/.webm alojado en otro sitio) ---------- */
 function vidParse(u){u=String(u||'').trim();if(!/^https:\/\//i.test(u))return null;let m;
