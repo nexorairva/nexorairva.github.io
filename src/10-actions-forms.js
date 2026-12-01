@@ -66,7 +66,7 @@ const DANG=['exe','bat','cmd','com','scr','js','vbs','msi','ps1','jar','sh','dll
 const F={
  hero:d=>{ui.fl.from=d.get('from');ui.fl.to=d.get('to');go(S.session?'p-vuelos':'operaciones')},
  flt:d=>{ui.fl.off=0;['from','to','type','hub','band','dur','tour','seats','state','sort'].forEach(k=>ui.fl[k]=d.get(k)||'');render()},
- reg:async d=>{const u=d.get('user').trim(),pl=d.get('platform'),id=pl==='VATSIM'?d.get('vatsim'):d.get('ivao');
+ reg:async d=>{if(!d.get('rgpd'))return err('reg-err',t('Debes consentir el tratamiento de tus datos para darte de alta.','You must consent to the processing of your data to sign up.'));const u=d.get('user').trim(),pl=d.get('platform'),id=pl==='VATSIM'?d.get('vatsim'):d.get('ivao');
   if(S.pilots.some(p=>p.user.toLowerCase()===u.toLowerCase()))return err('reg-err',t('Ese usuario ya existe.','That username already exists.'));
   const cn=(d.get('code')||'').trim();if(cn&&!/^[0-9]{3,4}$/.test(cn))return err('reg-err',t('El ID son 3 o 4 cifras, o déjalo vacío.','The ID is 3 or 4 digits, or leave it empty.'));
   if(cn&&!(await codeFree(cn)))return err('reg-err',t('Ese ID de piloto ya está en uso. Elige otro.','That pilot ID is already taken. Choose another one.'));
