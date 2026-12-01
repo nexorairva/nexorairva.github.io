@@ -60,9 +60,9 @@ const REM_BASE='DOF/{DOF} REG/{REG} IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR';
 const REM_DEF={flight:REM_BASE,ff:REM_BASE+' RMK/CHARTER',tour:REM_BASE+' RMK/TOUR',event:REM_BASE+' RMK/EVENTO',special:REM_BASE+' RMK/ESPECIAL'};
 const REM_OLD={ff:'NEXORA AIR VA | FREE FLIGHT | NXR',flight:'NEXORA AIR VA | NXR | VUELO OFICIAL',tour:'NEXORA AIR VA | NXR | TOUR',event:'NEXORA AIR VA | NXR | EVENTO',special:'NEXORA AIR VA | NXR | ESPECIAL'};
 /* plantilla vigente: si el staff aún tiene el texto antiguo de fábrica, se usa el formato nuevo */
-/* versión anterior del formato (con «OPR/NEXORA AIR VA»): si ya quedó guardada, también pasa al texto vigente */
-const REM_PREV=k=>REM_DEF[k].replace('OPR/NEXORA AIR','OPR/NEXORA AIR VA');
-const remTpl=k=>{const v=(S.remarks||{})[k];return !v||v===REM_OLD[k]||v===REM_PREV(k)?REM_DEF[k]:v};
+/* plantilla vigente: cualquier texto guardado que no siga el formato nuevo (sin DOF/) se sustituye por el de fábrica; el staff puede personalizar siempre que conserve DOF/{DOF} */
+const remFix=(x,k)=>x&&/DOF\//.test(x)&&!/OPR\/NEXORA AIR VA/.test(x)?x:REM_DEF[k];
+const remTpl=k=>remFix((S.remarks||{})[k],k);
 const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use'],priv:['Política de privacidad','Privacy Policy']};
 
 /* ===== geo / calc ===== */
