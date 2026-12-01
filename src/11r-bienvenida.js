@@ -1,0 +1,3 @@
+/* ----- Web pública: bienvenida a las 5 últimas altas (solo el ID de piloto) ----- */
+function bienv(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys&&p.joined).sort((a,b)=>b.joined-a.joined).slice(0,5);if(!L.length)return '';
+  return `<div class="card pad bienv"><div class="bv-h"><span class="eyebrow">${t('NUEVAS ALTAS','NEW PILOTS')}</span><h2>${t('Damos la bienvenida a','Welcome aboard to')}</h2></div><div class="bv-l">${L.map((p,i)=>`<span class="bv-c" style="animation-delay:${i*.12}s"><i>${t('¡Bienvenido!','Welcome!')}</i><b class="mono">${esc(p.id)}</b></span>`).join('')}</div></div>`}

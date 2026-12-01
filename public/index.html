@@ -290,6 +290,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .soc-img{background:transparent!important;padding:0}.soc-img img{width:100%;height:100%;object-fit:contain;border-radius:12px}
 .soc-i{width:42px;height:42px;border-radius:12px;color:#fff;font-family:var(--display);font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.bienv{display:grid;gap:12px;margin:18px 0}.bv-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.bv-h h2{margin:0;font-size:1.15rem}.bv-l{display:flex;flex-wrap:wrap;gap:10px}.bv-c{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--soft,rgba(126,211,33,.12));border:1px solid var(--line);animation:bvin .5s both}.bv-c i{font-style:normal;color:var(--muted)}.bv-c b{color:var(--brand)}@keyframes bvin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.bv-c{animation:none}}
 </style>
 <div id="app"><main style="max-width:760px;margin:0 auto;padding:40px 16px;font-family:system-ui,sans-serif;line-height:1.6"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -800,6 +801,7 @@ function vDash(){const p=me(),s=stats(p.id),rs=myRes(p.id),nx=rs[0],hid=(S.prefs
   `${notamCard()}
   ${(()=>{const a=on('live'),b=on('dc')&&(ui.edit||!!dcGid());return a&&b?`<div class="cols">${W.live}<div class="stack">${W.dc}</div></div>`:a?W.live:b?W.dc:''})()}
   <div class="tiles card"><div><b>${nd(metric(Ls,'hours'))}</b><span>${t('horas esta temporada','hours this season')}</span></div><div><b>${Ls.length}</b><span>${t('vuelos','flights')}</span></div><div><b>${nf(metric(Ls,'miles'))}</b><span>${t('millas','miles')}</span></div><div><b>${pos<0?'—':'#'+(pos+1)}</b><span>${t('ranking general','overall ranking')}</span></div></div>
+  ${bienv()}
   <div class="cols"><div class="stack">${card(t('Acciones pendientes','Pending actions'),pendList(p))}
   ${card(t('Reservas','Bookings'),rs.length?`<div class="pad stack">${bpass(rs[0])}${rs.slice(1,4).map(r=>`<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b class="mono">${esc(iata(r.from))} → ${esc(iata(r.to))}</b><span class="muted">${fdt(r.depTs)}</span></div>`).join('')}${rs.length>4?`<small class="muted">+${rs.length-4} ${t('más','more')}</small>`:''}</div>`:`<div class="empty">${t('No tienes reservas activas.','No active bookings.')} <a href="#p-vuelos">${t('Buscar vuelo','Search flight')}</a></div>`,`<a class="btn sm" href="#p-reservas">${t('Todas','All')}${rs.length>1?' ('+rs.length+')':''}</a>`)}
   ${card(t('Notificaciones','Notifications'),nuev.length?`<div class="list">${nuev.map(n=>`<div><span>${esc(n.text)}</span><span class="muted">${fd(n.ts)}</span></div>`).join('')}</div>`:`<div class="empty">—</div>`)}</div>
@@ -1171,6 +1173,7 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   <div class="h2-stats"><div><b data-count="${g.pil}">${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b data-count="${Math.round(g.h)}">${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b data-count="${g.fl}">${g.fl}</b><span>${t('vuelos','flights')}</span></div><div><b data-count="${Math.round(g.nm)}">${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b data-count="${fl.length}">${fl.length}</b><span>${t('en vuelo ahora','airborne now')}</span></div></div></section>
   ${accesos()}
   ${comoFunciona()}
+  ${bienv()}
   ${notamCard()}${dcCard(0)}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   <div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px"><h2 style="margin:0">${t('Nuestra flota','Our fleet')}</h2><a class="btn sm" href="#flota">${t('Ver toda la flota','See the whole fleet')}</a></div>
@@ -2344,6 +2347,9 @@ F.ech=(d,f)=>{const id=f.dataset.id,c=ALLCH().find(x=>x.id===id);if(!c)return;
   if(c.base){const nw=Object.assign({},c,up,{base:1}),i=S.chall.findIndex(x=>x.id===id);if(i>=0)S.chall[i]=nw;else S.chall.push(nw)}
   else Object.assign(S.chall.find(x=>x.id===id),up);
   syncCh();settle(true);aud('Editó reto',n);done(t('Reto actualizado','Challenge updated'))};
+/* ----- Web pública: bienvenida a las 5 últimas altas (solo el ID de piloto) ----- */
+function bienv(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys&&p.joined).sort((a,b)=>b.joined-a.joined).slice(0,5);if(!L.length)return '';
+  return `<div class="card pad bienv"><div class="bv-h"><span class="eyebrow">${t('NUEVAS ALTAS','NEW PILOTS')}</span><h2>${t('Damos la bienvenida a','Welcome aboard to')}</h2></div><div class="bv-l">${L.map((p,i)=>`<span class="bv-c" style="animation-delay:${i*.12}s"><i>${t('¡Bienvenido!','Welcome!')}</i><b class="mono">${esc(p.id)}</b></span>`).join('')}</div></div>`}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
