@@ -64,5 +64,5 @@ Object.assign(F,{
 /* ---------- registro en menús y rutas ---------- */
 POR['p-tutoriales']=vPTut;POR['p-enlaces']=vPEnlaces;STF['s-enlaces']=vSEnlaces;SPERM['s-enlaces']='noticias';POR['p-sugerencias']=()=>vSoporte('sug');STF['s-tutoriales']=vSTut;SPERM['s-tutoriales']='noticias';
 Object.assign(TABL,{'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés','Useful links'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
-{const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales','p-enlaces'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
+{const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
  sgAdd('s-noticias','s-tutoriales');sgAdd('s-noticias','s-enlaces')}
