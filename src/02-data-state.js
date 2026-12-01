@@ -56,11 +56,13 @@ const GALL=['img/livery.jpg','img/front.jpg','img/rear.jpg','img/winglet.jpg','i
 const DESC={A20N:'Avión de pasillo único de nueva generación, base de la red de corto y medio radio de NEXORA AIR.',A21N:'Versión alargada del A320neo con más capacidad para rutas de alta demanda.',B738:'Reactor de pasillo único, fiable y versátil, para rutas europeas e islas.',B789:'Bimotor de fuselaje ancho para los vuelos de largo radio y transoceánicos.',E195:'Jet regional para rutas cortas y aeropuertos de menor tamaño.'};
 const STAFFB=['Fundador','Embajador','Instructor'];   /* títulos honoríficos que el staff puede dar a mano */
 /* Remarks en formato ICAO (campo 18). {DOF}=fecha UTC AAMMDD del día en que se copia; {REG}=matrícula de la reserva (sin guion) */
-const REM_BASE='DOF/{DOF} REG/{REG} IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR VA';
+const REM_BASE='DOF/{DOF} REG/{REG} IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR';
 const REM_DEF={flight:REM_BASE,ff:REM_BASE+' RMK/CHARTER',tour:REM_BASE+' RMK/TOUR',event:REM_BASE+' RMK/EVENTO',special:REM_BASE+' RMK/ESPECIAL'};
 const REM_OLD={ff:'NEXORA AIR VA | FREE FLIGHT | NXR',flight:'NEXORA AIR VA | NXR | VUELO OFICIAL',tour:'NEXORA AIR VA | NXR | TOUR',event:'NEXORA AIR VA | NXR | EVENTO',special:'NEXORA AIR VA | NXR | ESPECIAL'};
 /* plantilla vigente: si el staff aún tiene el texto antiguo de fábrica, se usa el formato nuevo */
-const remTpl=k=>{const v=(S.remarks||{})[k];return !v||v===REM_OLD[k]?REM_DEF[k]:v};
+/* versión anterior del formato (con «OPR/NEXORA AIR VA»): si ya quedó guardada, también pasa al texto vigente */
+const REM_PREV=k=>REM_DEF[k].replace('OPR/NEXORA AIR','OPR/NEXORA AIR VA');
+const remTpl=k=>{const v=(S.remarks||{})[k];return !v||v===REM_OLD[k]||v===REM_PREV(k)?REM_DEF[k]:v};
 const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use'],priv:['Política de privacidad','Privacy Policy']};
 
 /* ===== geo / calc ===== */
