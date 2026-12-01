@@ -619,7 +619,7 @@ function openReserve(id){const p=me();if(!p){go('login');return}const i=instance
   const e=whyNot(p);if(e){toast(e);return}if(S.res.some(r=>r.instId===id&&r.pilot===p.id&&r.status!=='cancelled')){toast(t('Ya tienes este vuelo reservado.','You already booked this flight.'));return}
   const imm=i.ts-Date.now()<30*MIN;
   modal(t('Reservar ','Book ')+i.no,`<form data-f="rsv" data-id="${id}" class="form pad"><div class="full">${rt(i.from,i.to)}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${fdt(i.ts)} · ${nf(i.nm)} nm · ${fh(i.mins)} · ${TYPES[i.type].mf} ${TYPES[i.type].n}</p></div>
-   ${sel('rsv','platform',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}
+   ${sel('rsv','platform',t('Plataforma','Platform'),myPlats(p),p.platform)}
    ${imm?`<label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--warn)"><input id="rsv-imm" type="checkbox" name="imm"> ${t('Salida inminente: confirmo que despego en menos de 30 minutos.','Imminent departure: I confirm I depart in under 30 minutes.')}</label>`:''}
    <div class="full"><button class="btn pri" type="submit">${t('Confirmar reserva','Confirm booking')}</button></div></form>`)}
 function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if(!i||i.free<=0)return t('Vuelo no disponible.','Flight unavailable.');
@@ -683,7 +683,7 @@ function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyN
   const ty=compat(nm,mask);if(!ty.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
   const ac=S.fleet.filter(x=>ty.includes(x.type)).sort((x,y)=>ty.indexOf(x.type)-ty.indexOf(y.type));
   modal(t('Reservar ruta','Book route'),`<form data-f="rte" data-id="${a}|${b}" data-mask="${mask}" class="form pad"><div class="full">${rt(a,b)}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${esc(apName(a))} → ${esc(apName(b))} · ${nf(nm)} nm</p><p class="muted">${t('La reserva se mantiene 24 horas. Si no vuelas en ese plazo, caduca.','The booking is held for 24 hours. If you do not fly in that time it expires.')}</p></div>
-   ${acSel('rte',ac,ty)}${sel('rte','platform',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}
+   ${acSel('rte',ac,ty)}${sel('rte','platform',t('Plataforma','Platform'),myPlats(p),p.platform)}
    <div class="full"><button class="btn pri" type="submit">${t('Reservar 24 horas','Book for 24 hours')}</button></div></form>`)}
 /* aeronave de una reserva: de la flota (reg) o propia del piloto («own:TIPO» + matrícula opcional) */
 /* dos recuadros independientes: aeronave de la flota (lista) o aeronave propia (se escribe y se autocompleta); solo uno a la vez */
@@ -1443,8 +1443,8 @@ const F={
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
   if(!ids.vatsim&&!ids.ivao)return toast(t('Elige al menos una plataforma de vuelo e indica tu ID.','Choose at least one flight platform and enter your ID.'));
-  const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]),want=d.get('platform');
-  p.platform=use.includes(want)?want:use.includes(p.platform)?p.platform:use[0];
+  const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
+  p.platform=use.includes(p.platform)?p.platform:use[0];
   p.vatsim=ids.vatsim;p.ivao=ids.ivao;
   const chg=['vatsim','ivao'].filter(k=>ids[k]&&ids[k]!==old[k]);
   p.name=d.get('name');p.email=d.get('email');p.hub=d.get('hub');p.favT=d.getAll('ft');
@@ -2456,10 +2456,13 @@ function vapActivity(){const now=Date.now(),lim=now-90*864e5,L=S.log.filter(e=>e
   card(t('Últimos vuelos','Latest flights'),tbl([t('Indicativo','Callsign'),t('Origen','From'),t('Destino','To'),t('Fecha (UTC)','Date (UTC)'),t('Red','Network')],last.map(e=>[`<span class="mono">${esc(cs(e))}</span>`,esc(icaoOf(e.from)||e.from),esc(icaoOf(e.to)||e.to),fd(e.depTs),esc(e.platform)]),t('Aún no hay vuelos registrados.','No flights recorded yet.')),'')}
 
 /* ----- Perfil: el piloto marca las plataformas de vuelo que usa y escribe su ID en cada una ----- */
-function platBlock(p){const use=k=>!!p[k.toLowerCase()],both=use('VATSIM')&&use('IVAO');
+/* plataformas que usa el piloto (las que tienen ID); si no tiene ninguna, ambas */
+const myPlats=p=>{const L=['VATSIM','IVAO'].filter(k=>p[k.toLowerCase()]);return L.length?L:['VATSIM','IVAO']};
+function platBlock(p){const use=k=>!!p[k.toLowerCase()];
   return `<div class="full"><span class="muted">${t('Plataformas de vuelo','Flight platforms')}</span><small class="muted" style="display:block">${t('Marca las redes donde vuelas e indica tu ID en cada una. Si cambias un ID, el staff lo verificará.','Tick the networks you fly on and enter your ID for each. If you change an ID, staff will verify it.')}</small>
   <div class="stack" style="margin-top:6px">${['VATSIM','IVAO'].map(k=>{const l=k.toLowerCase();return`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="flex-direction:row;align-items:center;gap:6px;min-width:110px"><input id="prof-use-${l}" type="checkbox" name="use_${l}" value="1" ${use(k)?'checked':''}> <b>${k}</b></label><input id="prof-${l}" name="${l}" type="text" inputmode="numeric" pattern="[0-9]{5,8}" maxlength="8" placeholder="${t('ID de '+k,k+' ID')}" value="${esc(p[l]||'')}" style="max-width:180px"></div>`}).join('')}</div>
-  ${both?`<label style="margin-top:8px">${t('Plataforma por defecto al reservar','Default platform when booking')}<select name="platform"><option value="VATSIM"${p.platform==='VATSIM'?' selected':''}>VATSIM</option><option value="IVAO"${p.platform==='IVAO'?' selected':''}>IVAO</option></select></label>`:''}</div>`}
+</div>`}
+
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

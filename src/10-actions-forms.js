@@ -91,8 +91,8 @@ const F={
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
   if(!ids.vatsim&&!ids.ivao)return toast(t('Elige al menos una plataforma de vuelo e indica tu ID.','Choose at least one flight platform and enter your ID.'));
-  const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]),want=d.get('platform');
-  p.platform=use.includes(want)?want:use.includes(p.platform)?p.platform:use[0];
+  const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
+  p.platform=use.includes(p.platform)?p.platform:use[0];
   p.vatsim=ids.vatsim;p.ivao=ids.ivao;
   const chg=['vatsim','ivao'].filter(k=>ids[k]&&ids[k]!==old[k]);
   p.name=d.get('name');p.email=d.get('email');p.hub=d.get('hub');p.favT=d.getAll('ft');

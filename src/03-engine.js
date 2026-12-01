@@ -20,7 +20,7 @@ function openReserve(id){const p=me();if(!p){go('login');return}const i=instance
   const e=whyNot(p);if(e){toast(e);return}if(S.res.some(r=>r.instId===id&&r.pilot===p.id&&r.status!=='cancelled')){toast(t('Ya tienes este vuelo reservado.','You already booked this flight.'));return}
   const imm=i.ts-Date.now()<30*MIN;
   modal(t('Reservar ','Book ')+i.no,`<form data-f="rsv" data-id="${id}" class="form pad"><div class="full">${rt(i.from,i.to)}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${fdt(i.ts)} · ${nf(i.nm)} nm · ${fh(i.mins)} · ${TYPES[i.type].mf} ${TYPES[i.type].n}</p></div>
-   ${sel('rsv','platform',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}
+   ${sel('rsv','platform',t('Plataforma','Platform'),myPlats(p),p.platform)}
    ${imm?`<label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--warn)"><input id="rsv-imm" type="checkbox" name="imm"> ${t('Salida inminente: confirmo que despego en menos de 30 minutos.','Imminent departure: I confirm I depart in under 30 minutes.')}</label>`:''}
    <div class="full"><button class="btn pri" type="submit">${t('Confirmar reserva','Confirm booking')}</button></div></form>`)}
 function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if(!i||i.free<=0)return t('Vuelo no disponible.','Flight unavailable.');
@@ -84,7 +84,7 @@ function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyN
   const ty=compat(nm,mask);if(!ty.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
   const ac=S.fleet.filter(x=>ty.includes(x.type)).sort((x,y)=>ty.indexOf(x.type)-ty.indexOf(y.type));
   modal(t('Reservar ruta','Book route'),`<form data-f="rte" data-id="${a}|${b}" data-mask="${mask}" class="form pad"><div class="full">${rt(a,b)}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${esc(apName(a))} → ${esc(apName(b))} · ${nf(nm)} nm</p><p class="muted">${t('La reserva se mantiene 24 horas. Si no vuelas en ese plazo, caduca.','The booking is held for 24 hours. If you do not fly in that time it expires.')}</p></div>
-   ${acSel('rte',ac,ty)}${sel('rte','platform',t('Plataforma','Platform'),['VATSIM','IVAO'],p.platform)}
+   ${acSel('rte',ac,ty)}${sel('rte','platform',t('Plataforma','Platform'),myPlats(p),p.platform)}
    <div class="full"><button class="btn pri" type="submit">${t('Reservar 24 horas','Book for 24 hours')}</button></div></form>`)}
 /* aeronave de una reserva: de la flota (reg) o propia del piloto («own:TIPO» + matrícula opcional) */
 /* dos recuadros independientes: aeronave de la flota (lista) o aeronave propia (se escribe y se autocompleta); solo uno a la vez */
