@@ -20,7 +20,7 @@ const A={
  plat:id=>{const r=R_(id);if(r.sbGen){toast(t('La red no se puede cambiar una vez generado el briefing de SimBrief.','The network cannot be changed once the SimBrief briefing has been generated.'));return}r.platform=r.platform==='VATSIM'?'IVAO':'VATSIM';rlog(r,t('Plataforma cambiada a ','Platform changed to ')+r.platform);done()},
  cancel:id=>{cancelRes(R_(id));ui.case=null;save();go('portal');toast(t('Reserva cancelada','Booking cancelled'))},
  awayoff:()=>{const p=me();if(!p.away)return;delete p.away;aud('Volvió de su ausencia',p.id);done(t('Vuelves a estar activo.','You are active again.'),1)},
- copy:id=>{const f=()=>toast(t('Copia manualmente: ','Copy manually: ')+id);try{navigator.clipboard.writeText(id).then(()=>toast(t('Remark copiado','Remark copied')),f)}catch(e){f()}},
+ copy:id=>{id=remD(id);const f=()=>toast(t('Copia manualmente: ','Copy manually: ')+id);try{navigator.clipboard.writeText(id).then(()=>toast(t('Remark copiado','Remark copied')),f)}catch(e){f()}},
  edit:()=>{ui.edit=!ui.edit;render()},
  wid:(id,el)=>{const pr=S.prefs[S.session.id]=S.prefs[S.session.id]||{hid:[]};pr.hid=el.checked?pr.hid.filter(x=>x!==id):[...pr.hid,id];save();render()},
  rk:id=>{ui.rk=id;render()},ctab:id=>{ui.ctab=id;render()},tk:id=>{ui.tk=id;render()},

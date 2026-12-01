@@ -26,10 +26,10 @@ function pending(p){const a=[],r=myRes(p.id)[0];if(!accepted(p))a.push([t('Acept
 const pendList=p=>{const a=pending(p);return a.length?`<div class="list">${a.map(x=>`<div><span>${x[0]}</span>${x[1].startsWith('case:')?btn(t('Ir','Go'),'case',x[1].slice(5),'sm'):`<a class="btn sm" href="#${x[1]}">${t('Ir','Go')}</a>`}</div>`).join('')}</div>`:`<div class="empty">${t('No tienes acciones pendientes.','No pending actions.')}</div>`};
 const WID=[['rem','Remark'],['ev',t('Eventos','Events')],['live',t('Vuelos en directo','Live flights')],['dc',t('Conectados en Discord','Online on Discord')]];
 function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx=rs[0],hid=(S.prefs[p.id]||{}).hid||[],on=k=>ui.edit||!hid.includes(k),w=win('season'),Ls=inW(s.L,w),L=lE(p.id);
-  const rem=nx?(nx.kind==='free'?S.remarks.ff:S.remarks.flight):S.remarks.ff;
+  const rem=nx?remOf(nx):S.remarks.flight;
   /* retos conseguidos (por vuelos o concedidos por el staff) */
   const got=ALLCH().filter(c=>(p.man&&p.man[c.id])||metric(chL(c,inW(L,win(c.per))),c.m)>=c.g),nTot=ALLCH().length;
-  const W={rem:card('Remark',`<div class="pad stack"><code class="mono">${esc(rem)}</code>${btn(t('Copiar remark','Copy remark'),'copy',rem,'sm')}</div>`),
+  const W={rem:card('Remark',`<div class="pad stack"><code class="mono">${esc(remD(rem))}</code>${btn(t('Copiar remark','Copy remark'),'copy',rem,'sm')}</div>`),
    ev:card(t('Próximos eventos','Upcoming events'),`<div class="list">${S.events.filter(e=>e.e>Date.now()).map(e=>`<div><span>${esc(e.n)}</span><span class="muted">${fdt(e.s)}</span></div>`).join('')||`<div class="muted">—</div>`}</div>`,`<a class="btn sm" href="#p-eventos">${t('Ver','See')}</a>`),
    live:`<div class="dlive">${liveCard({trail:p.id})}</div>`,dc:dcCard(1)};
   const nuev=S.notes.filter(n=>n.to===p.id).slice(-4).reverse(),pos=rankList('gen').findIndex(x=>x.p.id===p.id);
@@ -82,7 +82,7 @@ function vCaso(){const r=S.res.find(x=>x.id===ui.case&&x.pilot===S.session.id);i
    ${card('Check-in',`<div class="pad stack"><div class="muted">${t('Participación','Participation')}: ✔ · ${t('Aeronave','Aircraft')}: ${TYPES[r.type].n} · ${t('Plataforma','Platform')}: ${r.platform} · SimBrief: ${r.sbGen?'✔':'—'} · ${t('Asistencia','Attendance')}: ${r.checkin?'✔':'—'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${st==='reserved'?btn(t('Hacer check-in','Check in'),'checkin',r.id,'pri sm'):''}${st!=='flying'&&st!=='review'?(r.sbGen?'':btn(t('Cambiar a ','Switch to ')+(r.platform==='VATSIM'?'IVAO':'VATSIM'),'plat',r.id,'sm')):''}${(st!=='flying'||stale)&&st!=='review'?btn(t('Cancelar reserva','Cancel booking'),'cancel',r.id,'bad sm'):''}${r.sbGen&&st!=='flying'&&st!=='review'?`<span class="muted">${t('La red queda fijada al generar el briefing de SimBrief. Para volar en la otra red, cancela la reserva y crea una nueva.','The network is locked once the SimBrief briefing is generated. To fly on the other network, cancel the booking and make a new one.')}</span>`:''}</div></div>`)}
    ${st==='review'?card(t('En revisión','Under review'),`<form data-f="just" data-id="${e.id}" class="form pad"><p class="full muted">${esc(e.an.join(' · '))}</p>${ta('just','t',t('Justificación del piloto','Pilot explanation'),e.just||'','required maxlength="300"')}<div class="full"><button class="btn pri" type="submit">${t('Enviar al staff','Send to staff')}</button></div></form>`):''}${wxCard(r)}${apInfoCard(r)}</div>
-   <div class="stack">${card('Remark',`<div class="pad stack"><code class="mono">${esc(rem)}</code>${btn(t('Copiar','Copy'),'copy',rem,'sm')}</div>`)}
+   <div class="stack">${card('Remark',`<div class="pad stack"><code class="mono">${esc(remD(rem))}</code>${btn(t('Copiar','Copy'),'copy',rem,'sm')}</div>`)}
    ${['reserved','checkedin','flying'].includes(st)?netCard(r):''}
    ${vueloCard(r)}</div></div>`:
   `<div class="card pad stack"><p>${e?t('Resultado: ','Result: ')+esc(e.status)+(e.an.length?' · '+esc(e.an.join(', ')):''):stateLabel(r)}</p><a class="btn" href="#p-logbook" style="align-self:flex-start">${t('Ver en el Logbook','See in the Logbook')}</a></div>`}
