@@ -1,10 +1,10 @@
-/* ----- METAR / TAF en el caso operacional (Aviation Weather Center, NOAA; sin clave) ----- */
+/* ----- METAR / TAF en el caso operacional (vía función Edge «wx» de Supabase) ----- */
 const WXC={},WXT={m:10*60000,t:30*60000,err:5*60000};let WXB=0;
 function wxIds(r){return[...new Set([r.fromI||icaoOf(r.from),r.toI||icaoOf(r.to)].map(x=>String(x||'').toUpperCase()).filter(x=>/^[A-Z]{4}$/.test(x)))]}
-function wxFetch(ids){const need=ids.filter(i=>{const c=WXC[i];return!c||Date.now()-c.ts>(c.err?WXT.err:WXT.m)&&!c.busy});if(!need.length||DEMO&&!window.WXDEMO)return;
+function wxFetch(ids){const need=ids.filter(i=>{const c=WXC[i];return!c||Date.now()-c.ts>(c.err?WXT.err:WXT.m)&&!c.busy});if(!need.length||!window.WXDEMO&&!(CL.on&&CL.sb))return;
   need.forEach(i=>WXC[i]=Object.assign(WXC[i]||{},{busy:1,ts:WXC[i]?WXC[i].ts:0}));
-  const base='https://aviationweather.gov/api/data/',q='?ids='+need.join(',')+'&format=json',ld=u=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);return fetch(base+u+q,{signal:ac.signal}).then(x=>{clearTimeout(tm);if(!x.ok)throw 0;return x.status===204?[]:x.json()})};
-  Promise.all([ld('metar'),ld('taf')]).then(([m,f])=>{need.forEach(i=>{const mm=(Array.isArray(m)?m:[]).find(x=>x.icaoId===i),tf=(Array.isArray(f)?f:[]).find(x=>x.icaoId===i);WXC[i]={ts:Date.now(),m:mm||null,f:tf||null}})}).catch(()=>{need.forEach(i=>WXC[i]={ts:Date.now(),err:1})}).then(()=>{const a=document.activeElement;if(/p-caso/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()})}
+  const ld=()=>(window.WXDEMO?window.WXDEMO(need):CL.sb.functions.invoke('wx',{body:{ids:need}}).then(r=>{if(r.error||!r.data||r.data.error)throw 0;return r.data}));
+  ld().then(d=>{const m=d.metar,f=d.taf;need.forEach(i=>{const mm=(Array.isArray(m)?m:[]).find(x=>x.icaoId===i),tf=(Array.isArray(f)?f:[]).find(x=>x.icaoId===i);WXC[i]={ts:Date.now(),m:mm||null,f:tf||null}})}).catch(()=>{need.forEach(i=>WXC[i]={ts:Date.now(),err:1})}).then(()=>{const a=document.activeElement;if(/p-caso/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()})}
 function wxSum(m){const o=[],w=m.wspd;
   if(m.wdir!=null||w!=null)o.push((m.wdir==='VRB'?t('Variable','Variable'):m.wdir!=null?m.wdir+'°':'—')+' '+(w!=null?w+' kt':'')+(m.wgst?' ('+t('ráfagas ','gusts ')+m.wgst+')':''));
   if(m.visib!=null&&m.visib!=='')o.push(t('Vis ','Vis ')+m.visib+' SM');
