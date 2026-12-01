@@ -104,13 +104,16 @@ function mkRes(p,kind,a,b,reg,plat,hours){const own=String(reg||'').indexOf('own
   const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,own:own||undefined,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
   S.res.push(r);ui.case=r.id;return r}
 const CALLSIGN='NEXO';
-/* fecha UTC de hoy como DDMMMAA (p. ej. 02DEC26): todo remark que se copia o se envía a SimBrief lleva el día */
-const remDay=()=>{const d=new Date(),M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];return String(d.getUTCDate()).padStart(2,'0')+M[d.getUTCMonth()]+String(d.getUTCFullYear()).slice(2)};
-const remD=x=>x?x+' | '+remDay():x;
+/* fecha UTC de hoy AAMMDD (campo DOF del plan de vuelo) */
+const remDay=()=>{const d=new Date();return String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0')};
+/* resuelve la plantilla del remark: {DOF} con el día de hoy (en el momento de mostrar/copiar); sin matrícula se omite REG/; si el texto no trae DOF/ se añade */
+const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\{REG\}/.test(o))o=o.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(o))o+=' DOF/'+remDay();return o};
 /* evento en el que el piloto está inscrito y cuya ventana incluye la salida de este vuelo */
 const evOf=r=>(S.events||[]).find(ev=>ev.part&&ev.part[r.pilot]&&r.depTs>=(ev.rng?ev.s:ev.s-DAY)&&r.depTs<=(ev.rng?ev.e:ev.e+DAY)&&acReqOk(ev.ac,r.type));
-/* remark según el tipo de vuelo: charter (libre) > tour > evento > vuelo oficial */
-function remOf(r){if(r.kind==='free')return S.remarks.ff;const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr)return trr.remark||S.remarks.tour;const ev=evOf(r);if(ev)return ev.remark||S.remarks.event||S.remarks.flight;return S.remarks.flight}
+const regOf=r=>String((r&&r.reg)||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+/* remark según el tipo de vuelo: charter (libre) > tour > evento > vuelo oficial; devuelve la plantilla con la matrícula ya puesta */
+function remOf(r){let x;if(r.kind==='free')x=remTpl('ff');else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr)x=trr.remark||remTpl('tour');else{const ev=evOf(r);x=ev?(ev.remark||remTpl('event')):remTpl('flight')}}
+  const g=regOf(r);return g?x.replace(/\{REG\}/g,g):x}
 const radioCs=r=>CALLSIGN+String(r.no).replace(/\D/g,'').slice(0,4);
 function radioNotice(r){modal(t('Antes de volar: indicativo y remarks','Before you fly: callsign and remarks'),`<div class="pad stack"><p>${t('El indicativo de NEXORA AIR por radio es','NEXORA AIR\'s radio callsign is')} <b class="mono" style="font-size:1.3rem">${CALLSIGN}</b> ${t('(por ejemplo, ','(for example, ')}<span class="mono">${radioCs(r)}</span>${t(').',').')}</p><p>${t('Asegúrate de incluir estos remarks en tu plan de vuelo:','Make sure you include these remarks in your flight plan:')}</p><p class="mono" style="padding:10px;border:1px solid var(--line,#2a3a30);border-radius:8px;word-break:break-word">${esc(remD(remOf(r)))}</p><p class="muted">${t('Al generar el briefing con el botón de SimBrief de tu caso operacional, el indicativo y los remarks ya van rellenos.','When you generate the briefing with the SimBrief button in your operational case, the callsign and remarks are already filled in.')}</p><div><button class="btn pri" data-a="xm">${t('Entendido','Got it')}</button></div></div>`)}
 /* SimBrief: dirección documentada para prerrellenar el despacho (hay que haber iniciado sesión en SimBrief) */

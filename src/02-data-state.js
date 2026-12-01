@@ -55,6 +55,12 @@ const delWhyLab=k=>{const x=DELWHY.find(y=>y[0]===k);return x?t(x[1],x[2]):k};
 const GALL=['img/livery.jpg','img/front.jpg','img/rear.jpg','img/winglet.jpg','img/engine.jpg','img/top.jpg'];
 const DESC={A20N:'Avión de pasillo único de nueva generación, base de la red de corto y medio radio de NEXORA AIR.',A21N:'Versión alargada del A320neo con más capacidad para rutas de alta demanda.',B738:'Reactor de pasillo único, fiable y versátil, para rutas europeas e islas.',B789:'Bimotor de fuselaje ancho para los vuelos de largo radio y transoceánicos.',E195:'Jet regional para rutas cortas y aeropuertos de menor tamaño.'};
 const STAFFB=['Fundador','Embajador','Instructor'];   /* títulos honoríficos que el staff puede dar a mano */
+/* Remarks en formato ICAO (campo 18). {DOF}=fecha UTC AAMMDD del día en que se copia; {REG}=matrícula de la reserva (sin guion) */
+const REM_BASE='DOF/{DOF} REG/{REG} IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR VA';
+const REM_DEF={flight:REM_BASE,ff:REM_BASE+' RMK/CHARTER',tour:REM_BASE+' RMK/TOUR',event:REM_BASE+' RMK/EVENTO',special:REM_BASE+' RMK/ESPECIAL'};
+const REM_OLD={ff:'NEXORA AIR VA | FREE FLIGHT | NXR',flight:'NEXORA AIR VA | NXR | VUELO OFICIAL',tour:'NEXORA AIR VA | NXR | TOUR',event:'NEXORA AIR VA | NXR | EVENTO',special:'NEXORA AIR VA | NXR | ESPECIAL'};
+/* plantilla vigente: si el staff aún tiene el texto antiguo de fábrica, se usa el formato nuevo */
+const remTpl=k=>{const v=(S.remarks||{})[k];return !v||v===REM_OLD[k]?REM_DEF[k]:v};
 const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use'],priv:['Política de privacidad','Privacy Policy']};
 
 /* ===== geo / calc ===== */
@@ -131,7 +137,7 @@ function seed(){
    fleet:[['EC-NXA','A20N','Alhambra'],['EC-NXB','A20N','Giralda'],['EC-NXC','A20N','Montjuïc'],['EC-NXD','A21N','Teide'],['EC-NXE','A21N','Sierra Nevada'],['EC-NXF','B738','Cibeles'],['EC-NXG','B738','Retiro'],['EC-NXJ','B789','Quijote'],['EC-NXK','B789','Atlántico'],['EC-NXL','E195','Duero']].map(x=>({reg:x[0],type:x[1],name:x[2],desc:DESC[x[1]],img:x[1]==='A20N'?GALL.slice():[]})),tours:JSON.parse(JSON.stringify(TOURS0)),
    pilots:[],log:[],tx:[],res:[],enroll:{},prefs:{},accept:[],notes:[],audit:[],tickets:[],inc:[],incSeq:{},news:[],groups:[],events:[],cal:[],sec:[],maint:false,delReq:[],revReq:[],att:{},routeCodes:{},
    intg:[],notam:[],rew:[],redeem:[],guide:[],acal:[],tut:[],lnk:[],types:[],
-   remarks:{ff:'NEXORA AIR VA | FREE FLIGHT | NXR',flight:'NEXORA AIR VA | NXR | VUELO OFICIAL',tour:'NEXORA AIR VA | NXR | TOUR',event:'NEXORA AIR VA | NXR | EVENTO',special:'NEXORA AIR VA | NXR | ESPECIAL'},
+   remarks:{ff:REM_DEF.ff,flight:REM_DEF.flight,tour:REM_DEF.tour,event:REM_DEF.event,special:REM_DEF.special},
    docs:{norm:{v:'1.0',ts:D(300),text:'Los pilotos vuelan con respeto a la red, a los controladores y a la comunidad. Una cuenta por persona. Los vuelos se reservan antes de realizarse y se completan con la plataforma elegida.'},
     terms:{v:'1.0',ts:D(300),text:'NEXORA AIR VA es un servicio de simulación sin ánimo de lucro. El uso de la plataforma implica aceptar estas condiciones y la normativa vigente.'},
     priv:{v:'1.0',ts:D(300),text:'Tratamos los datos necesarios para operar tu cuenta: identificación, plataformas de vuelo, actividad y comunicaciones. Puedes solicitar la eliminación de tu cuenta desde tu perfil.'}}};
