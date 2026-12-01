@@ -21,7 +21,7 @@ Object.assign(A,{
   if(!apKnown(a)||!apKnown(b))toast(t('Aviso: sin coordenadas para ','Note: no coordinates for ')+(!apKnown(a)?a:b)+t('. La ruta se guarda igualmente.','. The route is saved anyway.'));
   ui.tb.stages[+id].push([a,b]);render()}});
 Object.assign(F,{
- rtf:d=>{['a','b','type','hub','max','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
+ rtf:d=>{['a','b','type','hub','max','tm','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
   const nmr=dist(a,b),pk=pickAc(d,compat(nmr,+f.dataset.mask||0));if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0));
   const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24);save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
