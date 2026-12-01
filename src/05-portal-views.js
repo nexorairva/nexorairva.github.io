@@ -26,7 +26,7 @@ function pending(p){const a=[],r=myRes(p.id)[0];if(!accepted(p))a.push([t('Acept
 const pendList=p=>{const a=pending(p);return a.length?`<div class="list">${a.map(x=>`<div><span>${x[0]}</span>${x[1].startsWith('case:')?btn(t('Ir','Go'),'case',x[1].slice(5),'sm'):`<a class="btn sm" href="#${x[1]}">${t('Ir','Go')}</a>`}</div>`).join('')}</div>`:`<div class="empty">${t('No tienes acciones pendientes.','No pending actions.')}</div>`};
 const WID=[['rem','Remark'],['ev',t('Eventos','Events')],['live',t('Vuelos en directo','Live flights')],['dc',t('Conectados en Discord','Online on Discord')]];
 function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx=rs[0],hid=(S.prefs[p.id]||{}).hid||[],on=k=>ui.edit||!hid.includes(k),w=win('season'),Ls=inW(s.L,w),L=lE(p.id);
-  const rem=nx?remOf(nx):S.remarks.flight;
+  const rem=nx?remOf(nx):remTpl('flight');
   /* retos conseguidos (por vuelos o concedidos por el staff) */
   const got=ALLCH().filter(c=>(p.man&&p.man[c.id])||metric(chL(c,inW(L,win(c.per))),c.m)>=c.g),nTot=ALLCH().length;
   const W={rem:card('Remark',`<div class="pad stack"><code class="mono">${esc(remD(rem))}</code>${btn(t('Copiar remark','Copy remark'),'copy',rem,'sm')}</div>`),
