@@ -57,6 +57,7 @@ document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='ndoc-fi
   x.value=''});
 document.addEventListener('change',e=>{const x=e.target;if(x.id==='ndoc-d'){ui.docK=x.value;const b=document.getElementById('ndoc-x');if(b&&S.docs[x.value])b.value=S.docs[x.value].text||''}});
 
+F.thm=d=>{if(!isAdmin(me()))return;const on=d.get('on')==='on';if(on)S.brand.themeBtn=true;else delete S.brand.themeBtn;aud(on?'Activó el botón de modo claro/oscuro':'Desactivó el botón de modo claro/oscuro','');done(on?t('Botón de tema activado','Theme button enabled'):t('Siempre en modo nocturno','Always dark mode'),1)};
 F.bgs=(d)=>{const ok=c=>/^#[0-9a-f]{6}$/i.test(c||''),l=d.get('l'),dk=d.get('d');
   if(ok(l)&&l.toLowerCase()!=='#f4f6f8')S.brand.bgL=l;else delete S.brand.bgL;
   if(ok(dk)&&dk.toLowerCase()!=='#08110d')S.brand.bgD=dk;else delete S.brand.bgD;
