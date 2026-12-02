@@ -39,7 +39,9 @@ async function cloudPull(){const sb=CL.sb;
   CL.snap=new Map();docsOf().forEach((d,k)=>{if(!(CL.dirty&&!rows.length))CL.snap.set(k,JSON.stringify(d.data))});
   CL.psnap={};S.pilots.forEach(p=>CL.psnap[p.id]=JSON.stringify(pilotRows(p)));
   if(CL.uid&&S.session){let k=0;S.log.forEach(e=>{if(e.src==='net'&&e.status==='Completado'&&(e.pilot===S.session.id||S.session.staff)&&!S.tx.some(x=>x.ref==='fl:'+e.id)){flightTx(e);k++}});if(k){settle();setTimeout(()=>cloudPush(),0)}}   /* puntos de los vuelos que cerró el servidor */
-  const sig=JSON.stringify([(S.pubfl||[]).map(x=>x.id+x.st).join(),rows.length,rows.map(r=>r.id).join().length,S.pilots.length,rows.reduce((a,r)=>a+JSON.stringify(r.data).length,0)]);const ch=sig!==CL.sig;CL.sig=sig;CL.loaded=true;return ch}
+  const sigB=(S.pubfl||[]).map(x=>x.id+x.st).join();const sig=JSON.stringify([rows.length,rows.map(r=>r.id).join().length,S.pilots.length,rows.reduce((a,r)=>a+JSON.stringify(r.data).length,0)]);const chD=sig!==CL.sig,chB=sigB!==CL.sigB;CL.sig=sig;CL.sigB=sigB;CL.loaded=true;return chD?1:(chB?2:0)}   /* 1: cambiaron los datos (redibujar); 2: solo los vuelos reales del panel de salidas (repintar solo el panel, sin parpadeo); 0: nada */
+/* repinta solo el panel de salidas de la portada, sin tocar el resto de la pantalla */
+function boardRefresh(){const b=document.querySelector('.board');if(!b)return;const tmp=document.createElement('div');tmp.innerHTML=board(boardRows(10));const n=tmp.firstElementChild;if(n)b.replaceWith(n)}
 async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.dirty=true;return}CL.busy=true;CL.dirty=false;const sb=CL.sb;
   try{const cur=docsOf(),up=[],del={};
     cur.forEach((d,k)=>{const js=JSON.stringify(d.data);if(CL.snap.get(k)!==js)up.push({coll:d.coll,id:d.id,owner:d.owner,data:d.data})});
@@ -65,5 +67,5 @@ async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anon
     CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(window.nxRecMode!=='ok'){window.nxRecMode='ok';if(location.hash==='#nueva-clave')render();else location.hash='nueva-clave'}},900)});
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
-    setInterval(async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(await cloudPull())render()}catch(e){}},45000);
+    setInterval(async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull();if(r===1)render();else if(r===2)boardRefresh()}catch(e){}},45000);
     return true}catch(e){console.error(e);CL.on=false;return false}}
