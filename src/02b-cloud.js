@@ -17,8 +17,12 @@ function docsOf(){const m=new Map(),add=(coll,id,owner,data)=>m.set(coll+'|'+id,
   Object.keys(S.enroll||{}).forEach(c=>add('enroll',c,pidUid(c),S.enroll[c]));
   (S.delReq||[]).forEach(c=>add('delReq',c,pidUid(c),{v:c}));(S.revReq||[]).forEach(c=>add('revReq',c,CL.uid,{v:c}));
   add('site','main',CL.uid,{maint:!!S.maint,incSeq:S.incSeq||{}});return m}
-const PSTRIP=['id','uid','pass','email','vatsim','ivao','simbrief','photo','status','rol','netOk','joined','hAdj'];
-function pilotRows(p){const data={};Object.keys(p).forEach(k=>{if(!PSTRIP.includes(k))data[k]=p[k]});return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||''}}}
+const PSTRIP=['_pn','id','uid','pass','email','vatsim','ivao','simbrief','photo','status','rol','netOk','joined','hAdj'];
+const netPub=p=>{const v=(p.vatsim||'').trim(),i=(p.ivao||'').trim();return v||i?{v,i}:undefined};   /* IDs de red visibles en la plantilla pública: copia en los datos del perfil (que es público si está Activo); los originales siguen privados */
+/* instantánea de un perfil; en la carga (init) se parte de lo guardado en la base para que la copia pública de los IDs se rellene sola una vez */
+function psnapOf(p,init){const row=pilotRows(p);if(init&&(p.vatsim!==undefined||p.ivao!==undefined)){if(p._pn)row.data.pubnet=p._pn;else delete row.data.pubnet}return JSON.stringify(row)}
+function pilotRows(p){const data={};Object.keys(p).forEach(k=>{if(!PSTRIP.includes(k))data[k]=p[k]});
+  const pn=(p.vatsim!==undefined||p.ivao!==undefined)?netPub(p):p.pubnet;if(pn)data.pubnet=pn;else delete data.pubnet;return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||''}}}
 const sortTs=a=>{if(a.length&&a.every(x=>typeof x.ts==='number'))a.sort((x,y)=>x.ts-y.ts);else if(a.length&&a.every(x=>typeof x.created==='number'))a.sort((x,y)=>x.created-y.created)};
 async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
 async function cloudPull(){const sb=CL.sb;
@@ -31,13 +35,13 @@ async function cloudPull(){const sb=CL.sb;
   rows.forEach(r=>{const c=r.coll;if(CAR[c])S[c].push(r.data);else if(COBJ.includes(c))S[c]=r.data;else if(c==='enroll')S.enroll[r.id]=r.data;else if(c==='delReq')S.delReq.push(r.id);else if(c==='revReq')S.revReq.push(r.id);else if(c==='site'){S.maint=!!r.data.maint;S.incSeq=r.data.incSeq||{}}});
   Object.keys(CAR).forEach(c=>sortTs(S[c]));
   CL.hcol=!prof.length||('h_adj' in prof[0]);   // false si la base aún no tiene la columna (falta ejecutar schema.sql)
-  S.pilots=prof.map(r=>Object.assign({},r.data,pm[r.id]||{},{id:r.code,uid:r.id,status:r.status,rol:r.rol||null,netOk:!!r.net_ok,hAdj:+r.h_adj||0,joined:Date.parse(r.joined)||0}));
+  S.pilots=prof.map(r=>Object.assign({},r.data,pm[r.id]||{},{_pn:(r.data||{}).pubnet,id:r.code,uid:r.id,status:r.status,rol:r.rol||null,netOk:!!r.net_ok,hAdj:+r.h_adj||0,joined:Date.parse(r.joined)||0}));
   const mine=prof.find(r=>r.id===CL.uid);
   if(CL.uid&&mine){const meP=S.pilots.find(p=>p.uid===CL.uid);meP.email=CL.email||'';S.session={id:mine.code,uid:CL.uid,staff:isStaff(meP)}}else S.session=null;
   if(!rows.length&&mine&&mine.rol==='admin'&&CL.cat){CATS.forEach(k=>S[k]=JSON.parse(JSON.stringify(CL.cat[k])));ensure();CL.dirty=true}   /* primer arranque: catálogo inicial */
   S.intg=(S.intg||[]).filter(x=>x.id);TOURS=S.tours;syncCh();rebuildIx();applyApo();
   CL.snap=new Map();docsOf().forEach((d,k)=>{if(!(CL.dirty&&!rows.length))CL.snap.set(k,JSON.stringify(d.data))});
-  CL.psnap={};S.pilots.forEach(p=>CL.psnap[p.id]=JSON.stringify(pilotRows(p)));
+  CL.psnap={};S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p,1));
   if(CL.uid&&S.session){let k=0;S.log.forEach(e=>{if(e.src==='net'&&e.status==='Completado'&&(e.pilot===S.session.id||S.session.staff)&&!S.tx.some(x=>x.ref==='fl:'+e.id)){flightTx(e);k++}});if(k){settle();setTimeout(()=>cloudPush(),0)}}   /* puntos de los vuelos que cerró el servidor */
   const sigB=(S.pubfl||[]).map(x=>x.id+x.st).join();const sig=JSON.stringify([rows.length,rows.map(r=>r.id).join().length,S.pilots.length,rows.reduce((a,r)=>a+JSON.stringify(r.data).length,0)]);const chD=sig!==CL.sig,chB=sigB!==CL.sigB;CL.sig=sig;CL.sigB=sigB;CL.loaded=true;return chD?1:(chB?2:0)}   /* 1: cambiaron los datos (redibujar); 2: solo los vuelos reales del panel de salidas (repintar solo el panel, sin parpadeo); 0: nada */
 /* repinta solo el panel de salidas de la portada, sin tocar el resto de la pantalla */
@@ -51,7 +55,7 @@ async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.
     for(const p of S.pilots){const row=pilotRows(p),js=JSON.stringify(row);if(CL.psnap[p.id]===js)continue;
       const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
       const b=await sb.from('profile_private').upsert({id:p.uid,data:row.priv});if(b.error)throw b.error}
-    cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=JSON.stringify(pilotRows(p)));
+    cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p));
   }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);try{await cloudPull();render()}catch(x){}}
   finally{CL.busy=false;if(CL.dirty)cloudSaveSoon()}}
 /* «Recordarme»: con la casilla marcada la sesión se guarda en el dispositivo; sin marcar, solo hasta cerrar el navegador */
