@@ -304,6 +304,23 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .idc small{display:block;font:600 .56rem var(--mono);letter-spacing:.16em;color:#B8DCC6;margin-bottom:2px}.idc-nm h2{font-size:1.25rem;line-height:1.15;margin:0;overflow-wrap:anywhere}.idc-info{display:grid;gap:10px;min-width:0}.idc-g{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.idc-g b{font-size:.88rem;font-weight:600;overflow-wrap:anywhere}.idc-no{font-size:1.05rem;color:var(--lime);letter-spacing:.06em}
 .idc-rk{display:flex;align-items:center;gap:10px}.idc-pr{flex:1;min-width:0}.idc .bar{background:rgba(255,255,255,.18)}.idc .pc-st{margin:0}.idc .pill{background:rgba(255,255,255,.16);color:#fff}
 .idc-bot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed rgba(255,255,255,.28);padding-top:10px;color:#D7EEDF}.idc-bot svg{color:#fff;opacity:.9}.idc-bot span{font:600 .66rem var(--mono);letter-spacing:.1em}.idc-bot em{flex-basis:100%;font-style:normal;font-size:.64rem;color:#B8DCC6}
+.gd{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
+.gd-menu{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.gd-menu>b{padding:6px 10px 8px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.gd-menu button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:9px 12px;border:0;border-radius:10px;background:none;color:var(--fg);font:inherit;cursor:pointer}
+.gd-menu button:hover{background:var(--surface2)}.gd-menu button.on{background:var(--brand);color:var(--brand-fg);font-weight:600}
+.gd-menu em{font-style:normal;font-size:.68rem;padding:2px 7px;border-radius:99px;background:var(--lime);color:#10231a}
+.gd-sep{padding:10px 10px 4px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.gd-body{min-width:0}.gd-t h4{margin:16px 0 6px;font-size:.95rem}.gd-t h4:first-child{margin-top:0}.gd-t p{margin:6px 0}
+.gd-ul{margin:6px 0 6px 1.1rem;padding:0;display:grid;gap:5px}.gd-t code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.85em}
+.gd-pre{background:var(--soft);padding:10px 12px;border-radius:10px;overflow-x:auto;font-family:ui-monospace,monospace;font-size:.85rem}
+.gd-b{margin-bottom:12px}.gd-toc{display:flex;flex-wrap:wrap;gap:8px}
+.gd-toc button{border:1px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:99px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}.gd-toc button:hover{border-color:var(--brand)}
+.gd section.card[id]{scroll-margin-top:14px}
+.gd-ck{display:grid;gap:6px}.gd-ck button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}
+.gd-ck i{flex:none;width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:.8rem;line-height:1}
+.gd-ck button.on{opacity:.65}.gd-ck button.on i{background:var(--brand);border-color:var(--brand);color:var(--brand-fg)}.gd-ck button.on span{text-decoration:line-through}
+@media(max-width:820px){.gd{grid-template-columns:minmax(0,1fr)}.gd-menu{position:static;flex-direction:row;overflow-x:auto;align-items:center}.gd-menu>b,.gd-sep{display:none}.gd-menu button{white-space:nowrap}}
 </style>
 <div id="app"><main style="max-width:760px;margin:0 auto;padding:40px 16px;font-family:system-ui,sans-serif;line-height:1.6"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
