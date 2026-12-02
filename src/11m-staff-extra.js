@@ -123,7 +123,8 @@ Object.assign(F,{
   const old=(S.rew||[]).find(x=>x.id===id),o={id:id||uid('RW'),n:d.get('n').trim(),pts,xp,d:(d.get('d')||'').trim(),img:ui.rwImg!==undefined?(ui.rwImg||''):(old?old.img||'':'')};
   if(old){delete old.cost;delete old.stock;delete old.used;delete old.on;Object.assign(old,o)}else S.rew.push(o);ui.rw=null;ui.rwImg=undefined;aud('Guardó una insignia',o.n);done(t('Insignia guardada','Badge saved'),1)},
  rwdel:d=>{const r=(S.rew||[]).find(x=>x.id===d.get('id'));delFrom('rew',d.get('id'));if(r)aud('Eliminó una insignia',r.n);done(t('Insignia eliminada','Badge deleted'))},
- ac:d=>{const id=d.get('id'),o={id:id||uid('AC'),n:d.get('n').trim(),k:d.get('k'),d:d.get('d'),h:d.get('h')||'',note:(d.get('note')||'').trim()},i=(S.acal||[]).findIndex(x=>x.id===o.id);if(i>=0)S.acal[i]=o;else S.acal.push(o);ui.ac=null;aud('Guardó una fecha del calendario administrativo',o.n);done(t('Fecha guardada','Date saved'),1)},
+ ac:d=>{const id=d.get('id'),o={id:id||uid('AC'),n:d.get('n').trim(),k:d.get('k'),d:d.get('d'),h:d.get('h')||'',note:(d.get('note')||'').trim()},i=(S.acal||[]).findIndex(x=>x.id===o.id);if(i>=0)S.acal[i]=o;else S.acal.push(o);if(!id&&(o.k==='Reunión'||o.k==='Plazo')){const dd=o.d.split('-').reverse().join('/')+(o.h?' '+o.h:''),es=(o.k==='Reunión'?'Nueva reunión: ':'Nuevo plazo: ')+o.n+' · '+dd,en=(o.k==='Reunión'?'New meeting: ':'New deadline: ')+o.n+' · '+dd;S.pilots.forEach(p=>{if(isStaff(p)&&p.id!==me().id)S.notes.push({id:uid('N'),to:p.id,text:es,en,ts:Date.now(),read:false,go:'s-dash'})})}
+  ui.ac=null;aud('Guardó una fecha del calendario administrativo',o.n);done(t('Fecha guardada','Date saved'),1)},
  acdel:d=>{delFrom('acal',d.get('id'));aud('Eliminó una fecha del calendario administrativo','');done(t('Fecha eliminada','Date deleted'))}
 });
 
