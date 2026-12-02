@@ -32,12 +32,43 @@ const GD_ALL={n:'Todo el staff',d:['Abrir el Resumen al empezar el turno y atend
 const gdKey=tab=>'nxgd:'+((S.session&&S.session.id)||'x')+':'+tab;
 const gdLoad=tab=>{try{return JSON.parse(localStorage.getItem(gdKey(tab))||'{}')}catch(e){return{}}};
 const gdSave=(tab,o)=>{try{localStorage.setItem(gdKey(tab),JSON.stringify(o))}catch(e){}};
+const gdItems=(per,B)=>[GD_ALL[per]].flat().concat(...B.map(b=>b[per]||[])).filter((x,i,a)=>x&&a.indexOf(x)===i);
+const gdOv=k=>(S.guide||[]).find(x=>x.id===k);
+const gdLines=b=>String(b||'').split('\n').map(l=>l.replace(/^\s*[-*]\s+/,'').trim()).filter(Boolean);
+const gdIn=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+function gdMd(tx){const out=[];let cur=null;const flush=()=>{if(!cur)return;const r=cur.l;
+  if(cur.k==='ul')out.push('<ul class="gd-ul">'+r.map(x=>'<li>'+gdIn(x.replace(/^\s*[-*]\s+/,''))+'</li>').join('')+'</ul>');
+  else if(cur.k==='ol')out.push('<ol class="gd-ul">'+r.map(x=>'<li>'+gdIn(x.replace(/^\s*\d+\.\s+/,''))+'</li>').join('')+'</ol>');
+  else if(cur.k==='tb'){const R=r.map(x=>x.split('|').map(c=>c.trim()));out.push('<div class="scroll"><table><thead><tr>'+R[0].map(c=>'<th>'+gdIn(c)+'</th>').join('')+'</tr></thead><tbody>'+R.slice(1).map(c=>'<tr>'+c.map(v=>'<td>'+gdIn(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')}
+  else if(cur.k==='h')out.push('<h4>'+gdIn(r[0].replace(/^#+\s*/,''))+'</h4>');
+  else out.push('<p>'+r.map(gdIn).join('<br>')+'</p>');cur=null};
+  String(tx||'').split('\n').forEach(l=>{if(!l.trim()){flush();return}
+   const k=/^\s*[-*]\s+/.test(l)?'ul':/^\s*\d+\.\s+/.test(l)?'ol':/^#+\s/.test(l)?'h':l.includes(' | ')?'tb':'p';
+   if(k==='h'){flush();cur={k,l:[l]};flush();return}
+   if(!cur||cur.k!==k){flush();cur={k,l:[]}}cur.l.push(l)});flush();return out.join('')}
+function gdMdOf(html){const d=new DOMParser().parseFromString('<body>'+html+'</body>','text/html').body,out=[];
+  const inl=n=>[...n.childNodes].map(c=>c.nodeType===3?c.textContent:c.nodeName==='B'?'**'+inl(c)+'**':c.nodeName==='CODE'?'`'+inl(c)+'`':inl(c)).join('');
+  [...d.children].forEach(n=>{const k=n.nodeName;
+   if(k==='P')out.push(inl(n));else if(k==='H4')out.push('### '+inl(n));
+   else if(k==='UL'||k==='OL')out.push([...n.children].map((li,i)=>(k==='OL'?(i+1)+'. ':'- ')+inl(li)).join('\n'));
+   else if(k==='PRE')out.push('`'+n.textContent+'`');
+   else if(n.querySelector&&n.querySelector('table'))out.push([...n.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>inl(c).trim()).join(' | ')).join('\n'));
+   else if(k==='DIV')out.push(gdMdOf(n.innerHTML))});
+  return out.join('\n\n')}
+const gdBody=(k,def)=>{const o=gdOv(k);return o?gdMd(o.b):def};
+/* claves editables: g:gen:N y g:<pestaña>:can|how|d|s|m */
+const GD_PN={can:'Qué puede hacer',how:'Cómo hacerlo',d:'Checklist diaria',s:'Checklist semanal',m:'Checklist mensual'};
+function gdTabs(){return [['admin','Admin',[],true]].concat((S.roles||[]).map(r=>[r.id,r.n,r.perms,false]))}
+function gdDefault(k){const m=/^g:(gen):(\d+)$/.exec(k);if(m)return gdMdOf(GD_GEN[+m[2]][1]);
+  const r=/^g:(.+):(can|how|d|s|m)$/.exec(k);if(!r)return'';const tb=gdTabs().find(x=>x[0]===r[1]);if(!tb)return'';const B=gdRoleBlocks(tb[2],tb[3]);
+  if(r[2]==='can'||r[2]==='how')return B.map(b=>'### '+b.n+'\n'+b[r[2]].map(x=>'- '+x.replace(/<b>|<\/b>/g,'**')).join('\n')).join('\n\n');
+  return gdItems(r[2],B).map(x=>'- '+x).join('\n')}
 function gdRoleBlocks(perms,admin){const ks=admin?Object.keys(GD_PERM):perms.filter(k=>GD_PERM[k]);return ks.map(k=>GD_PERM[k]).concat(admin?[GD_ADMIN]:[])}
 function gdRole(tab,name,perms,admin){const B=gdRoleBlocks(perms,admin),cl=gdLoad(tab);
-  const chk=(per,lab,arr)=>{const items=[GD_ALL[per]].flat().concat(...B.map(b=>b[per]||[])).filter((x,i,a)=>x&&a.indexOf(x)===i);if(!items.length)return'';
+  const chk=(per,lab,arr)=>{const ov=gdOv('g:'+tab+':'+per),items=ov?gdLines(ov.b):gdItems(per,B);if(!items.length)return'';
     return `<h4>${lab}</h4><div class="gd-ck">${items.map(x=>{const id=per+':'+x,on=cl[id];return `<button type="button" class="${on?'on':''}" data-a="gdck" data-id="${esc(tab+'|'+id)}"><i>${on?'✓':''}</i><span>${esc(x)}</span></button>`}).join('')}</div>`};
   const pills=admin?`<span class="pill good">Acceso total</span>`:perms.map(k=>`<span class="pill acc">${esc(permName(k))}</span>`).join('');
-  const can=B.map(b=>`<div class="gd-b"><h4>${b.n}</h4>${GD_UL(b.can)}</div>`).join(''),how=B.map(b=>`<div class="gd-b"><h4>${b.n}</h4>${GD_UL(b.how)}</div>`).join('');
+  const can=gdBody('g:'+tab+':can',B.map(b=>`<div class="gd-b"><h4>${b.n}</h4>${GD_UL(b.can)}</div>`).join('')),how=gdBody('g:'+tab+':how',B.map(b=>`<div class="gd-b"><h4>${b.n}</h4>${GD_UL(b.how)}</div>`).join(''));
   return head('Rol: '+esc(name),'Lo que este rol puede hacer, cómo hacerlo y su checklist.')+
    `<div class="chips" style="margin:-4px 0 14px">${pills}</div>`+
    card('Qué puede hacer',`<div class="pad gd-t">${can||'<p class="muted">Este nivel no tiene permisos asignados todavía.</p>'}</div>`)+
@@ -48,7 +79,7 @@ function vSGuiaAdm(){const p=me(),rs=S.roles||[],cur=ui.gad||'gen';
   const mine=isAdmin(p)?'admin':roleOf(p)?roleOf(p).id:'';
   const menu=`<nav class="gd-menu" aria-label="Guía administrativa"><b>Guía administrativa</b>${tabs.map((x,i)=>(i===1?'<span class="gd-sep">Roles</span>':'')+`<button type="button" class="${cur===x[0]?'on':''}" data-a="gdtab" data-id="${esc(x[0])}">${esc(x[1])}${mine===x[0]?'<em>tu rol</em>':''}</button>`).join('')}</nav>`;
   let body;
-  if(cur==='gen')body=head('Guía administrativa del staff','Cómo se administra NEXORA AIR VA: áreas, permisos y rutinas.')+`<div class="card pad gd-t"><div class="gd-toc">${GD_GEN.map((s,i)=>`<button type="button" data-a="gdgo" data-id="gd${i}">${i+1}. ${esc(s[0])}</button>`).join('')}</div></div>`+GD_GEN.map((s,i)=>`<section class="card" id="gd${i}"><header><h2>${i+1}. ${esc(s[0])}</h2></header><div class="pad gd-t">${s[1]}</div></section>`).join('');
+  if(cur==='gen')body=head('Guía administrativa del staff','Cómo se administra NEXORA AIR VA: áreas, permisos y rutinas.')+`<div class="card pad gd-t"><div class="gd-toc">${GD_GEN.map((s,i)=>`<button type="button" data-a="gdgo" data-id="gd${i}">${i+1}. ${esc(s[0])}</button>`).join('')}</div></div>`+GD_GEN.map((s,i)=>`<section class="card" id="gd${i}"><header><h2>${i+1}. ${esc(s[0])}</h2></header><div class="pad gd-t">${gdBody('g:gen:'+i,s[1])}</div></section>`).join('');
   else if(cur==='admin')body=gdRole('admin','Admin',[],true);
   else{const r=rs.find(x=>x.id===cur);body=r?gdRole(r.id,r.n,r.perms,false):gdRole('x','—',[],false)}
   return `<div class="gd">${menu}<div class="gd-body stack">${body}</div></div>`}
@@ -56,3 +87,21 @@ Object.assign(A,{gdtab:id=>{ui.gad=id;render();scrollTo(0,0)},
  gdgo:id=>{const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},
  gdck:id=>{const i=id.indexOf('|'),tab=id.slice(0,i),k=id.slice(i+1),o=gdLoad(tab);if(o[k])delete o[k];else o[k]=1;gdSave(tab,o);const y=scrollY;render();scrollTo(0,y)},
  gdrs:tab=>{gdSave(tab,{});const y=scrollY;render();scrollTo(0,y)}});
+
+/* ----- editor de la guía (solo Admin): cambia el texto de cualquier apartado; «Restaurar» vuelve al original ----- */
+function vSGuiaEd(){const e=ui.gk||null,tab=ui.gkt||'gen',tabs=[['gen','Guía general']].concat(gdTabs().map(x=>[x[0],x[1]]));
+  const keys=tab==='gen'?GD_GEN.map((x,i)=>['g:gen:'+i,(i+1)+'. '+x[0]]):Object.keys(GD_PN).map(p=>['g:'+tab+':'+p,GD_PN[p]]);
+  const tb=tabs.map(x=>`<button class="btn sm ${tab===x[0]?'pri':''}" data-a="gkt" data-id="${esc(x[0])}">${esc(x[1])}</button>`).join(' ');
+  const lab=k=>{const f=keys.find(x=>x[0]===k);return f?f[1]:k};
+  return head('Editar guía administrativa','Cambia el texto de cualquier apartado de la guía. Lo que guardes sustituye al original; «Restaurar» lo devuelve.')+
+   `<div class="card pad" style="display:flex;gap:6px;flex-wrap:wrap">${tb}</div>`+
+   card('Apartados',tbl(['Apartado','Estado',''],keys.map(x=>[esc(x[1]),gdOv(x[0])?pill('Editado','warn'):pill('Original','acc'),`<span class="nw">${btn('Editar','gked',x[0],'sm pri')}${gdOv(x[0])?' '+btn('Restaurar','gkrs',x[0],'sm bad'):''}</span>`])))+
+   (e?`<form data-f="gek" class="card form pad" id="gek-f"><h2 class="full">Editar: ${esc(lab(e))}</h2><input type="hidden" name="k" value="${esc(e)}">${ta('gek','b','Texto',gdOv(e)?gdOv(e).b:gdDefault(e),'required rows="14"')}<p class="full muted" style="font-size:.82rem">Una línea en blanco separa párrafos. «- » inicia una lista y «1. » una lista numerada; «### » es un subtítulo; las filas con « | » forman una tabla (la primera es la cabecera); **negrita** y \`código\`. En las checklist, una línea «- » = una casilla.</p><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">Guardar</button>${btn('Cancelar','gkx','','')}</div></form>`:'')}
+Object.assign(STF,{'s-guia':vSGuiaEd});
+Object.assign(A,{gkt:id=>{ui.gkt=id;ui.gk=null;render()},
+ gked:k=>{ui.gk=k;render();const f=document.getElementById('gek-f');if(f)f.scrollIntoView({block:'center'})},
+ gkx:()=>{ui.gk=null;render()},
+ gkrs:k=>{const o=gdOv(k);if(o)confirmModal('Restaurar apartado','Se descartará tu texto de «'+esc(k)+'» y volverá el original.','gkrs',k)}});
+Object.assign(F,{gek:d=>{if(!isAdmin(me()))return;const k=d.get('k'),b=(d.get('b')||'').trim();if(!/^g:/.test(k)||!b)return;
+  const o={id:k,n:k,b,ts:Date.now()},i=(S.guide||[]).findIndex(x=>x.id===k);if(!S.guide)S.guide=[];if(i>=0)S.guide[i]=o;else S.guide.push(o);ui.gk=null;aud('Editó la guía administrativa',k);done('Apartado guardado',1)},
+ gkrs:d=>{delFrom('guide',d.get('id'));aud('Restauró un apartado de la guía',d.get('id'));done('Apartado restaurado')}});
