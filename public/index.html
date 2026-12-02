@@ -1232,12 +1232,12 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   <form data-f="hero" class="search">${sel('hero','from',t('Origen','From'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}${sel('hero','to',t('Destino','To'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}<button class="btn lime" type="submit">${t('Buscar vuelo','Search flight')}</button>${S.session?'':`<a class="btn ghost" href="#registro">${t('Únete','Join')}</a>`}</form></div>
   ${heroPass()}<div class="h2-map">${liveMap({})}</div></div>
   <div class="h2-stats"><div><b data-count="${g.pil}">${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b data-count="${Math.round(g.h)}">${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b data-count="${g.fl}">${g.fl}</b><span>${t('vuelos','flights')}</span></div><div><b data-count="${Math.round(g.nm)}">${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b data-count="${fl.length}">${fl.length}</b><span>${t('en vuelo ahora','airborne now')}</span></div></div></section>
+  ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   ${accesos()}
   ${comoFunciona()}
   ${bienv()}
   ${rgpdBox()}
   ${notamCard()}${dcCard(0)}
-  ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   <div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px"><h2 style="margin:0">${t('Nuestra flota','Our fleet')}</h2><a class="btn sm" href="#flota">${t('Ver toda la flota','See the whole fleet')}</a></div>
   <div class="grid">${S.fleet.slice(5,8).map(acCard).join('')}</div>
   <div class="cols">${card(t('Hubs y destinos','Hubs and destinations'),`<div class="list">${Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>`<div><span>${rt(k,S.ap[k][0])} ${esc(S.ap[k][1])}</span>${pill(S.ap[k][6]==='primary'?t('Hub principal','Primary hub'):t('Hub secundario','Secondary hub'),'acc')}${S.ap[k][8]?' '+pill('Stands','good'):''}</div>`).join('')}<div><span class="muted">${ops.length-Object.keys(S.ap).filter(k=>S.ap[k][6]).length} ${t('destinos más en la red','more destinations in the network')}</span><a class="btn sm" href="#destinos">${t('Ver red','See network')}</a></div></div>`)}
