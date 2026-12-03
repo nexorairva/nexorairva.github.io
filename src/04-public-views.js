@@ -8,7 +8,7 @@ const nextFlights=n=>instances().filter(i=>!i.blocked&&i.free>0).sort((a,b)=>a.t
 const icaoX=()=>{const n=Object.keys(APX).length;if(!icaoX.m||icaoX.n!==n){icaoX.m={};icaoX.n=n;Object.keys(APX).forEach(k=>{if(APX[k][5])icaoX.m[APX[k][5]]=k})}return icaoX.m};
 const apFix=c=>{c=String(c||'').toUpperCase();return S.ap[c]||APX[c]||ICX[c]?c:(icaoX()[c]||c)};
 function realFlights(){if(CL.on)return(S.pubfl||[]).map(x=>({real:1,st:x.st,no:x.cs||x.pilot,from:apFix(x.from),to:apFix(x.to),type:x.type,ts:x.ts,pl:x.plat}));
-  const o=liveFlights().map(f=>({real:1,st:'live',no:f.cs,from:f.from,to:f.to,type:f.ty,ts:Date.now(),pl:f.pl})),lim=Date.now()-48*36e5;
+  const o=liveFlights().map(f=>({real:1,st:'live',no:f.cs,from:f.from,to:f.to,type:f.ty,ts:Date.now(),pl:f.pl,arr:f.pr>=.97})),lim=Date.now()-48*36e5;
   S.log.filter(e=>e.status==='Completado'&&e.src==='net'&&(e.arrTs||e.depTs)>lim).sort((a,b)=>b.depTs-a.depTs).forEach(e=>o.push({real:1,st:'done',no:e.cs||e.no,from:apFix(e.from),to:apFix(e.to),type:e.type,ts:e.depTs,pl:e.platform}));return o}
 /* Panel de salidas: primero los vuelos reales y, hasta llegar al mínimo, las salidas programadas */
 function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),need=Math.max(0,min-real.length),now=Date.now();
