@@ -214,6 +214,7 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .lmap .pl.sel .ring{stroke-width:.9;opacity:1}.lmap .pl.sel path{fill:var(--lime)!important}.lmap .rt.sel{stroke:rgba(255,255,255,.7);stroke-width:calc(.5px*var(--k,1))}.lmap .fl.sel{stroke-width:calc(1.1px*var(--k,1))}
 .lm-ctl{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}
 .lm-ctl button{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(3,16,10,.78);color:#E4F2EA;font-size:1.05rem;line-height:1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pdfbtn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-size:1rem;font-weight:600;margin-top:8px;align-self:flex-start}.pdfbtn svg{flex:none}
 .lm-ctl button:hover{border-color:var(--lime);color:var(--lime)}
 .lm-info{position:absolute;left:10px;bottom:10px;z-index:3;width:min(240px,calc(100% - 64px));background:rgba(3,16,10,.9);border:1px solid rgba(126,211,33,.35);border-radius:14px;padding:10px 12px;color:#E4F2EA;font-size:.76rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .lm-info .lm-x{position:absolute;right:6px;top:4px;border:0;background:none;color:#E4F2EA;font-size:1.3rem;line-height:1;cursor:pointer;padding:4px 8px}
@@ -2725,7 +2726,7 @@ function sbPlanView(r,live){const p=r.sbPlan;if(!p)return '';
   if(f){const done=f.pr>=.97,planR=ete?Math.max(0,Math.round(ete*(1-f.pr))):null;
     cmp=row(t('Progreso','Progress'),Math.round(f.pr*100)+'%')+row(t('Llegada prevista','ETA'),done?t('Desembarcando','Deplaning'):f.etaZ+'Z · '+hm(f.eta*60))+(planR!=null&&!done?row(t('Según el plan quedarían','Plan says remaining'),hm(planR)+(Math.abs(f.eta*60-planR)>600?' ('+(f.eta*60>planR?'+':'−')+Math.round(Math.abs(f.eta*60-planR)/60)+' min)':'')):'')}
   return '<div class="stack" style="gap:4px">'+row(t('Ruta','Route'),p.route)+row(t('Nivel inicial','Initial level'),p.fl)+row(t('Distancia','Distance'),p.dist?p.dist+' nm':'')+row(t('Tiempo estimado','Est. time'),ete?hm(ete):'')+row(t('Combustible','Block fuel'),p.fuel?p.fuel+' '+(p.units||''):'')+row('Pax',p.pax)+cmp+
-    (/^https:\/\/www\.simbrief\.com\//.test(p.pdf||'')?'<a class="btn sm" href="'+esc(p.pdf)+'" target="_blank" rel="noopener">PDF</a>':'')+'</div>'}
+    (/^https:\/\/www\.simbrief\.com\//.test(p.pdf||'')?'<a class="btn pri pdfbtn" href="'+esc(p.pdf)+'" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>'+t('Abrir plan en PDF','Open PDF plan')+'</span></a><p class="muted" style="margin:6px 0 0;font-size:.8rem">'+t('Se abre en una pestaña nueva: pulsa Ctrl+P (o ⌘P) para imprimirlo.','Opens in a new tab: press Ctrl+P (or ⌘P) to print it.')+'</p>':'')+'</div>'}
 (function(){const old=A.sbgen;
   A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
     if(!r||r.sbGen)return old(id);   /* sin reserva o briefing ya hecho: comportamiento de siempre */
