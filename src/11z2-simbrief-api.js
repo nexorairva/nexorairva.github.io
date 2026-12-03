@@ -4,9 +4,14 @@ const SB_API='https://api.nexoraair.com/simbrief-firma.php',SB_OUT='https://nexo
 function sbJsonp(q,ms){return new Promise((ok,ko)=>{const cb='nxsb'+Math.random().toString(36).slice(2,9),s=document.createElement('script');
   const end=()=>{clearTimeout(to);delete window[cb];s.remove()},to=setTimeout(()=>{end();ko(new Error('timeout'))},ms||7000);
   window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();ko(new Error('load'))};s.src=SB_API+'?'+q+'&cb='+cb;document.head.appendChild(s)})}
-function sbPlanView(r){const p=r.sbPlan;if(!p)return '';
+function sbLeft(r){const f=liveFlights().find(x=>x.id===r.id);if(!f||f.eta==null)return null;return f}
+function sbPlanView(r,live){const p=r.sbPlan;if(!p)return '';
   const row=(a,b)=>b?'<div><span class="muted">'+a+'</span> <b>'+esc(b)+'</b></div>':'';
-  return '<div class="stack" style="gap:4px">'+row(t('Ruta','Route'),p.route)+row(t('Nivel inicial','Initial level'),p.fl)+row(t('Distancia','Distance'),p.dist?p.dist+' nm':'')+row(t('Tiempo estimado','Est. time'),p.ete?Math.floor(p.ete/3600)+' h '+String(Math.round(p.ete%3600/60)).padStart(2,'0')+' min':'')+row(t('Combustible','Block fuel'),p.fuel?p.fuel+' '+(p.units||''):'')+row('Pax',p.pax)+
+  const hm=sec=>Math.floor(sec/3600)+' h '+String(Math.round(sec%3600/60)).padStart(2,'0')+' min',ete=+p.ete||0;
+  let cmp='';const f=live?sbLeft(r):null;
+  if(f){const done=f.pr>=.97,planR=ete?Math.max(0,Math.round(ete*(1-f.pr))):null;
+    cmp=row(t('Progreso','Progress'),Math.round(f.pr*100)+'%')+row(t('Llegada prevista','ETA'),done?t('Desembarcando','Deplaning'):f.etaZ+'Z · '+hm(f.eta*60))+(planR!=null&&!done?row(t('Según el plan quedarían','Plan says remaining'),hm(planR)+(Math.abs(f.eta*60-planR)>600?' ('+(f.eta*60>planR?'+':'−')+Math.round(Math.abs(f.eta*60-planR)/60)+' min)':'')):'')}
+  return '<div class="stack" style="gap:4px">'+row(t('Ruta','Route'),p.route)+row(t('Nivel inicial','Initial level'),p.fl)+row(t('Distancia','Distance'),p.dist?p.dist+' nm':'')+row(t('Tiempo estimado','Est. time'),ete?hm(ete):'')+row(t('Combustible','Block fuel'),p.fuel?p.fuel+' '+(p.units||''):'')+row('Pax',p.pax)+cmp+
     (/^https:\/\/www\.simbrief\.com\//.test(p.pdf||'')?'<a class="btn sm" href="'+esc(p.pdf)+'" target="_blank" rel="noopener">PDF</a>':'')+'</div>'}
 (function(){const old=A.sbgen;
   A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
