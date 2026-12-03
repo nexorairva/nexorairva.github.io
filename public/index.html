@@ -215,6 +215,7 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .lm-ctl{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}
 .lm-ctl button{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(3,16,10,.78);color:#E4F2EA;font-size:1.05rem;line-height:1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .pdfbtn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-size:1rem;font-weight:600;margin-top:8px;align-self:flex-start}.pdfbtn svg{flex:none}
+.lmap .rt.wp{stroke:rgba(190,240,120,.38)!important;stroke-dasharray:none!important}
 .lm-ctl button:hover{border-color:var(--lime);color:var(--lime)}
 .lm-info{position:absolute;left:10px;bottom:10px;z-index:3;width:min(240px,calc(100% - 64px));background:rgba(3,16,10,.9);border:1px solid rgba(126,211,33,.35);border-radius:14px;padding:10px 12px;color:#E4F2EA;font-size:.76rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .lm-info .lm-x{position:absolute;right:6px;top:4px;border:0;background:none;color:#E4F2EA;font-size:1.3rem;line-height:1;cursor:pointer;padding:4px 8px}
@@ -1171,13 +1172,14 @@ let _land;function land(){if(_land)return _land;let s='';LAND_HEX.split(',').for
 function gcF(A,B){const r=Math.PI/180,a1=A[0]*r,o1=A[1]*r,a2=B[0]*r,o2=B[1]*r,d=2*Math.asin(Math.sqrt(Math.sin((a2-a1)/2)**2+Math.cos(a1)*Math.cos(a2)*Math.sin((o2-o1)/2)**2));
   return f=>{if(d<1e-6)return[A[0],A[1]];const a=Math.sin((1-f)*d)/Math.sin(d),b=Math.sin(f*d)/Math.sin(d),x=a*Math.cos(a1)*Math.cos(o1)+b*Math.cos(a2)*Math.cos(o2),y=a*Math.cos(a1)*Math.sin(o1)+b*Math.cos(a2)*Math.sin(o2),z=a*Math.sin(a1)+b*Math.sin(a2);return[Math.atan2(z,Math.hypot(x,y))/r,Math.atan2(y,x)/r]}}
 const px=(la,lo)=>[+(lo+180).toFixed(2),+(85-la).toFixed(2)];
+function polyD(P){let s='',pl=null;P.forEach(w=>{const p=px(w[0],w[1]);s+=(pl===null||Math.abs(p[0]-pl)>180?'M':'L')+p[0]+' '+p[1];pl=p[0]});return s}
 function arc(A,B,f0,f1){const g=gcF(A,B),n=Math.max(8,Math.round((f1-f0)*56));let s='',pl=null;for(let i=0;i<=n;i++){const q=g(f0+(f1-f0)*i/n),p=px(q[0],q[1]);s+=(pl===null||Math.abs(p[0]-pl)>180?'M':'L')+p[0]+' '+p[1];pl=p[0]}return s}
 /* Vuelos en directo: solo los que la red real está viendo ahora (posición real recibida de VATSIM/IVAO). */
 function liveFlights(){const out=[];
   S.res.forEach(r=>{if(r.status!=='flying'||!r.trk||r.trk.lat==null)return;if(r.trk.ts&&Date.now()-r.trk.ts>10*60000)return;   /* posición de hace más de 10 min = ya no está conectado */const A=geo(r.from),B=geo(r.to);if(!A||!B)return;
     const a=kmNm(A[0],A[1],r.trk.lat,r.trk.lon),b=kmNm(r.trk.lat,r.trk.lon,B[0],B[1]),parked=b<=15&&(r.trk.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0));   /* parado a menos de 15 nm del destino = llegado: 100 % sin esperar a que cierre la sesión */
     const gs=r.trk.gs,eta=!parked&&gs>=60?Math.round(b/gs*60):null,etaZ=eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'';
-    out.push({id:r.id,pid:r.pilot,cs:r.trk.cs||r.no,from:r.from,to:r.to,pl:r.platform,ty:r.type,pr,pos:[r.trk.lat,r.trk.lon],alt:r.trk.alt,gs:r.trk.gs,eta,etaZ})});
+    out.push({id:r.id,pid:r.pilot,cs:r.trk.cs||r.no,from:r.from,to:r.to,pl:r.platform,ty:r.type,pr,pos:[r.trk.lat,r.trk.lon],alt:r.trk.alt,gs:r.trk.gs,eta,etaZ,plan:r.sbPlan||null,wp:r.sbPlan&&r.sbPlan.wp||null})});
   return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
 const LM={};
@@ -1190,7 +1192,10 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){g+='<path d="'+arc(A,B,0,1)+'" class="tr"/>';ap[r.from]=A;ap[r.to]=B}})}
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const G=gcF(A,B),q=f.pos||G(f.pr),q2=gcF(q,B)(.02),p=px(q[0],q[1]),p2=px(q2[0],q2[1]),sel=V.sel===f.id;ap[f.from]=A;ap[f.to]=B;
     const rot=Math.abs(p2[0]-p[0])>180?0:Math.round(Math.atan2(p2[0]-p[0],-(p2[1]-p[1]))*180/Math.PI);
-    g+='<path d="'+arc(A,B,0,1)+'" class="rt'+(sel?' sel':'')+'"/><path d="'+arc(A,q,0,1)+'" class="fl '+f.pl+(sel?' sel':'')+'"/>';
+    const wl=f.wp&&f.wp.length>1?f.wp:null;let dR=arc(A,B,0,1),dF=arc(A,q,0,1);
+    if(wl){let k=0,bd=1e9;wl.forEach((w,i)=>{const d=(w[0]-q[0])**2+((w[1]-q[1])*Math.cos(q[0]*Math.PI/180))**2;if(d<bd){bd=d;k=i}});   /* ruta del plan de SimBrief: hecho = hasta el punto más cercano al avión */
+      dR=polyD(wl);dF=polyD(wl.slice(0,k+1).concat([[q[0],q[1]]]))}
+    g+='<path d="'+dR+'" class="rt'+(wl?' wp':'')+(sel?' sel':'')+'"/><path d="'+dF+'" class="fl '+f.pl+(sel?' sel':'')+'"/>';
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+f.from+'→'+f.to)+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.78)"><path d="'+PLANE+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><circle r="1.1" class="ap ks"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g>'});
   const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length,h=lmH(V.w);
@@ -1199,7 +1204,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     info='<div class="lm-info" role="dialog" aria-label="'+esc(sf.cs)+'"><button class="lm-x" data-a="lmclose" aria-label="'+t('Cerrar','Close')+'">×</button><div class="lm-ih"><b class="mono">'+esc(sf.cs)+'</b> <span class="pill net '+sf.pl+'">'+sf.pl+'</span></div>'+(pn?'<div class="lm-pn">'+esc(pn)+'</div>':'')+
       '<div class="lm-rt">'+esc(sf.from)+' → '+esc(sf.to)+'</div><div class="lm-nm">'+esc(apName(sf.from))+' → '+esc(apName(sf.to))+'</div>'+
       row(t('Aeronave','Aircraft'),TYPES[sf.ty]?esc(TYPES[sf.ty].mf+' '+TYPES[sf.ty].n):'—')+row(t('Altitud','Altitude'),sf.alt!=null?nf(Math.round(sf.alt))+' ft':'—')+row(t('Velocidad','Ground speed'),sf.gs!=null?Math.round(sf.gs)+' kt':'—')+
-      row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+'</div>'}
+      row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+(sf.plan?row(t('Plan: nivel','Plan: level'),esc(sf.plan.fl||'—'))+row(t('Plan: combustible','Plan: fuel'),sf.plan.fuel?esc(sf.plan.fuel+' '+(sf.plan.units||'')):'—')+row(t('Plan: tiempo','Plan: time'),sf.plan.ete?Math.floor(sf.plan.ete/3600)+' h '+String(Math.round(sf.plan.ete%3600/60)).padStart(2,'0')+' min':'—'):'')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+'</div>'}
   return '<div class="lm-leg"><span><i class="VATSIM"></i>VATSIM '+v+'</span><span><i class="IVAO"></i>IVAO '+i+'</span><b>'+F.length+' '+t('en vuelo','airborne')+'</b></div>'+
     '<div class="lm-ctl"><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'+
     '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),'<path d="'+land()+'" class="dots"/>'))+g+pl+'</svg>'+info}
