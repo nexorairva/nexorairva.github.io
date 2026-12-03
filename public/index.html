@@ -919,7 +919,7 @@ function vCaso(){const r=S.res.find(x=>x.id===ui.case&&x.pilot===S.session.id);i
   return head(r.no+' · '+r.from+' → '+r.to,fdt(r.depTs)+' · '+nf(r.nm)+' nm · '+TYPES[r.type].mf+' '+TYPES[r.type].n+' · '+t('Sesión ','Session ')+r.session,pill(stateLabel(r),st==='review'?'warn':'acc')+(r.expires&&act?' '+pill(t('Caduca en ','Expires in ')+cd(r.expires),'warn'):''))+
   `<div class="card pad"><div class="steps">${stp.map((x,i)=>`<span class="${x[1]?(i===5&&st==='review'?'rev':'done'):(i===first&&act?'now':'')}">${x[0]}</span>`).join('')}</div></div>${stNote(r)}
   ${act?`<div class="cols"><div class="stack">${card('SimBrief',sbOptForm(r)+(!r.sbGen?`<div class="pad stack"><p class="muted">${t('Prepara tu briefing con la ruta, el avión, el indicativo y los remarks ya rellenos. SimBrief se abrirá al hacer el check-in.','Prepare your briefing with route, aircraft, callsign and remarks already filled in. SimBrief opens when you check in.')}</p><div>${btn(t('Generar briefing con SimBrief','Generate briefing with SimBrief'),'sbgen',r.id,'pri')}</div></div>`:
-    `<div class="pad stack"><p><b>✔ ${t('Briefing realizado','Briefing done')}</b></p>${r.checkin?`<div>${btn(t('Volver a recargar briefing','Reload briefing'),'sbgen',r.id,'sm')}</div>`:`<p class="muted">${t('Haz el check-in para continuar.','Check in to continue.')}</p>`}</div>`))}
+    `<div class="pad stack"><p><b>✔ ${t('Briefing realizado','Briefing done')}</b></p>${sbPlanView(r)}${r.checkin?`<div>${btn(t('Volver a recargar briefing','Reload briefing'),'sbgen',r.id,'sm')}</div>`:`<p class="muted">${t('Haz el check-in para continuar.','Check in to continue.')}</p>`}</div>`))}
    ${card('Check-in',`<div class="pad stack"><div class="muted">${t('Participación','Participation')}: ✔ · ${t('Aeronave','Aircraft')}: ${TYPES[r.type].n} · ${t('Plataforma','Platform')}: ${r.platform} · SimBrief: ${r.sbGen?'✔':'—'} · ${t('Asistencia','Attendance')}: ${r.checkin?'✔':'—'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${st==='reserved'?btn(t('Hacer check-in','Check in'),'checkin',r.id,'pri sm'):''}${st!=='flying'&&st!=='review'?(r.sbGen?'':btn(t('Cambiar a ','Switch to ')+(r.platform==='VATSIM'?'IVAO':'VATSIM'),'plat',r.id,'sm')):''}${(st!=='flying'||stale)&&st!=='review'?btn(t('Cancelar reserva','Cancel booking'),'cancel',r.id,'bad sm'):''}${r.sbGen&&st!=='flying'&&st!=='review'?`<span class="muted">${t('La red queda fijada al generar el briefing de SimBrief. Para volar en la otra red, cancela la reserva y crea una nueva.','The network is locked once the SimBrief briefing is generated. To fly on the other network, cancel the booking and make a new one.')}</span>`:''}</div></div>`)}
    ${st==='review'?card(t('En revisión','Under review'),`<form data-f="just" data-id="${e.id}" class="form pad"><p class="full muted">${esc(e.an.join(' · '))}</p>${ta('just','t',t('Justificación del piloto','Pilot explanation'),e.just||'','required maxlength="300"')}<div class="full"><button class="btn pri" type="submit">${t('Enviar al staff','Send to staff')}</button></div></form>`):''}${wxCard(r)}${apInfoCard(r)}</div>
@@ -2706,6 +2706,38 @@ Object.assign(A,{gkt:id=>{ui.gkt=id;ui.gk=null;render()},
 Object.assign(F,{gek:d=>{if(!isAdmin(me()))return;const k=d.get('k'),b=(d.get('b')||'').trim();if(!/^g:/.test(k)||!b)return;
   const o={id:k,n:k,b,ts:Date.now()},i=(S.guide||[]).findIndex(x=>x.id===k);if(!S.guide)S.guide=[];if(i>=0)S.guide[i]=o;else S.guide.push(o);ui.gk=null;aud('Editó la guía administrativa',k);done('Apartado guardado',1)},
  gkrs:d=>{delFrom('guide',d.get('id'));aud('Restauró un apartado de la guía',d.get('id'));done('Apartado restaurado')}});
+/* SimBrief APIv1: la firma la calcula un PHP en api.nexoraair.com (la clave nunca está en la web).
+   Si ese servicio no responde, se usa el método anterior (enlace con los datos rellenos). */
+const SB_API='https://api.nexoraair.com/simbrief-firma.php',SB_OUT='https://nexoraair.com/';
+function sbJsonp(q,ms){return new Promise((ok,ko)=>{const cb='nxsb'+Math.random().toString(36).slice(2,9),s=document.createElement('script');
+  const end=()=>{clearTimeout(to);delete window[cb];s.remove()},to=setTimeout(()=>{end();ko(new Error('timeout'))},ms||7000);
+  window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();ko(new Error('load'))};s.src=SB_API+'?'+q+'&cb='+cb;document.head.appendChild(s)})}
+function sbPlanView(r){const p=r.sbPlan;if(!p)return '';
+  const row=(a,b)=>b?'<div><span class="muted">'+a+'</span> <b>'+esc(b)+'</b></div>':'';
+  return '<div class="stack" style="gap:4px">'+row(t('Ruta','Route'),p.route)+row(t('Nivel inicial','Initial level'),p.fl)+row(t('Distancia','Distance'),p.dist?p.dist+' nm':'')+row(t('Tiempo estimado','Est. time'),p.ete?Math.floor(p.ete/3600)+' h '+String(Math.round(p.ete%3600/60)).padStart(2,'0')+' min':'')+row(t('Combustible','Block fuel'),p.fuel?p.fuel+' '+(p.units||''):'')+row('Pax',p.pax)+
+    (/^https:\/\/www\.simbrief\.com\//.test(p.pdf||'')?'<a class="btn sm" href="'+esc(p.pdf)+'" target="_blank" rel="noopener">PDF</a>':'')+'</div>'}
+(function(){const old=A.sbgen;
+  A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
+    if(!r||r.sbGen)return old(id);   /* sin reserva o briefing ya hecho: comportamiento de siempre */
+    const u=new URL(sbLink(r)),q=u.searchParams,o=q.get('orig'),d=q.get('dest'),ty=q.get('type'),ts=Math.round(Date.now()/1000);
+    const w=window.open('about:blank','SBworker','width=600,height=315');   /* se abre ya, dentro del clic, para que no lo bloquee el navegador */
+    const fb=()=>{try{w&&w.close()}catch(e){}old(id)};
+    if(!w){toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
+    sbJsonp('o='+o+'&d='+d+'&ty='+ty+'&ts='+ts+'&op='+encodeURIComponent(SB_OUT)).then(s=>{
+      if(!s||!s.ok){fb();return}
+      const f=document.createElement('form');f.method='get';f.action='https://www.simbrief.com/ofp/ofp.loader.api.php';f.target='SBworker';f.style.display='none';
+      const add=(n,v)=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)};
+      q.forEach((v,k)=>{if(k==='orig'||k==='dest'||k==='type'||k==='pid')add(k==='pid'?'pid':k,v)});
+      ['airline','fltnum','reg','callsign','cpt','manualrmk','units','pax','fl','altn','route','civalue'].forEach(k=>{if(q.get(k)!==null)add(k,q.get(k))});
+      add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
+      document.body.appendChild(f);f.submit();f.remove();
+      toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
+      const iv=setInterval(()=>{if(!w.closed)return;clearInterval(iv);
+        sbJsonp('ofp='+s.ofp_id,9000).then(x=>{
+          if(!x||!x.ok){toast(t('No se completó el plan de SimBrief. Inténtalo de nuevo.','The SimBrief plan was not completed. Try again.'));return}
+          r.sbGen=Date.now();r.sbPlan=x.plan;r.sbOfp=x.ofp_id;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();toast(t('Plan de SimBrief recibido.','SimBrief plan received.'))
+        }).catch(()=>toast(t('No se pudo leer el plan de SimBrief.','Could not read the SimBrief plan.')))},500)
+    }).catch(fb)}})();
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

@@ -1,0 +1,32 @@
+/* SimBrief APIv1: la firma la calcula un PHP en api.nexoraair.com (la clave nunca está en la web).
+   Si ese servicio no responde, se usa el método anterior (enlace con los datos rellenos). */
+const SB_API='https://api.nexoraair.com/simbrief-firma.php',SB_OUT='https://nexoraair.com/';
+function sbJsonp(q,ms){return new Promise((ok,ko)=>{const cb='nxsb'+Math.random().toString(36).slice(2,9),s=document.createElement('script');
+  const end=()=>{clearTimeout(to);delete window[cb];s.remove()},to=setTimeout(()=>{end();ko(new Error('timeout'))},ms||7000);
+  window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();ko(new Error('load'))};s.src=SB_API+'?'+q+'&cb='+cb;document.head.appendChild(s)})}
+function sbPlanView(r){const p=r.sbPlan;if(!p)return '';
+  const row=(a,b)=>b?'<div><span class="muted">'+a+'</span> <b>'+esc(b)+'</b></div>':'';
+  return '<div class="stack" style="gap:4px">'+row(t('Ruta','Route'),p.route)+row(t('Nivel inicial','Initial level'),p.fl)+row(t('Distancia','Distance'),p.dist?p.dist+' nm':'')+row(t('Tiempo estimado','Est. time'),p.ete?Math.floor(p.ete/3600)+' h '+String(Math.round(p.ete%3600/60)).padStart(2,'0')+' min':'')+row(t('Combustible','Block fuel'),p.fuel?p.fuel+' '+(p.units||''):'')+row('Pax',p.pax)+
+    (/^https:\/\/www\.simbrief\.com\//.test(p.pdf||'')?'<a class="btn sm" href="'+esc(p.pdf)+'" target="_blank" rel="noopener">PDF</a>':'')+'</div>'}
+(function(){const old=A.sbgen;
+  A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
+    if(!r||r.sbGen)return old(id);   /* sin reserva o briefing ya hecho: comportamiento de siempre */
+    const u=new URL(sbLink(r)),q=u.searchParams,o=q.get('orig'),d=q.get('dest'),ty=q.get('type'),ts=Math.round(Date.now()/1000);
+    const w=window.open('about:blank','SBworker','width=600,height=315');   /* se abre ya, dentro del clic, para que no lo bloquee el navegador */
+    const fb=()=>{try{w&&w.close()}catch(e){}old(id)};
+    if(!w){toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
+    sbJsonp('o='+o+'&d='+d+'&ty='+ty+'&ts='+ts+'&op='+encodeURIComponent(SB_OUT)).then(s=>{
+      if(!s||!s.ok){fb();return}
+      const f=document.createElement('form');f.method='get';f.action='https://www.simbrief.com/ofp/ofp.loader.api.php';f.target='SBworker';f.style.display='none';
+      const add=(n,v)=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)};
+      q.forEach((v,k)=>{if(k==='orig'||k==='dest'||k==='type'||k==='pid')add(k==='pid'?'pid':k,v)});
+      ['airline','fltnum','reg','callsign','cpt','manualrmk','units','pax','fl','altn','route','civalue'].forEach(k=>{if(q.get(k)!==null)add(k,q.get(k))});
+      add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
+      document.body.appendChild(f);f.submit();f.remove();
+      toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
+      const iv=setInterval(()=>{if(!w.closed)return;clearInterval(iv);
+        sbJsonp('ofp='+s.ofp_id,9000).then(x=>{
+          if(!x||!x.ok){toast(t('No se completó el plan de SimBrief. Inténtalo de nuevo.','The SimBrief plan was not completed. Try again.'));return}
+          r.sbGen=Date.now();r.sbPlan=x.plan;r.sbOfp=x.ofp_id;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();toast(t('Plan de SimBrief recibido.','SimBrief plan received.'))
+        }).catch(()=>toast(t('No se pudo leer el plan de SimBrief.','Could not read the SimBrief plan.')))},500)
+    }).catch(fb)}})();
