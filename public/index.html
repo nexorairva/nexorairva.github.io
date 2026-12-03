@@ -236,6 +236,17 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .lm-leg{position:absolute;left:10px;top:10px;z-index:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.72rem;color:#E4F2EA}
 .lm-leg>*{background:rgba(3,16,10,.72);border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:3px 10px;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .lm-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.lm-leg i.VATSIM{background:#38BDF8}.lm-leg i.IVAO{background:#FB9F3C}.lm-leg b{color:var(--lime)}
+/* Mapa «Bosque tonal»: tierra y mar se distinguen por luminosidad, líneas finas sin brillo y ciudades de la red */
+.lmap{background:linear-gradient(180deg,#07130E,#050D09)!important;border:1px solid rgba(126,211,33,.16)!important;box-shadow:none!important}
+.lmap .cf{fill:#10201A!important;fill-opacity:1!important}
+.lmap .cb{stroke:rgba(126,211,33,.20)!important;stroke-width:.5px!important}
+.lmap .cc{stroke:rgba(150,230,70,.30)!important;filter:none!important;stroke-width:.6px!important}
+.lmap .rt{stroke:rgba(190,240,120,.30)!important;stroke-dasharray:none!important}
+.lmap .fl{stroke-width:calc(1px*var(--k,1))!important}
+.lmap .ap{fill:#E4F2EA!important;opacity:.9!important}
+.lmap .apl{fill:#E4F2EA;font:500 calc(3.4px*var(--k,1))/1 Inter,system-ui,sans-serif;letter-spacing:.02em;paint-order:stroke;stroke:#050D09;stroke-width:calc(.9px*var(--k,1));stroke-linejoin:round;pointer-events:none;opacity:0;transition:opacity .2s}.lmap svg.zm .apl{opacity:1}
+.lm-leg>*{background:rgba(10,24,17,.7)!important;border:1px solid rgba(126,211,33,.2)!important}
+.lm-ctl button{background:rgba(10,24,17,.7)!important;border-color:rgba(126,211,33,.2)!important}
 .pill.net.VATSIM{background:rgba(56,189,248,.16);color:#0A74A3}.pill.net.IVAO{background:rgba(251,159,60,.2);color:#9A5200}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.net.VATSIM{color:#7DD3FC}:root:not([data-theme="light"]) .pill.net.IVAO{color:#FDBA74}}
 :root[data-theme="dark"] .pill.net.VATSIM{color:#7DD3FC}:root[data-theme="dark"] .pill.net.IVAO{color:#FDBA74}
@@ -1176,7 +1187,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     const rot=Math.abs(p2[0]-p[0])>180?0:Math.round(Math.atan2(p2[0]-p[0],-(p2[1]-p[1]))*180/Math.PI);
     g+='<path d="'+arc(A,B,0,1)+'" class="rt'+(sel?' sel':'')+'"/><path d="'+arc(A,q,0,1)+'" class="fl '+f.pl+(sel?' sel':'')+'"/>';
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+f.from+'→'+f.to)+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.78)"><path d="'+PLANE+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
-  Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);g+='<g transform="translate('+p[0]+' '+p[1]+')"><circle r="1.1" class="ap ks"/></g>'});
+  Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><circle r="1.1" class="ap ks"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g>'});
   const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length,h=lmH(V.w);
   const sf=F.find(f=>f.id===V.sel);let info='';
   if(sf){const B=geo(sf.to),rem=B&&sf.pos?kmNm(sf.pos[0],sf.pos[1],B[0],B[1]):null,eta=rem!=null&&sf.gs>=60?Math.round(rem/sf.gs*60):null,pn=o.names&&pilot(sf.pid)?pilot(sf.pid).name:'',row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';

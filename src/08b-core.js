@@ -91,7 +91,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     const rot=Math.abs(p2[0]-p[0])>180?0:Math.round(Math.atan2(p2[0]-p[0],-(p2[1]-p[1]))*180/Math.PI);
     g+='<path d="'+arc(A,B,0,1)+'" class="rt'+(sel?' sel':'')+'"/><path d="'+arc(A,q,0,1)+'" class="fl '+f.pl+(sel?' sel':'')+'"/>';
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+f.from+'→'+f.to)+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.78)"><path d="'+PLANE+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
-  Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);g+='<g transform="translate('+p[0]+' '+p[1]+')"><circle r="1.1" class="ap ks"/></g>'});
+  Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><circle r="1.1" class="ap ks"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g>'});
   const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length,h=lmH(V.w);
   const sf=F.find(f=>f.id===V.sel);let info='';
   if(sf){const B=geo(sf.to),rem=B&&sf.pos?kmNm(sf.pos[0],sf.pos[1],B[0],B[1]):null,eta=rem!=null&&sf.gs>=60?Math.round(rem/sf.gs*60):null,pn=o.names&&pilot(sf.pid)?pilot(sf.pid).name:'',row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
