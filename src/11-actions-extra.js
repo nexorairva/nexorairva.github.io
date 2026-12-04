@@ -17,7 +17,7 @@ Object.assign(A,{
  tbsr:id=>{ui.tb.stages.splice(+id,1);render()},
  tbrm:id=>{const[i,j]=id.split(':');ui.tb.stages[+i].splice(+j,1);render()},
  tbrt:id=>{const a=norm($('#tbf-'+id).value),b=norm($('#tbt-'+id).value);
-  if(!/^[A-Z]{3,4}$/.test(a)||!/^[A-Z]{3,4}$/.test(b)||a===b){toast(t('Indica dos aeropuertos distintos (código IATA u OACI).','Enter two different airports (IATA or ICAO code).'));return}
+  if(!/^[A-Z]{3,4}$/.test(a)||!/^[A-Z]{3,4}$/.test(b)||a===b){toast(t('Indica dos aeropuertos distintos (código OACI).','Enter two different airports (ICAO code).'));return}
   if(!apKnown(a)||!apKnown(b))toast(t('Aviso: sin coordenadas para ','Note: no coordinates for ')+(!apKnown(a)?a:b)+t('. La ruta se guarda igualmente.','. The route is saved anyway.'));
   ui.tb.stages[+id].push([a,b]);render()}});
 Object.assign(F,{
