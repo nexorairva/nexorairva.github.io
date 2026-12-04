@@ -31,7 +31,7 @@ function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
   e.status='Completado';if(r&&r.sched&&!e.sched)e.sched=r.sched;flightTx(e);if(p.away)delete p.away;if(p.status==='Inactive'){p.status='Active';notify(p.id,t('Cuenta reactivada.','Account reactivated.'))}
   settle();const a=rankOf(stats(p.id).h);if(a.i>before)notify(p.id,t('¡Ascenso a ','Promoted to ')+a.n+'!');
-  notify(p.id,t('Vuelo ','Flight ')+e.no+' '+e.from+'-'+e.to+t(' validado y añadido a tu Logbook.',' validated and added to your Logbook.'))}
+  notify(p.id,t('Vuelo ','Flight ')+e.no+' '+icaoOf(e.from)+'-'+icaoOf(e.to)+t(' validado y añadido a tu Logbook.',' validated and added to your Logbook.'))}
 function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el piloto','Cancelled by pilot'))}
 function rejectEntry(e){S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=S.res.find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();notify(e.pilot,t('Vuelo ','Flight ')+e.no+t(' rechazado: se han revertido horas, millas y puntos.',' rejected: hours, miles and points were reverted.'))}
 function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
@@ -44,7 +44,10 @@ function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
 const ui={fl:{sort:'',from:'',to:'',type:'',hub:'',band:'',dur:'',tour:'',seats:'',state:''},rk:'gen',case:null,edit:false,stp:'',cal:'',ctab:'all',tk:null};
 const $=s=>document.querySelector(s);
 const pill=(x,c='')=>`<span class="pill ${c}">${esc(x)}</span>`;
-const rt=(a,b)=>`<span class="route"><b>${a}</b><i>→</i><b>${b}</b></span>`;
+/* códigos de aeropuerto: se muestra siempre el ICAO; el IATA solo como información (al pasar el ratón) */
+const apI=c=>icaoOf(c);
+const apIa=c=>{c=norm(c);return S.ap[c]?S.ap[c][0]:(APX[c]&&c.length===3?c:'')};
+const rt=(a,b)=>`<span class="route"><b title="${esc(apIa(a))}">${esc(icaoOf(a))}</b><i>→</i><b title="${esc(apIa(b))}">${esc(icaoOf(b))}</b></span>`;
 const btn=(l,a,id='',c='')=>`<button class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const card=(h,b,act='')=>`<section class="card"><header><h2>${h}</h2>${act}</header>${b}</section>`;
 const tbl=(hs_,rows,empty)=>{const nm=hs_.map(h=>String(h).startsWith('>'));return`<div class="scroll"><table><thead><tr>${hs_.map((h,i)=>`<th class="${nm[i]?'num':''}">${esc(String(h).replace(/^>/,''))}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr class="${r.cls||''}">${r.map((c,i)=>`<td class="${nm[i]?'num':''}">${typeof c==='string'&&c.startsWith('>')?c.slice(1):c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${hs_.length}" class="empty">${empty||t('Sin datos.','No data.')}</td></tr>`}</tbody></table></div>`};
@@ -129,4 +132,4 @@ function sbOptQ(r){const o=r.sbOpt||{},q=['units=KGS'],seats=(TYPES[r.type]||{})
   const rt=sbRoute(o.route);if(rt)q.push('route='+encodeURIComponent(rt));
   const ci=String(o.ci||'').toUpperCase().trim();if(ci==='AUTO'||(/^\d{1,3}$/.test(ci)))q.push('civalue='+ci);
   return q.length?'&'+q.join('&'):''}
-const sbLink=r=>{const o=S.ap[norm(r.from)]?norm(r.from):r.from,d=S.ap[norm(r.to)]?norm(r.to):r.to;return`${SB_BASE}?orig=${o}&dest=${d}&type=${r.type}&airline=NXR&fltnum=${String(r.no).replace(/\D/g,'').slice(0,4)}${r.reg?'&reg='+r.reg.replace('-',''):''}&callsign=NXR${String(r.no).replace(/\D/g,"").slice(0,4)}&pid=${encodeURIComponent(r.pilot)}&cpt=${encodeURIComponent((((pilot(r.pilot)||{}).name)||'').toUpperCase())}&manualrmk=${encodeURIComponent(remD(remOf(r)))}${sbOptQ(r)}`};
+const sbLink=r=>{const o=r.fromI||icaoOf(r.from),d=r.toI||icaoOf(r.to);return`${SB_BASE}?orig=${o}&dest=${d}&type=${r.type}&airline=NXR&fltnum=${String(r.no).replace(/\D/g,'').slice(0,4)}${r.reg?'&reg='+r.reg.replace('-',''):''}&callsign=NXR${String(r.no).replace(/\D/g,"").slice(0,4)}&pid=${encodeURIComponent(r.pilot)}&cpt=${encodeURIComponent((((pilot(r.pilot)||{}).name)||'').toUpperCase())}&manualrmk=${encodeURIComponent(remD(remOf(r)))}${sbOptQ(r)}`};
