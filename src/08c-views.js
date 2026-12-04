@@ -52,6 +52,7 @@ function vSDash(){const now=Date.now(),T=[],g=gstats(),fl=liveFlights(),L=S.log.
   add(rv,t('Vuelos en revisión','Flights under review'),'warn','s-revision');add(pend,t('Altas pendientes de aprobar','Sign-ups to approve'),'warn','s-pilotos');add(tk,t('Tickets abiertos','Open tickets'),'warn','s-tickets');
   add(inc,t('Incidentes abiertos','Open incidents'),'bad','s-incidentes');add(sus,t('Suspensiones finalizadas a reactivar','Suspensions to reactivate'),'warn','s-pilotos');add(ina,t('Pilotos inactivos','Inactive pilots'),'','s-pilotos');
   add(dl,t('Solicitudes de eliminación','Deletion requests'),'bad','s-pilotos');add(deg,t('Integraciones con alertas','Integrations with alerts'),'bad','s-integraciones');add(S.sec.length,t('Eventos de seguridad','Security events'),'','s-roles');
+  if(typeof audAlerts==='function')audAlerts().forEach(a=>T.push(a));
   const holds=S.res.filter(r=>r.kind==='route'&&['reserved','checkedin','flying'].includes(r.status)).length,cht=S.res.filter(r=>r.kind==='free'&&ACTIVE.includes(r.status)).length,evn=S.events.filter(e=>e.e>now).length;
   const row=(a,b,h)=>`<div><span>${a}</span><span style="display:flex;gap:8px;align-items:center"><b>${b}</b>${h&&can(SPERM[h])?`<a class="btn sm" href="#${h}">${t('Abrir','Open')}</a>`:''}</span></div>`;
   return head(t('Resumen','Overview'),t('Operaciones, noticias, redes y vuelos en directo de un vistazo.','Operations, news, social networks and live flights at a glance.'))+
