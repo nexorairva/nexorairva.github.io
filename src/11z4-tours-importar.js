@@ -10,7 +10,7 @@ function tbImport(txt){let a;try{a=JSON.parse(txt)}catch(e){return{err:t('El arc
     const ac=String(x.ac||'');if(ac&&!(/^cat:(UL|L|M|H|J|TP|PI)$/.test(ac)||TYPES[ac]))return bad.push(n+' ('+t('aeronave','aircraft')+')');
     const type=['permanent','seasonal','recurring','temporary'].includes(x.type)?x.type:'permanent';
     if(type!=='permanent')return bad.push(n+' ('+t('solo permanentes','permanent only')+')');
-    const rm=typeof x.remark==='string'&&/DOF\//.test(x.remark)&&/^[A-Za-z0-9 \/{}.,_-]{1,120}$/.test(x.remark.trim())?x.remark.trim():undefined;
+    const rr=typeof x.remark==='string'?x.remark.trim():'',rm=/^[A-Za-z0-9 \/{}.,_-]{1,120}$/.test(rr)&&(/DOF\//.test(rr)||remName(rr))?rr:undefined;
     const pts=Math.min(5000,Math.max(0,+x.pts||0)),xp=Math.min(5000,Math.max(0,+x.xp||0)),bd=x.badge,img=bd&&typeof bd.img==='string'&&/^data:image\/(png|svg\+xml)[;,]/.test(bd.img)&&bd.img.length<60000?bd.img:'';
     ok.push({id:uid('t'),n,type,ac:ac||undefined,pts,xp,remark:rm,rw:undefined,stages,bd:bd&&String(bd.n||'').trim()?{n:String(bd.n).trim().slice(0,60),d:String(bd.d||'').trim().slice(0,200),img,pts,xp}:null})});
   return{ok,bad}}
