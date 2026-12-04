@@ -1,11 +1,13 @@
 /* ----- Auditorías de red (VATSIM / IVAO): datos que piden las redes, con descarga en PDF y CSV -----
    Solo lee datos existentes (pilotos y vuelos completados). Sin cambios de esquema. Permiso: admin. */
 const AUD_NETS=['VATSIM','IVAO'],AUD_DAYS=90;
-/* Requisitos orientativos de VATSIM (política de VAs): contrástalos siempre con el PDF vigente de la red */
+/* Requisitos de VATSIM según VATSIM-POL-VA Partner v1.5 (15 ene 2026) y VA Associate v1.2: contrástalos con la política vigente.
+   Partner: auditoría cada 90 días; 50 vuelos y 15 pilotos distintos en 90 días con el prefijo del VA; responder en 10 días (aviso a las 96 h); baja tras la 2.ª auditoría fallida.
+   Associate: auditoría cada 60 días, 50 vuelos y 10 pilotos en 60 días, crecimiento del 20 %, máximo 180 días (se audita contra los requisitos de Partner). */
 const AUD_REQ={VATSIM:[
-  {k:'assoc',es:'Associate: al menos 5 pilotos con ID de VATSIM',en:'Associate: at least 5 pilots with a VATSIM ID',m:'reg',min:5},
-  {k:'roster',es:'Partner: más de 20 pilotos con ID de VATSIM en el roster',en:'Partner: more than 20 pilots with a VATSIM ID on the roster',m:'reg',min:21},
-  {k:'act',es:'Partner: al menos 15 pilotos que hayan volado con el indicativo en 90 días',en:'Partner: at least 15 pilots who flew with the callsign in 90 days',m:'flew',min:15}],IVAO:[]};
+  {k:'fl',es:'Partner: al menos 50 vuelos en la red en 90 días',en:'Partner: at least 50 flights on the network in 90 days',m:'flights',min:50},
+  {k:'act',es:'Partner: al menos 15 pilotos distintos que hayan volado en 90 días',en:'Partner: at least 15 distinct pilots who flew in 90 days',m:'flew',min:15},
+  {k:'reg',es:'Todos los pilotos del roster con ID de VATSIM vinculado',en:'Every roster pilot has a linked VATSIM ID',m:'reg',min:1}],IVAO:[]};
 const audQ=x=>{x=String(x==null?'':x);return /^[=+\-@\t\r]/.test(x)?"'"+x:x};
 const audCsv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=audQ(c);return /[",;\n\r]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
 const audShort=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length?w[0]+(w.length>1?' '+w[1][0]+'.':''):''};
