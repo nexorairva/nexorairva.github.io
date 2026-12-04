@@ -23,5 +23,6 @@ document.addEventListener('change',async e=>{const x=e.target;if(!x||x.id!=='tbi
   TOURS=S.tours;settle();aud('Importó tours',r.ok.map(o=>o.n).join(' · '));
   done(t(r.ok.length+' tours importados'+(nb?' · '+nb+' insignias nuevas':'')+(r.bad.length?' · descartados: '+r.bad.join(', '):''),r.ok.length+' tours imported'+(nb?' · '+nb+' new badges':'')+(r.bad.length?' · skipped: '+r.bad.join(', '):'')))});
 
-/* tarjetas de tours del piloto: plegar/desplegar las etapas */
-A.tourtog=id=>{const o=ui.tOpen||(ui.tOpen={});o[id]=!o[id];render()};
+/* tarjetas de tours del piloto: las etapas se ven en una ventana, así la cuadrícula no se mueve */
+A.tourtog=id=>{const x=TOURS.find(y=>y.id===id),p=me();if(!x||!p)return;const g=tourProg(x,p.id),rm=remD(remFix(x.remark,'tour'));
+  modal(esc(x.n),`<div class="pad stack"><p class="muted" style="margin:0">${g.st.length}/${x.stages.length} ${t('etapas','stages')}</p><div class="chips">${x.stages.map((s,i)=>tcChip(!!g.st[i],s)).join('')}</div><p class="muted" style="margin:0;font-size:.85rem;word-break:break-word">Remark: <code class="mono">${esc(rm)}</code> ${btn(t('Copiar','Copy'),'copy',remFix(x.remark,'tour'),'sm')}</p></div>`,1)};
