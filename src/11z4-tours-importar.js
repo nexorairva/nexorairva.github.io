@@ -1,0 +1,20 @@
+/* ----- Importar tours desde un JSON (Staff → Tours). Mismo formato que guarda el editor; sin cambios de esquema ----- */
+const TBI_MAX=40;
+const tbImpBtn=()=>can('operaciones')?`<label class="btn sm" style="cursor:pointer">${t('Importar tours (JSON)','Import tours (JSON)')}<input type="file" id="tbimpf" accept=".json,application/json" hidden></label>`:'';
+function tbImport(txt){let a;try{a=JSON.parse(txt)}catch(e){return{err:t('El archivo no es un JSON válido.','The file is not valid JSON.')}}
+  if(!Array.isArray(a)||!a.length||a.length>TBI_MAX)return{err:t('Debe ser una lista de 1 a '+TBI_MAX+' tours.','It must be a list of 1 to '+TBI_MAX+' tours.')};
+  const ok=[],bad=[];
+  a.forEach((x,k)=>{const n=String(x&&x.n||'').trim().slice(0,60),st=x&&Array.isArray(x.stages)?x.stages:[];
+    const stages=st.slice(0,60).map(s=>(Array.isArray(s)?s:[]).map(r=>Array.isArray(r)?[norm(r[0]),norm(r[1])]:[]).filter(r=>/^[A-Z]{3,4}$/.test(r[0]||'')&&/^[A-Z]{3,4}$/.test(r[1]||'')&&r[0]!==r[1]).slice(0,30));
+    if(!n||!stages.length||stages.some(s=>!s.length))return bad.push(n||('#'+(k+1)));
+    const ac=String(x.ac||'');if(ac&&!(/^cat:(UL|L|M|H|J|TP|PI)$/.test(ac)||TYPES[ac]))return bad.push(n+' ('+t('aeronave','aircraft')+')');
+    const type=['permanent','seasonal','recurring','temporary'].includes(x.type)?x.type:'permanent';
+    if(type!=='permanent')return bad.push(n+' ('+t('solo permanentes','permanent only')+')');
+    ok.push({id:uid('t'),n,type,ac:ac||undefined,pts:Math.min(5000,Math.max(0,+x.pts||0)),xp:Math.min(5000,Math.max(0,+x.xp||0)),remark:undefined,rw:undefined,stages})});
+  return{ok,bad}}
+document.addEventListener('change',async e=>{const x=e.target;if(!x||x.id!=='tbimpf'||!x.files[0])return;if(!can('operaciones'))return;
+  const r=tbImport(await x.files[0].text());x.value='';
+  if(r.err)return toast(r.err);
+  r.ok.forEach(o=>{const i=S.tours.findIndex(y=>y.n===o.n);if(i>=0){o.id=S.tours[i].id;S.tours[i]=o}else S.tours.push(o)});
+  TOURS=S.tours;settle();aud('Importó tours',r.ok.map(o=>o.n).join(' · '));
+  done(t(r.ok.length+' tours importados'+(r.bad.length?' · descartados: '+r.bad.join(', '):''),r.ok.length+' tours imported'+(r.bad.length?' · skipped: '+r.bad.join(', '):'')))});
