@@ -61,8 +61,11 @@ const REM_DEF={flight:REM_BASE,ff:REM_BASE+' RMK/CHARTER',tour:REM_BASE+' RMK/TO
 const REM_OLD={ff:'NEXORA AIR VA | FREE FLIGHT | NXR',flight:'NEXORA AIR VA | NXR | VUELO OFICIAL',tour:'NEXORA AIR VA | NXR | TOUR',event:'NEXORA AIR VA | NXR | EVENTO',special:'NEXORA AIR VA | NXR | ESPECIAL'};
 /* plantilla vigente: si el staff aún tiene el texto antiguo de fábrica, se usa el formato nuevo */
 /* plantilla vigente: cualquier texto guardado que no siga el formato nuevo (sin DOF/) se sustituye por el de fábrica; el staff puede personalizar siempre que conserve DOF/{DOF} */
-const remFix=(x,k)=>x&&/DOF\//.test(x)&&!/OPR\/NEXORA AIR VA/.test(x)?x:REM_DEF[k];
-const remTpl=k=>remFix((S.remarks||{})[k],k);
+const remFull=(x,k)=>x&&/DOF\//.test(x)&&!/OPR\/NEXORA AIR VA/.test(x)?x:REM_DEF[k];
+/* remark de un tour o evento: basta escribir un nombre (p. ej. «EUROPA IFR») y el resto (fecha, matrícula, IVAOVA, radio, operador) sale solo; si trae una plantilla completa con DOF/ se respeta */
+const remName=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ñ/g,'n').replace(/Ñ/g,'N').toUpperCase().replace(/[^A-Z0-9 -]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+const remFix=(x,k)=>{if(x&&!/DOF\//.test(x)&&(k==='tour'||k==='event')){const n=remName(x);if(n)return REM_BASE+' RMK/'+(k==='tour'?'TOUR':'EVENTO')+' '+n}return remFull(x,k)};
+const remTpl=k=>remFull((S.remarks||{})[k],k);
 const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use'],priv:['Política de privacidad','Privacy Policy']};
 
 /* ===== geo / calc ===== */
