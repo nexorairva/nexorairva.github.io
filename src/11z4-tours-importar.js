@@ -22,3 +22,6 @@ document.addEventListener('change',async e=>{const x=e.target;if(!x||x.id!=='tbi
   r.ok.forEach(o=>{const i=S.tours.findIndex(y=>y.n===o.n);if(i>=0){o.id=S.tours[i].id;S.tours[i]=o}else S.tours.push(o)});
   TOURS=S.tours;settle();aud('Importó tours',r.ok.map(o=>o.n).join(' · '));
   done(t(r.ok.length+' tours importados'+(nb?' · '+nb+' insignias nuevas':'')+(r.bad.length?' · descartados: '+r.bad.join(', '):''),r.ok.length+' tours imported'+(nb?' · '+nb+' new badges':'')+(r.bad.length?' · skipped: '+r.bad.join(', '):'')))});
+
+/* tarjetas de tours del piloto: plegar/desplegar las etapas */
+A.tourtog=id=>{const o=ui.tOpen||(ui.tOpen={});o[id]=!o[id];render()};
