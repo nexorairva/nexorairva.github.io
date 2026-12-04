@@ -16,7 +16,7 @@ Object.assign(A,{
  soimgdel:()=>{ui.soImg=null;render()},
  socancel:()=>{ui.so=null;ui.soImg=undefined;render()},
  sodel:id=>{S.social=S.social.filter(s=>s.id!==id);aud('Quitó una red social',id);done(t('Red eliminada','Network removed'),1)},
- srel:id=>{const r=R_(id);if(!r)return;cancelRes(r,t('Liberada por el staff','Released by staff'));notify(r.pilot,t('Tu reserva ','Your booking ')+r.from+'-'+r.to+t(' ha sido liberada por el staff.',' was released by staff.'));aud('Liberó una reserva',r.from+'-'+r.to);done(t('Reserva liberada','Booking released'),1)}
+ srel:id=>{const r=R_(id);if(!r)return;cancelRes(r,t('Liberada por el staff','Released by staff'));notify(r.pilot,t('Tu reserva ','Your booking ')+icaoOf(r.from)+'-'+icaoOf(r.to)+t(' ha sido liberada por el staff.',' was released by staff.'));aud('Liberó una reserva',r.from+'-'+r.to);done(t('Reserva liberada','Booking released'),1)}
 });
 Object.assign(F,{
  role:(d)=>{const n=(d.get('n')||'').trim(),perms=d.getAll('perm'),id=d.get('id');if(!n)return err('role-err',t('Pon un nombre.','Enter a name.'));if(!perms.length)return err('role-err',t('Elige al menos un permiso.','Choose at least one permission.'));
