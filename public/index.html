@@ -802,7 +802,9 @@ const nextFlights=n=>instances().filter(i=>!i.blocked&&i.free>0).sort((a,b)=>a.t
 /* Vuelos reales de la red (VATSIM/IVAO) con indicativo NXR: en directo y aterrizados en las últimas 48 h */
 const icaoX=()=>{const n=Object.keys(APX).length;if(!icaoX.m||icaoX.n!==n){icaoX.m={};icaoX.n=n;Object.keys(APX).forEach(k=>{if(APX[k][5])icaoX.m[APX[k][5]]=k})}return icaoX.m};
 const apFix=c=>{c=String(c||'').toUpperCase();return S.ap[c]||APX[c]||ICX[c]?c:(icaoX()[c]||c)};
-function realFlights(){if(CL.on)return(S.pubfl||[]).map(x=>({real:1,st:x.st,no:x.cs||x.pilot,from:apFix(x.from),to:apFix(x.to),type:x.type,ts:x.ts,pl:x.plat}));
+/* ¿Ha llegado? Misma regla que el piloto: ≥97 % del recorrido, o a menos de 15 nm del destino casi parado. Necesita lat/lon/gs de nx_public_flights (migración 024). */
+function pubArr(x){try{if(x.st!=='live'||x.lat==null||x.lon==null)return false;const A=geo(apFix(x.from)),B=geo(apFix(x.to));if(!A||!B)return false;const a=kmNm(A[0],A[1],x.lat,x.lon),b=kmNm(x.lat,x.lon,B[0],B[1]);return(b<=15&&(x.gs||0)<=30)||(a+b>0&&a/(a+b)>=.97)}catch(e){return false}}
+function realFlights(){if(CL.on)return(S.pubfl||[]).map(x=>({real:1,st:x.st,no:x.cs||x.pilot,from:apFix(x.from),to:apFix(x.to),type:x.type,ts:x.ts,pl:x.plat,arr:pubArr(x)}));
   const o=liveFlights().map(f=>({real:1,st:'live',no:f.cs,from:f.from,to:f.to,type:f.ty,ts:Date.now(),pl:f.pl,arr:f.pr>=.97})),lim=Date.now()-48*36e5;
   S.log.filter(e=>e.status==='Completado'&&e.src==='net'&&(e.arrTs||e.depTs)>lim).sort((a,b)=>b.depTs-a.depTs).forEach(e=>o.push({real:1,st:'done',no:e.cs||e.no,from:apFix(e.from),to:apFix(e.to),type:e.type,ts:e.depTs,pl:e.platform}));return o}
 /* Panel de salidas: primero los vuelos reales y, hasta llegar al mínimo, las salidas programadas */
