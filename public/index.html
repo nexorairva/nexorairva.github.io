@@ -529,8 +529,13 @@ function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot=
   [...BASE,...CHALL].forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw,leg:c.leg}});
   MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
   S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:bgOf(ev),rw:ev.rw}});
+  /* Retos/misiones con periodo (día, semana, mes): el reto del periodo anterior ya cerrado se sigue evaluando (solo el inmediato) y nunca se borra, para no perder puntos ni certificados cuando empieza un periodo nuevo */
+  const pastW=c=>{const w=win(c.per);return w[0]>0&&c.per!=='all'&&c.per!=='year'?win(c.per,w[0]-1):null};
+  [...BASE,...CHALL].forEach(c=>{const w=pastW(c);if(w&&!(c.id+'').startsWith('lg-')&&(metric(chL(c,inW(L,w)),c.m)>=c.g))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw}});
+  MISS.forEach(c=>{const w=pastW(c);if(w&&metric(chL(c,inW(L,w)),c.m)>=c.g)want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
+  const cur=new Set([...BASE,...CHALL].map(c=>'ch:'+c.id+':'+iso(win(c.per)[0])).concat(MISS.map(c=>'ms:'+c.id+':'+iso(win(c.per)[0]))));
   const leg=new Set(S.tx.filter(x=>x.pilot===p.id&&/^bd:/.test(x.ref)).map(x=>x.ref.slice(3)));   /* logros antiguos: se conservan sin avisar de nuevo */
-  S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]);
+  S.tx=S.tx.filter(x=>x.pilot!==p.id||!/^(tour|ch|ms|bd|ev):/.test(x.ref)||want[x.ref]||(/^(ch|ms):/.test(x.ref)&&!cur.has(x.ref)&&/:\d{4}-\d\d-\d\d$/.test(x.ref)));   /* los de periodos ya cerrados se conservan */
   Object.keys(want).forEach(k=>{if(!S.tx.some(x=>x.pilot===p.id&&x.ref===k)){const w0=Object.assign({},want[k]),old=w0.leg&&leg.has(w0.leg);delete w0.leg;S.tx.push(Object.assign({id:uid('X'),pilot:p.id,ref:k,ts:Date.now()},w0));if(!silent&&!old)notify(p.id,t('Has obtenido: ','Earned: ')+want[k].why+' (+'+want[k].pts+' '+t('puntos','points')+')'+(/^(tour|ev|ch):/.test(k)?t(' · Certificado disponible en Descargas','  · Certificate available in Downloads'):''))}})})}
 /* ===== modo nube: Supabase (PostgreSQL + Auth). Sin public/config.js la web funciona en modo demo local ===== */
 /* enlace del correo de recuperación: se anota antes de que Supabase borre el hash de la dirección */
