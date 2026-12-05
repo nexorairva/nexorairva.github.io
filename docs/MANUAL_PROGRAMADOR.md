@@ -214,6 +214,9 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 - Automáticos: `settle()` crea un registro de puntos `tx` con ref `tour:`/`ev:`/`ch:`; `certList(pid)` (`11g-downloads.js`) los lista y `certDraw` dibuja el PNG/PDF en el navegador.
 - Manuales: Staff → Operaciones → **Certificados** (`11z5-certificados-staff.js`): emitir (ref `cm:<tipo>:<id>`, `settle()` no los toca), reenviar aviso, ver/descargar y revocar. Escribir en `tx` de otro piloto exige el permiso `revision` (RLS).
 
+### 5.9 Diseñador de insignias
+- Staff → Operaciones → Insignias (`11z6-disenador-insignias.js`): dibuja la medalla en SVG (anillo, disco, cinta, símbolo/texto o imagen), vista previa en vivo y exportación a PNG transparente. «Usar en la insignia» rellena `ui.rwImg` (PNG 256×256) del formulario de `11m-staff-extra.js`.
+
 ### 5.7 Mapa en vivo (`lmap`)
 - Dibujo: `mapInner()` en `08b-core.js`; zoom/arrastre y teselas en `11j-mapa.js`; estilos `.lmap*` en `01-head.html`.
 - Proyección **Web Mercator** (`px`, mundo = cuadrado 360×360). El mapa del resumen de vuelo (`11t`) usa la proyección plana antigua `pxE`.
