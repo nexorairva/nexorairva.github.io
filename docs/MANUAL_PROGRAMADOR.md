@@ -213,7 +213,7 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 ### 5.7 Mapa en vivo (`lmap`)
 - Dibujo: `mapInner()` en `08b-core.js`; zoom/arrastre y teselas en `11j-mapa.js`; estilos `.lmap*` en `01-head.html`.
 - Proyección **Web Mercator** (`px`, mundo = cuadrado 360×360). El mapa del resumen de vuelo (`11t`) usa la proyección plana antigua `pxE`.
-- **Teselas de fondo:** CARTO «Dark Matter» (datos © OpenStreetMap), cargadas como `<image>` en el mismo SVG (`lmTiles`, `lmTileSync`) y teñidas de verde con el filtro CSS `.lmap .tl`. Para cambiar de proveedor o de estilo: constante `LM_TILE`; para el tono: el `filter` de `.lmap .tl`. La atribución (`.lm-att`) es obligatoria.
+- **Teselas de fondo:** Esri «World Dark Gray Base» (Esri, HERE, Garmin, © OpenStreetMap; sin clave. CARTO ya pide clave de API), cargadas como `<image>` en el mismo SVG (`lmTiles`, `lmTileSync`) y teñidas de verde con el filtro CSS `.lmap .tl`. Para cambiar de proveedor o de estilo: constante `LM_TILE`; para el tono: el `filter` de `.lmap .tl`. La atribución (`.lm-att`) es obligatoria.
 - Debajo de las teselas siguen las fronteras vectoriales (`public/geo/countries-110m.json`) como respaldo sin conexión.
 
 ---
@@ -228,7 +228,7 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 | Clave API de **SimBrief** | Solo en `api.nexoraair.com/simbrief-clave.php` (Raiola) | La web llama a `simbrief-firma.php` para firmar (`SB_API` en `11z2-simbrief-api.js`). Términos de SimBrief: solo se genera el OFP al pulsar el usuario, sin sondeo, plan visible solo al piloto que lo genera. |
 | **Webhook de Discord** | Configuración del staff (integración) / servidor; **no** en el código | No lo copies a repositorio ni documentos. |
 | Correo | `tools/enviar-correo.php` (plantilla; el token se pone en el hosting, no en el repo) + `nx_mail` en `schema.sql` | |
-| Teselas del mapa | `basemaps.cartocdn.com` (CARTO, gratis con atribución) | Sin clave. Ver §5.7. |
+| Teselas del mapa | `services.arcgisonline.com` (Esri World Dark Gray Base) | Sin clave, con atribución. Ver §5.7. |
 | METAR/TAF | Edge Function `supabase/functions/wx` | |
 | Navigraph | **No integrado** (decisión tomada). | |
 

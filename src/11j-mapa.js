@@ -49,10 +49,10 @@ function geoBuild(T){
 function geoLoad(){if(GEO_P)return;GEO_P=(async()=>{for(const u of ['geo/countries-110m.json','https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json']){
   try{const r=await fetch(u);if(!r.ok)continue;GEO=geoBuild(await r.json());document.querySelectorAll('.lmap').forEach(el=>{if(!lmD)lmDraw(el)});return}catch(e){}}})()}
 
-/* ----- Teselas de fondo (CARTO «Dark Matter», datos © OpenStreetMap) teñidas de verde con CSS (.tl) -----
+/* ----- Teselas de fondo (Esri «World Dark Gray Base» (el de la captura: Esri, HERE, Garmin, © OpenStreetMap)) teñidas de verde con CSS (.tl) -----
    Se dibujan como <image> dentro del mismo SVG, con la misma proyección que los vuelos, así que hacen zoom y arrastre con el resto.
    Si no cargan (sin conexión, bloqueo), debajo siguen las fronteras vectoriales de siempre. Para cambiar de proveedor: LM_TILE. */
-const LM_TILE=(z,x,y,r)=>'https://basemaps.cartocdn.com/dark_all/'+z+'/'+x+'/'+y+(r?'@2x':'')+'.png';
+const LM_TILE=(z,x,y)=>'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x;   /* Esri: orden z/y/x. CARTO ya exige clave de API */
 function lmTiles(V,h){try{
   const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200),ideal=Math.log2(cw/V.w*360/256),z=Math.max(1,Math.min(8,Math.round(ideal))),n=1<<z,ts=360/n,r=(window.devicePixelRatio||1)>1.4;
   const x0=Math.max(0,Math.floor(V.x/ts)),x1=Math.min(n-1,Math.floor((V.x+V.w)/ts)),y0=Math.max(0,Math.floor(V.y/ts)),y1=Math.min(n-1,Math.floor((V.y+h)/ts));
