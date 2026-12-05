@@ -624,7 +624,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x order by x->>'st' desc, (x->>'ts')::bigint desc), '[]'::jsonb) from (
     select * from (
       select jsonb_build_object('id', s.id, 'cs', coalesce(nullif(s.cs,''), s.pilot), 'pilot', s.pilot, 'from', upper(coalesce(s.dep,'')), 'to', upper(coalesce(s.arr,'')),
-             'type', coalesce(s.ac,''), 'plat', s.plat, 'ts', public.nx_ms(coalesce(s.dep_ts, s.first_seen)), 'st', 'live') as x,
+             'type', coalesce(s.ac,''), 'plat', s.plat, 'ts', public.nx_ms(coalesce(s.dep_ts, s.first_seen)), 'st', 'live', 'lat', s.lat, 'lon', s.lon, 'gs', s.gs) as x,
              s.last_seen as seen
         from public.net_sessions s
        where s.state = 'live' and s.max_gs >= 30 and s.last_seen > now() - interval '10 minutes'
