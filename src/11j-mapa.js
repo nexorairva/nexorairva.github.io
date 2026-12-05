@@ -53,8 +53,8 @@ function geoLoad(){if(GEO_P)return;GEO_P=(async()=>{for(const u of ['geo/countri
    Se dibujan como <image> dentro del mismo SVG, con la misma proyección que los vuelos, así que hacen zoom y arrastre con el resto.
    Si no cargan (sin conexión, bloqueo), debajo siguen las fronteras vectoriales de siempre. Para cambiar de proveedor: LM_TILE. */
 const LM_TILE=(z,x,y)=>'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x;   /* Esri: orden z/y/x. CARTO ya exige clave de API */
-function lmTiles(V,h){try{
-  const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200),ideal=Math.log2(cw/V.w*360/256),z=Math.max(1,Math.min(8,Math.round(ideal))),n=1<<z,ts=360/n,r=(window.devicePixelRatio||1)>1.4;
+function lmTiles(V,h,cw0){try{
+  const m=document.querySelector('.lmap'),cw=cw0||(m&&m.clientWidth)||Math.min(innerWidth,1200),ideal=Math.log2(cw/V.w*360/256),z=Math.max(1,Math.min(8,Math.round(ideal))),n=1<<z,ts=360/n,r=(window.devicePixelRatio||1)>1.4;
   const x0=Math.max(0,Math.floor(V.x/ts)),x1=Math.min(n-1,Math.floor((V.x+V.w)/ts)),y0=Math.max(0,Math.floor(V.y/ts)),y1=Math.min(n-1,Math.floor((V.y+h)/ts));
   if((x1-x0+1)*(y1-y0+1)>80)return'<g class="tl" data-k="-"></g>';
   let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+LM_TILE(z,x,y,r)+'" x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
