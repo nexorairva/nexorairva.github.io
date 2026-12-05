@@ -37,7 +37,7 @@ Object.assign(F,{
   ui.fd=null;done(t('Flota actualizada','Fleet updated'))},
  tb:(d)=>{const D=ui.tb;if(!D.n.trim())return err('tb-err',t('Pon un nombre al tour.','Give the tour a name.'));if(!D.stages.length||D.stages.some(s=>!s.length))return err('tb-err',t('Cada etapa necesita al menos una ruta.','Each stage needs at least one route.'));
   const fr=dayS(D.fromD),to=dayE(D.toD);if(D.type!=='permanent'&&(!fr||!to))return err('tb-err',t('Indica el día de inicio y el de fin del tour.','Enter the start and end day of the tour.'));if(fr&&to&&to<fr)return err('tb-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
-  const o={id:D.id||uid('t'),n:D.n.trim(),type:D.type,ac:D.ac||undefined,pts:+D.pts||0,xp:+D.xp||0,remark:(D.remark||'').trim()||undefined,rw:D.rw||undefined,stages:D.stages,from:fr||undefined,to:to||undefined};
+  const o={id:D.id||uid('t'),n:D.n.trim(),type:D.type,ac:D.ac||undefined,pts:+D.pts||0,xp:+D.xp||0,remark:(D.remark||'').trim()||undefined,rw:D.rw||undefined,banner:D.banner||undefined,stages:D.stages,from:fr||undefined,to:to||undefined};
   const i=S.tours.findIndex(x=>x.id===o.id);if(i>=0)S.tours[i]=o;else S.tours.push(o);TOURS=S.tours;ui.tb=null;settle();aud('Guardó tour',o.n);done(t('Tour guardado','Tour saved'))}});
 document.addEventListener('input',e=>{const f=e.target.closest('form[data-f="tb"]');if(f&&e.target.name&&ui.tb){const k=e.target.name;ui.tb[k]=(k==='pts'||k==='xp')?+e.target.value:e.target.value}});
 document.addEventListener('change',async e=>{const x=e.target;

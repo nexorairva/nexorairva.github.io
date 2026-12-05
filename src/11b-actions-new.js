@@ -1,7 +1,7 @@
 /* ===== acciones nuevas ===== */
 Object.assign(A,{
- nedit:id=>{const n=S.news.find(x=>x.id===id);if(!n)return;ui.nw=Object.assign({},n);render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},
- ncancel:()=>{ui.nw=null;render()},
+ nedit:id=>{const n=S.news.find(x=>x.id===id);if(!n)return;ui.nw=Object.assign({},n);ui.nwBn=undefined;render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},
+ ncancel:()=>{ui.nw=null;ui.nwBn=undefined;render()},
  ndel:id=>{const n=S.news.find(x=>x.id===id);if(!n)return;modal(t('Eliminar noticia','Delete news'),`<form data-f="ndel" class="form pad"><input type="hidden" name="id" value="${esc(id)}"><p class="full">${t('Se eliminará «','«')}${esc(n.n)}${t('» para todos. No se puede deshacer.','» will be deleted for everyone. This cannot be undone.')}</p><div class="full" style="display:flex;gap:8px"><button class="btn bad" type="submit">${t('Eliminar','Delete')}</button>${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)},
  pdel:id=>{const x=S.partners.find(p=>p.id===id);if(!x)return;S.partners=S.partners.filter(p=>p.id!==id);aud(x.k==='net'?'Quitó una red de vuelo':'Quitó una colaboración',x.n);done(t('Quitado','Removed'),1)},
  ctab:id=>{ui.ctab=id;render()},
