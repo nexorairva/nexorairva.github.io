@@ -221,7 +221,7 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 - `11z7-visitas.js` + migración `025_contador_visitas.sql` (`site_visits`, función `nx_visit`). Se cuenta una vez por sesión (sessionStorage) en la web pública y se muestra en la barra del reloj (`visitsMount`, llamada desde `11y2-reloj.js`). Sin cookies ni IP. Si la función no existe, no se muestra.
 
 ### 5.11 Banners (noticias y tours)
-- `11z8-banners.js`: generador en Staff → Noticias (SVG 1200×630 → JPEG; título, subtítulo, etiqueta, degradado, imagen de fondo opcional) y campo de subida de banner en el formulario de noticias (`ui.nwBn`) y en el editor de tours (`ui.tb.banner`). Las imágenes se reducen a ≤1200 px; en la nube se suben al bucket público `downloads` (`banner-*.jpg`) y se guarda solo la URL en `banner` de la noticia/tour; sin nube se guarda como data URI. Se muestran con `bnImg()` en `vNoticias`, `vPNoticias`, `vTours` y `vPTours`.
+- `11z8-banners.js`: generador en Staff → Noticias (SVG 1200×630 → JPEG; título, subtítulo, etiqueta, degradado, imagen de fondo opcional) y campo de subida de banner en el formulario de noticias (`ui.nwBn`) y en el editor de tours (`ui.tb.banner`). Las imágenes se reducen a ≤1200 px; en la nube se suben al bucket público `downloads` (`banner-*.jpg`) y se guarda solo la URL en `banner` de la noticia/tour; sin nube se guarda como data URI. También eventos (`banner` en `S.events`; formulario «Crear evento» → `ui.evBn`, modal «Fechas» → `ui.evdBn`). Se muestran con `bnImg()` en `vNoticias`, `vPNoticias`, `vTours`, `vPTours` y `vEventos`.
 
 ### 5.7 Mapa en vivo (`lmap`)
 - Dibujo: `mapInner()` en `08b-core.js`; zoom/arrastre y teselas en `11j-mapa.js`; estilos `.lmap*` en `01-head.html`.

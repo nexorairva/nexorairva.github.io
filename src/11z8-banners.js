@@ -31,8 +31,8 @@ async function bnStore(blob){if(!blob)return '';
 /* Campo de subida para los formularios: k = 'n' (noticia) o 't' (tour) */
 function bnField(k,cur){return `<div class="full bnf" id="bnf-${k}"><label>${t('Banner (opcional, PNG/JPG/WebP; se ajusta a 1200 px)','Banner (optional, PNG/JPG/WebP; resized to 1200 px)')}<input id="bn-file-${k}" type="file" accept="image/png,image/jpeg,image/webp"></label><div id="bn-prev-${k}" class="bn-prev">${bnPrev(k,cur)}</div></div>`}
 const bnPrev=(k,u)=>u?bnImg(u)+`<div><button type="button" class="btn sm bad" data-a="bnrm" data-id="${k}">${t('Quitar banner','Remove banner')}</button></div>`:'';
-const bnCur=k=>k==='n'?(ui.nwBn!==undefined?ui.nwBn:((ui.nw&&ui.nw.banner)||'')):((ui.tb&&ui.tb.banner)||'');
-function bnSet(k,u){if(k==='n')ui.nwBn=u;else{ui.tb=ui.tb||tbNew();ui.tb.banner=u}const p=document.getElementById('bn-prev-'+k);if(p)p.innerHTML=bnPrev(k,u)}
+const bnCur=k=>k==='n'?(ui.nwBn!==undefined?ui.nwBn:((ui.nw&&ui.nw.banner)||'')):k==='e'?(ui.evBn||''):k==='v'?(ui.evdBn||''):((ui.tb&&ui.tb.banner)||'');
+function bnSet(k,u){if(k==='n')ui.nwBn=u;else if(k==='e')ui.evBn=u;else if(k==='v')ui.evdBn=u;else{ui.tb=ui.tb||tbNew();ui.tb.banner=u}const p=document.getElementById('bn-prev-'+k);if(p)p.innerHTML=bnPrev(k,u)}
 function bnCard(){const o=bnS(),c=(k,l)=>`<label>${l}<input type="color" data-bn="${k}" value="${esc(o[k])}" style="height:42px;padding:3px;cursor:pointer;background:#06100a"></label>`;
   return card(t('Generador de banners','Banner generator'),`<div class="pad" style="display:grid;grid-template-columns:minmax(240px,1fr) minmax(260px,1.2fr);gap:20px;align-items:start"><div class="form" style="grid-template-columns:1fr 1fr">
   <label class="full">${t('Título','Title')}<input type="text" data-bn="t" maxlength="60" value="${esc(o.t)}"></label>
@@ -43,7 +43,7 @@ function bnCard(){const o=bnS(),c=(k,l)=>`<label>${l}<input type="color" data-bn
   <label>${t('Logo NEXORA AIR','NEXORA AIR logo')}<select data-bn="logo"><option value="1" ${o.logo==='1'?'selected':''}>${t('Mostrar','Show')}</option><option value="0" ${o.logo!=='1'?'selected':''}>${t('Ocultar','Hide')}</option></select></label>
   <label>${t('Oscurecer imagen (izquierda)','Darken image (left)')}<input type="range" data-bn="veil" min="0" max="80" value="${esc(o.veil)}"></label>
   <label class="full">${t('Imagen de fondo (opcional)','Background image (optional)')}<input id="bn-img" type="file" accept="image/png,image/jpeg,image/webp"></label>
-  <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Usar en la noticia','Use in the news'),'bnusen','','pri')}${btn(t('Usar en el tour','Use in the tour'),'bnuset','','sm')}${btn(t('Descargar JPG','Download JPG'),'bndl','','sm')}${o.img?btn(t('Quitar fondo','Remove background'),'bnnoimg','','sm bad'):''}${btn(t('Restablecer','Reset'),'bnreset','','sm')}</div>
+  <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Usar en la noticia','Use in the news'),'bnusen','','pri')}${btn(t('Usar en el tour','Use in the tour'),'bnuset','','sm')}${btn(t('Usar en el evento','Use in the event'),'bnusee','','sm')}${btn(t('Descargar JPG','Download JPG'),'bndl','','sm')}${o.img?btn(t('Quitar fondo','Remove background'),'bnnoimg','','sm bad'):''}${btn(t('Restablecer','Reset'),'bnreset','','sm')}</div>
   <p class="muted full" style="margin:0">${t('Consejo: usa imágenes que tengas derecho a publicar. El banner se genera a 1200×630.','Tip: use images you have the right to publish. The banner is generated at 1200×630.')}</p></div>
   <div><div id="bn-pv" style="border-radius:12px;overflow:hidden;line-height:0;background:#000">${bnSvgPv()}</div></div></div>`)}
 const bnSvgPv=()=>bnSvg().replace(/ width="1200" height="630"/,' style="width:100%;height:auto;display:block"');
@@ -52,13 +52,14 @@ document.addEventListener('input',e=>{const x=e.target;if(!x||!x.dataset||x.data
 document.addEventListener('change',async e=>{const x=e.target;if(!x)return;
   if(x.dataset&&x.dataset.bn!==undefined){bnS()[x.dataset.bn]=x.value;bnLive();return}
   if(x.id==='bn-img'&&x.files&&x.files[0]){const b=await bnShrink(x.files[0]);x.value='';if(!b)return toast(t('Solo se admiten imágenes PNG, JPG o WebP.','Only PNG, JPG or WebP images are accepted.'));bnS().img=await bnData(b);render();return}
-  const m=/^bn-file-([nt])$/.exec(x.id||'');if(m&&x.files&&x.files[0]){const b=await bnShrink(x.files[0]);x.value='';if(!b)return toast(t('Solo se admiten imágenes PNG, JPG o WebP.','Only PNG, JPG or WebP images are accepted.'));
+  const m=/^bn-file-([ntev])$/.exec(x.id||'');if(m&&x.files&&x.files[0]){const b=await bnShrink(x.files[0]);x.value='';if(!b)return toast(t('Solo se admiten imágenes PNG, JPG o WebP.','Only PNG, JPG or WebP images are accepted.'));
     const p=document.getElementById('bn-prev-'+m[1]);if(p)p.innerHTML='<span class="muted">'+t('Subiendo…','Uploading…')+'</span>';
     try{bnSet(m[1],await bnStore(b))}catch(er){bnSet(m[1],bnCur(m[1]));toast(t('No se pudo cargar la imagen.','Could not load the image.'))}}});
 async function bnMake(){const c=await bnCanvas();if(!c){toast(t('No se pudo generar el banner.','Could not generate the banner.'));return null}return bnBlob(c)}
 Object.assign(A,{
  bnusen:async()=>{const b=await bnMake();if(!b)return;const u=await bnStore(b);bnSet('n',u);const f=document.getElementById('bnf-n');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});toast(t('Banner añadido al formulario de la noticia. Escribe el título y publica.','Banner added to the news form. Write the title and publish.'))},
  bnuset:async()=>{const b=await bnMake();if(!b)return;const u=await bnStore(b);bnSet('t',u);toast(t('Banner puesto en el editor de tours (Staff → Operaciones → Tours). Abre el tour y guarda.','Banner set in the tour editor (Staff → Operations → Tours). Open the tour and save.'))},
+ bnusee:async()=>{const b=await bnMake();if(!b)return;const u=await bnStore(b);bnSet('e',u);toast(t('Banner puesto en el formulario de nuevo evento (Staff → Operaciones → Eventos). Para un evento ya creado, usa «Fechas» y sube el banner ahí.','Banner set in the new-event form (Staff → Operations → Events). For an existing event, use «Dates» and upload it there.'))},
  bndl:async()=>{const b=await bnMake();if(b)saveBlob(b,'banner-'+((bnS().t||'nuevo').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'nuevo')+'.jpg')},
  bnnoimg:()=>{bnS().img='';render()},bnreset:()=>{ui.bn=Object.assign({},BN_DEF);render()},
  bnrm:k=>{bnSet(k,'')}
