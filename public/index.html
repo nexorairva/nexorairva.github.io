@@ -211,7 +211,7 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .lmap{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 100% at 50% 0,#0F3A27 0,#06150E 70%);border:1px solid rgba(126,211,33,.22);box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
 .lmap svg{display:block;width:100%;height:auto;aspect-ratio:360/136;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .lmap svg.zm{touch-action:none}.lmap.drag svg{cursor:grabbing}
-.lmap .tl,.rmap .tl{filter:sepia(1) hue-rotate(78deg) saturate(2) brightness(1.05);pointer-events:none}.rmap .tl image{pointer-events:none}.rmap{position:relative}.visits{text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0;letter-spacing:.04em}.visits b{color:var(--lime);font-weight:700}
+.lmap .tl,.rmap .tl{filter:sepia(1) hue-rotate(78deg) saturate(2) brightness(1.05);pointer-events:none}.rmap .tl image{pointer-events:none}.rmap{position:relative}.zclk .vv{padding-left:12px;border-left:1px solid var(--line)}.zclk .vv b{color:var(--lime)}
 .lm-att{position:absolute;left:8px;bottom:4px;font-size:10px;color:rgba(210,240,220,.7);background:rgba(4,14,9,.55);padding:1px 6px;border-radius:6px;z-index:2}.lm-att a{color:inherit;text-decoration:none}.lm-att a:hover{text-decoration:underline}
 .lmap .ks{transform:scale(var(--k,1))}.lmap .hit{fill:transparent;stroke:none;cursor:pointer}.lmap .pl{cursor:pointer;outline:none}
 .lmap .pl:focus-visible .hit{stroke:var(--lime);stroke-width:.6;fill:rgba(126,211,33,.12)}
@@ -1431,7 +1431,7 @@ function netRail(on){let r=document.getElementById('netrail');const L=on?NETS():
   if(!L.length){if(r)r.remove();document.body.classList.remove('has-nets');return}
   if(!r){r=document.createElement('aside');r.id='netrail';document.body.appendChild(r)}
   r.setAttribute('aria-label',t('Redes de vuelo','Flight networks'));r.innerHTML=`<small>${t('Redes de vuelo oficiales','Official flight networks')}</small>`+L.map(logoTile).join('');document.body.classList.add('has-nets')}
-const foot=(pt=true,pub=false)=>(pt?partnersBar():'')+netsBar()+(pub?visitsBar():'')+`<div class="copy">© ${new Date().getFullYear()} NEXORA AIR. ${t('Todos los derechos reservados.','All rights reserved.')}</div><div class="foot"><span>${LEGAL()}</span><span>NEXORA AIR VA · NXR ${CL.on?'':`· ${t('Prototipo con datos de ejemplo guardados en este navegador','Prototype with sample data stored in this browser')} <button class="btn sm" data-a="reset">${t('Restablecer','Reset')}</button>`}</span></div>`;
+const foot=(pt=true,pub=false)=>(pt?partnersBar():'')+netsBar()+`<div class="copy">© ${new Date().getFullYear()} NEXORA AIR. ${t('Todos los derechos reservados.','All rights reserved.')}</div><div class="foot"><span>${LEGAL()}</span><span>NEXORA AIR VA · NXR ${CL.on?'':`· ${t('Prototipo con datos de ejemplo guardados en este navegador','Prototype with sample data stored in this browser')} <button class="btn sm" data-a="reset">${t('Restablecer','Reset')}</button>`}</span></div>`;
 const gateCard=(h,b)=>head(h)+`<div class="card pad stack"><p>${b}</p></div>`;
 /* Tema: siempre nocturno salvo que el staff active el botón de cambio de tema (Staff → Marca); el aviso se guarda en el navegador para pintar bien desde el primer momento */
 function themeRule(){const on=!!(S.brand&&S.brand.themeBtn);try{localStorage.setItem('nexora-themebtn',on?'1':'0')}catch(e){}if(!on&&document.documentElement.getAttribute('data-theme')!=='dark')document.documentElement.setAttribute('data-theme','dark')}
@@ -1445,7 +1445,7 @@ function render(){tick();themeRule();const n=location.hash.slice(1)||'inicio',se
   if(STF[n]&&!isStaff(pilot(se.id))){location.hash='portal';return}
   const navL=(items,cur)=>items.map(x=>`<a href="#${x[0]}" ${x[0]===cur?'aria-current="page"':''}>${x[1]}</a>`).join('');
   if(PUB[n]){const ok=()=>true;
-    out=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}${se?`<a class="btn pri sm" href="#${isStaff(pilot(se.id))?'s-dash':'portal'}">${t('Mi portal','My portal')}</a>`:`<a class="btn sm" href="#login">Login</a><a class="btn pri sm" href="#registro">${t('Únete','Join')}</a>`}</div></div><main style="padding-top:10px">${n==='inicio'?'':`<a class="btn sm back-home" href="#inicio">‹ ${t('Inicio','Home')}</a>`}${PUB[n]()}</main>${foot(true,true)}</div>`}
+    out=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}${se?`<a class="btn pri sm" href="#${isStaff(pilot(se.id))?'s-dash':'portal'}">${t('Mi portal','My portal')}</a>`:`<a class="btn sm" href="#login">Login</a><a class="btn pri sm" href="#registro">${t('Únete','Join')}</a>`}</div></div><main style="padding-top:10px">${n==='inicio'?'':`<a class="btn sm back-home" href="#inicio">‹ ${t('Inicio','Home')}</a>`}${PUB[n]()}</main>${foot()}</div>`}
   else if(POR[n]||STF[n]){const st=!!STF[n],p=me();let nav,body;
     const un=S.notes.filter(x=>x.to===p.id&&!x.read).length;
     const OKS=h=>can(SPERM[h],p);if(st){nav=groupNav(SG,n,OKS);body=can(SPERM[n],p)?tabsBar(SG,n,OKS)+STF[n]():gateCard(t('Sin permiso','No permission'),t('Tu nivel de staff no incluye esta área. Pide a un administrador que te la asigne.','Your staff level does not include this area. Ask an administrator to assign it.'))}
@@ -2683,7 +2683,7 @@ function clockTick(){const c=document.querySelector('.zclk');if(!c)return;const 
 function clockMount(){const tools=document.querySelector('.top .tools');if(!tools||document.querySelector('.zclk'))return;
   const c=document.createElement('div');c.className='zclk';c.setAttribute('role','timer');c.setAttribute('aria-label',t('Fecha, hora local y hora UTC','Date, local time and UTC time'));
   c.innerHTML='<span class="d"></span><span><b class="l"></b> <i>'+t('LOC','LOC')+'</i></span><span class="zz"><b class="z"></b> <i>UTC</i></span>';
-  tools.insertBefore(c,tools.firstChild);clockTick()}
+  tools.insertBefore(c,tools.firstChild);try{visitsMount(c)}catch(e){}clockTick()}
 setInterval(()=>{if(!document.hidden)clockTick()},1000);
 /* ----- Guía administrativa del staff: guía general + una pestaña lateral por rol (qué puede hacer, cómo y checklist). Solo en español ----- */
 const GD_UL=a=>'<ul class="gd-ul">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
@@ -3049,7 +3049,8 @@ Object.assign(A,{
    (migración 025). Es un dato orientativo: cualquiera puede llamar a la función. Si la función no existe, no se muestra nada. */
 const VIS={n:null,req:0};
 const visNf=n=>Number(n).toLocaleString(S.lang==='en'?'en-GB':'es-ES');
-function visitsBar(){if(!CL.on)return'';if(!VIS.req)visitsInit();return`<div class="visits" id="vis" ${VIS.n==null?'hidden':''}>${VIS.n==null?'':visHtml()}</div>`}
+/* El contador vive dentro de la barra del reloj (11y2-reloj.js llama a visitsMount al montarla) y solo en la web pública. */
+function visitsMount(c){if(!CL.on||!c||!document.querySelector('.top .brand[href="#inicio"]'))return;const v=document.createElement('span');v.className='vv';v.id='vis';v.hidden=VIS.n==null;if(VIS.n!=null)v.innerHTML=visHtml();c.appendChild(v);if(!VIS.req)visitsInit()}
 const visHtml=()=>t('Visitas','Visits')+' · <b>'+visNf(VIS.n)+'</b>';
 async function visitsInit(){VIS.req=1;try{if(navigator.webdriver||!CL.sb)return;let c=true;try{c=!sessionStorage.getItem('nxv')}catch(e){}
   const r=await CL.sb.rpc('nx_visit',{p_count:c});if(r.error||!r.data||r.data.total==null)return;VIS.n=+r.data.total;try{if(c)sessionStorage.setItem('nxv','1')}catch(e){}

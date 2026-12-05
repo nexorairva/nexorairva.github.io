@@ -218,7 +218,7 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 - Staff → Operaciones → Insignias (`11z6-disenador-insignias.js`): dibuja la medalla en SVG (anillo, disco, cinta, símbolo/texto o imagen), vista previa en vivo y exportación a PNG transparente. «Usar en la insignia» rellena `ui.rwImg` (PNG 256×256) del formulario de `11m-staff-extra.js`.
 
 ### 5.10 Contador de visitas
-- `11z7-visitas.js` + migración `025_contador_visitas.sql` (`site_visits`, función `nx_visit`). Se cuenta una vez por sesión (sessionStorage) en la web pública y se muestra en el pie (`foot(true,true)` en `09-router.js`). Sin cookies ni IP. Si la función no existe, no se muestra.
+- `11z7-visitas.js` + migración `025_contador_visitas.sql` (`site_visits`, función `nx_visit`). Se cuenta una vez por sesión (sessionStorage) en la web pública y se muestra en la barra del reloj (`visitsMount`, llamada desde `11y2-reloj.js`). Sin cookies ni IP. Si la función no existe, no se muestra.
 
 ### 5.7 Mapa en vivo (`lmap`)
 - Dibujo: `mapInner()` en `08b-core.js`; zoom/arrastre y teselas en `11j-mapa.js`; estilos `.lmap*` en `01-head.html`.

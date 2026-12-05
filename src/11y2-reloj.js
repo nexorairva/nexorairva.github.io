@@ -6,5 +6,5 @@ function clockTick(){const c=document.querySelector('.zclk');if(!c)return;const 
 function clockMount(){const tools=document.querySelector('.top .tools');if(!tools||document.querySelector('.zclk'))return;
   const c=document.createElement('div');c.className='zclk';c.setAttribute('role','timer');c.setAttribute('aria-label',t('Fecha, hora local y hora UTC','Date, local time and UTC time'));
   c.innerHTML='<span class="d"></span><span><b class="l"></b> <i>'+t('LOC','LOC')+'</i></span><span class="zz"><b class="z"></b> <i>UTC</i></span>';
-  tools.insertBefore(c,tools.firstChild);clockTick()}
+  tools.insertBefore(c,tools.firstChild);try{visitsMount(c)}catch(e){}clockTick()}
 setInterval(()=>{if(!document.hidden)clockTick()},1000);
