@@ -2,11 +2,11 @@
 /* Zoom: botones +/−/⌂, Ctrl + rueda (o pellizco del trackpad), pellizco en pantalla táctil y doble toque/clic. Arrastrar mueve el mapa.
    Tocar un avión abre su ficha; tocar el fondo la cierra. Las filas de la tabla también seleccionan el avión. */
 let lmD=null,lmHintT=0;
-function lmApply(el){const V=lmv(el.dataset.o),s=el.querySelector('svg');if(!s)return;s.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+lmH(V.w));s.style.setProperty('--k',V.w/360);s.classList.toggle('zm',V.w<359)}
+function lmApply(el){const V=lmv(el.dataset.o),s=el.querySelector('svg');if(!s)return;s.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+lmH(V.w));s.style.setProperty('--k',V.w/360);s.classList.toggle('zm',V.w<359);lmTileSync(s,V)}
 function lmZoom(el,f,cx,cy){const V=lmv(el.dataset.o),r=el.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,u=V.x+fx*V.w,v=V.y+fy*lmH(V.w);V.w=Math.max(22,Math.min(360,V.w*f));V.x=u-fx*V.w;V.y=v-fy*lmH(V.w);lmClamp(V);lmApply(el)}
 function lmDraw(el){try{el.innerHTML=mapInner(JSON.parse(el.dataset.o))}catch(e){}}
 function lmSelect(el,id,center){const V=lmv(el.dataset.o);V.sel=id||null;if(id&&center){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const p=px(f.pos[0],f.pos[1]);V.w=Math.min(V.w,90);V.x=p[0]-V.w/2;V.y=p[1]-lmH(V.w)/2;lmClamp(V)}}lmDraw(el)}
-document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||e.target.closest('.lm-leg,.lm-ctl,.lm-info'))return;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||e.target.closest('.lm-leg,.lm-ctl,.lm-info,.lm-att'))return;
   if(!lmD||lmD.el!==el)lmD={el,pts:new Map(),moved:false,hit:null,sx:e.clientX,sy:e.clientY};
   if(lmD.pts.size===0){lmD.sx=e.clientX;lmD.sy=e.clientY;lmD.moved=false;const pl=e.target.closest('.pl');lmD.hit=pl?pl.dataset.id:null}else lmD.moved=true;
   lmD.pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
@@ -21,13 +21,13 @@ document.addEventListener('pointerup',lmEnd);document.addEventListener('pointerc
 document.addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el)return;
   if(e.ctrlKey||e.metaKey){e.preventDefault();lmZoom(el,Math.exp(e.deltaY*.0025),e.clientX,e.clientY)}
   else if(Date.now()-lmHintT>6000){lmHintT=Date.now();toast(t('Usa Ctrl + rueda para hacer zoom en el mapa, o los botones + y −.','Use Ctrl + scroll to zoom the map, or the + and − buttons.'))}},{passive:false});
-document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||e.target.closest('.lm-leg,.lm-ctl,.lm-info'))return;lmZoom(el,.5,e.clientX,e.clientY)});
+document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||e.target.closest('.lm-leg,.lm-ctl,.lm-info,.lm-att'))return;lmZoom(el,.5,e.clientX,e.clientY)});
 document.addEventListener('keydown',e=>{const pl=e.target.closest&&e.target.closest('.lmap .pl');
   if(pl&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lmSelect(pl.closest('.lmap'),pl.dataset.id,true)}
   else if(e.key==='Escape'){document.querySelectorAll('.lmap').forEach(el=>{if(lmv(el.dataset.o).sel)lmSelect(el,null)})}});
 Object.assign(A,{
  lmz:(id,el)=>{const m=el.closest('.lmap');if(!m)return;const V=lmv(m.dataset.o);
-   if(id==='reset'){V.x=0;V.y=6;V.w=360;lmClamp(V);lmApply(m)}else{const r=m.getBoundingClientRect();lmZoom(m,id==='in'?.5:2,r.left+r.width/2,r.top+r.height/2)}},
+   if(id==='reset'){V.x=0;V.y=lmY0(360);V.w=360;lmClamp(V);lmApply(m)}else{const r=m.getBoundingClientRect();lmZoom(m,id==='in'?.5:2,r.left+r.width/2,r.top+r.height/2)}},
  lmclose:(id,el)=>{const m=el.closest('.lmap');if(m)lmSelect(m,null)},
  lmsel:(id,el)=>{const m=el.closest('.card')&&el.closest('.card').querySelector('.lmap');if(!m)return;lmSelect(m,id,true);m.scrollIntoView({block:'nearest',behavior:'smooth'})}
 });
@@ -48,3 +48,16 @@ function geoBuild(T){
   if(!fill)throw new Error('geo');return{fill,brd,coast}}
 function geoLoad(){if(GEO_P)return;GEO_P=(async()=>{for(const u of ['geo/countries-110m.json','https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json']){
   try{const r=await fetch(u);if(!r.ok)continue;GEO=geoBuild(await r.json());document.querySelectorAll('.lmap').forEach(el=>{if(!lmD)lmDraw(el)});return}catch(e){}}})()}
+
+/* ----- Teselas de fondo (CARTO «Dark Matter», datos © OpenStreetMap) teñidas de verde con CSS (.tl) -----
+   Se dibujan como <image> dentro del mismo SVG, con la misma proyección que los vuelos, así que hacen zoom y arrastre con el resto.
+   Si no cargan (sin conexión, bloqueo), debajo siguen las fronteras vectoriales de siempre. Para cambiar de proveedor: LM_TILE. */
+const LM_TILE=(z,x,y,r)=>'https://basemaps.cartocdn.com/dark_all/'+z+'/'+x+'/'+y+(r?'@2x':'')+'.png';
+function lmTiles(V,h){try{
+  const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200),ideal=Math.log2(cw/V.w*360/256),z=Math.max(1,Math.min(8,Math.round(ideal))),n=1<<z,ts=360/n,r=(window.devicePixelRatio||1)>1.4;
+  const x0=Math.max(0,Math.floor(V.x/ts)),x1=Math.min(n-1,Math.floor((V.x+V.w)/ts)),y0=Math.max(0,Math.floor(V.y/ts)),y1=Math.min(n-1,Math.floor((V.y+h)/ts));
+  if((x1-x0+1)*(y1-y0+1)>80)return'<g class="tl" data-k="-"></g>';
+  let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+LM_TILE(z,x,y,r)+'" x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
+  return'<g class="tl" data-k="'+[z,x0,x1,y0,y1,r?2:1].join('.')+'">'+o+'</g>'}catch(e){return'<g class="tl" data-k="-"></g>'}}
+/* Al arrastrar o hacer zoom solo cambia el viewBox; aquí se cargan las teselas nuevas si hace falta */
+function lmTileSync(s,V){const old=s.querySelector('.tl');if(!old)return;const h=lmH(V.w),tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=lmTiles(V,h);const nw=tmp.firstChild;if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)}
