@@ -1,0 +1,476 @@
+# NEXORA AIR VA · Manual del programador
+
+Documento para quien herede o amplíe la plataforma. Explica **qué hace cada pieza, dónde está y dónde tocar** para cambiarla. Complementa al `README.md` (funciones de cara al usuario/staff) y a `docs/SEGURIDAD.md` (límites de seguridad conocidos).
+
+> Datos de la organización: aerolínea virtual sin ánimo de lucro · ICAO `NXR` · IATA `ND` · callsign `NEXO` · dominio `nexoraair.com` · web en ES/EN.
+> Texto público/legal: solo se habla de «redes de vuelo para la simulación aérea».
+
+---
+
+## 1. Visión general
+
+La web es una **aplicación de una sola página (SPA) sin framework ni dependencias de build**. Todo el código de la interfaz está en JavaScript/HTML/CSS «a mano», repartido en ficheros de `src/` que un script (`build.sh`) **concatena en orden alfabético** para generar un único `public/index.html`.
+
+```
+Navegador ──► GitHub Pages (public/ estático, nexoraair.com)
+   │
+   ├──► Supabase (Irlanda): Auth + Postgres (RLS) + Storage + Edge Function `wx` + pg_cron
+   │        └─ pg_cron/pg_net consulta VATSIM e IVAO cada minuto y valida vuelos
+   │
+   └──► Raiola Networks (PHP): api.nexoraair.com
+            ├─ simbrief-firma.php  (firma del enlace a SimBrief; la clave vive SOLO aquí)
+            └─ simbrief-clave.php  (guarda la clave API de SimBrief)
+        + correo/DNS del dominio
+```
+
+- **No hay servidor propio de la app**: la lógica corre en el navegador; la base de datos protege con RLS.
+- **Dos modos**: *nube* (Supabase configurado en `public/config.js`) o *local* (sin config: todo en `localStorage`, útil para desarrollar).
+- **Modo demo** `?demo=1` carga datos de ejemplo y permite entrar como admin (`A.demo('NXR101')`) o piloto (`A.demo('NXR102')`). No existe para usuarios finales; es para pruebas.
+
+---
+
+## 2. Estructura del repositorio
+
+| Ruta | Qué es |
+|---|---|
+| `src/` | **Código fuente real** (lo que se edita). |
+| `public/` | Carpeta publicada. `index.html` se **genera** (no editar a mano). Contiene también `config.js`, `airports.csv`, `routes.csv`, `airport-info.json`, `geo/`, `img/`, `fonts/`, `vendor/supabase.min.js`, `robots.txt`, `sitemap.xml`. |
+| `supabase/schema.sql` | Esquema completo de la base de datos (tablas, funciones, RLS). Idempotente: se puede relanzar. |
+| `supabase/migrations/001…023_*.sql` | Cambios incrementales aplicados con el tiempo (ver §7). |
+| `supabase/functions/wx/` | Edge Function que sirve METAR/TAF. |
+| `tools/` | `build_airports.py`, `build_routes.py` (regeneran los CSV), `enviar-correo.php` (plantilla de envío de correo desde hosting). |
+| `data/` | Originales y datos de importación (p. ej. `tours_iniciales.json`, `tours_2027.json`). |
+| `docs/` | `SEGURIDAD.md`, este manual, dossier maestro y tablero de marca. |
+| `.github/workflows/pages.yml` | Despliegue automático a GitHub Pages en cada push a `main`. |
+| `build.sh` | Construye `public/index.html`. |
+| `README.md` | Documentación funcional larga. |
+
+### 2.1 Cómo se construye (`build.sh`)
+1. `cat src/*` (orden por nombre, `LC_ALL=C`) → `public/index.html`.
+2. Inserta al principio el `<head>` (SEO, Open Graph, JSON-LD, `<script src="config.js">`) y el `<noscript>`.
+3. Añade `</body></html>` al final.
+
+**Consecuencia importante:** el **orden alfabético de los ficheros es el orden de ejecución**. `01-head.html` (CSS) va primero, `12-boot.html` último. Un fichero solo puede usar lo que definen los anteriores *en el momento de ejecutar*; las funciones llamadas más tarde (al pulsar, al renderizar) sí pueden estar en ficheros posteriores. Si un `A.algo=` se ejecuta antes de `const A`, da «A is not defined» (lección aprendida: ponerlo en un fichero posterior a `10-actions-forms.js`).
+
+### 2.2 Despliegue
+- Push/merge a `main` → workflow `pages.yml`: `sh build.sh`, escribe `public/config.js` desde las *variables del repositorio* `SUPABASE_URL` y `SUPABASE_ANON_KEY`, y publica `public/`.
+- Si falla con «Deployment failed, try again later» es un error transitorio de GitHub: relanzar con `gh run rerun <id>`.
+- **Siempre ejecuta `sh build.sh` y sube también `public/index.html`** en el commit (el repositorio lo versiona).
+- Flujo de trabajo: rama desde `origin/main` → commit → PR a `main` → merge → despliegue.
+
+---
+
+## 3. Arquitectura de la aplicación (`src/`)
+
+### 3.1 Mapa de ficheros
+| Fichero | Contenido |
+|---|---|
+| `01-head.html` | `<style>` completo (variables CSS, tema oscuro/claro, componentes) y plantilla base. **Aquí se cambia el aspecto.** |
+| `02-data-state.js` | Datos base (`TYPES` aviones, `AP0` aeropuertos de la red, `FL0` vuelos oficiales, `RANKS`, remarks `REM_*`), estado `S`, `seed()`, `stats(pid)`, `save()`, `settle()` (puntos/XP/insignias), modo `DEMO`. |
+| `02b-cloud.js` | Sincronización con Supabase: `cloudStart/Pull/Push`, listas `CAR`, `COBJ`, `CATS`, `PSTRIP`. |
+| `02c-aircraft.js`, `02d-simbrief-types.js`, `02e-aircraft-class.js` | Catálogo de aeronaves, equivalencias SimBrief y clases (`cat:UL/L/M/H/J/TP/PI`; `acTags`, `acReqOk`). |
+| `03-engine.js` | Motor: distancias, tiempos, reservas (`rt()`, `apI`, `sbLink`), notificaciones, validación de vuelos. |
+| `04-public-views.js` | Páginas públicas (inicio, compañía, flota, destinos…). |
+| `05-portal-views.js`, `07-portal-views-2.js` | Vistas del portal del piloto (panel, vuelos, reservas, tours `vPTours`, logbook…). |
+| `06-routes-charter-fleet-tours.js` | Rutas, charter, flota y editor de tours (`toursPanel`). |
+| `08-staff-views.js`, `08b-core.js`, `08c-views.js`, `08d-pilot-file.js` | Panel de staff. `08b-core.js` define **permisos (`SPERM`), grupos de menú (`SG`, `PG`, `PTG`), `TABL`, `can()`, `isAdmin()`**. `08c-views.js` = Resumen (`vSDash`) y listados. `08d` = ficha del piloto. |
+| `09-router.js` | Mapas de rutas `PUB`/`POR`/`STF`, `render()`, cabecera/pie, tema, barra de redes. |
+| `10-actions-forms.js` | **Objetos `A` (acciones de clic) y `F` (envío de formularios)**. |
+| `11-actions-extra.js` … `11z4-…` | Extensiones por funcionalidad (ver §3.5). |
+| `12-boot.html` | Arranque: carga de estado, `cloudStart`, primer `render()`. |
+
+### 3.2 Estado global `S`
+Objeto único (`S`) con todo: `pilots, flights, fleet, tours, res (reservas), log (logbook), tx (puntos), notes (notificaciones), tickets, inc (incidentes), news, events, cal, chall (retos), rew (insignias), partners, dl (descargas), tut, lnk, ap (aeropuertos de la red), apo (ediciones de aeropuertos), docs (normativa/términos/privacidad), remarks, rankCfg, secCfg, audCfg, brand, routeCodes, maint…`
+
+Se guarda con `save()`: en modo nube dispara `cloudSaveSoon()`; en local escribe `localStorage`.
+
+### 3.3 Render y eventos
+- `render()` (en `09-router.js`) lee `location.hash`, decide vista y vuelca HTML en `#app`. **Todo se repinta como cadena HTML** (plantillas con backticks).
+- **Eventos delegados**: un elemento con `data-a="nombre"` ejecuta `A.nombre(...)` al clic; un `<form data-f="nombre">` ejecuta `F.nombre(...)` al enviar. Por eso para añadir un botón: `btn(texto,'accion','arg')` + `A.accion=…`.
+- Helpers de uso común: `render, done, toast, uid, esc` (escapar HTML **siempre** con datos de usuario), `t(es,en)` (texto bilingüe), `head, card, tbl, btn, pill`, `aud()` (auditoría interna), `modal()`, `err`, `can(perm)`, `isAdmin`, `me()`, `fd/fdt`, `saveBlob`, `stats(pid)`, `realPilots()`.
+- **Idiomas**: todo texto visible debe ir como `t('español','English')`.
+
+### 3.4 Rutas (hash sin barra)
+Definidas en `src/09-router.js`:
+- `PUB` (públicas): `inicio, compania, flota, destinos, rutas, operaciones, tours, pilotos, noticias, normativa, contacto, registro, login, redes`.
+- `POR` (portal piloto, requiere sesión): `portal, p-ops, p-vuelos, p-reservas, p-caso, p-rutas, p-charter, p-logbook, p-stats, p-perfil, p-logros, p-rankings, p-desafios, p-misiones, p-tours, p-eventos, p-calendario, p-noticias, p-soporte, p-incidentes, p-normativa, p-libreas, p-documentos, p-logos, p-certificados, p-redes`.
+- `STF` (staff): `s-dash, s-pilotos, s-operaciones, s-tours, s-rutas, s-contenido, s-aeropuertos, s-flota, s-charter, s-revision, s-incidentes, s-tickets, s-descargas, s-noticias, s-normativa, s-redes, s-integraciones, s-marca, s-roles, s-guiaadm, s-auditoria, s-auditorias…`
+
+**Añadir una página de staff nueva:**
+1. Escribe `function vSMiPagina(){ return head(...)+... }`.
+2. `STF['s-mipagina']=vSMiPagina;`
+3. Permiso: `SPERM['s-mipagina']='operaciones'` (o `'admin'`, `'sistema'`, `''` = cualquiera de staff).
+4. Menú: añade la clave a un grupo de `SG` (`sgAdd('s-marca','s-mipagina')` desde un fichero posterior) y etiqueta en `TABL['s-mipagina']=['Español','English']`.
+Ejemplo real: `11z3-auditorias.js`.
+
+### 3.5 Extensiones `11*` (qué hace cada una)
+| Fichero | Funcionalidad |
+|---|---|
+| `11b-actions-new.js` | Acciones nuevas generales (reservas, charter, etc.). |
+| `11c-cloud-actions.js` | Acciones que dependen de la nube (alta, recuperación, borrado de pilotos). |
+| `11d-pilot-actions.js` | Acciones del piloto (perfil, ajustes). |
+| `11e-airports.js` | Catálogo de aeropuertos: `APX` (global desde `airports.csv`, clave IATA, `[5]`=ICAO), `ICX`, edición `apo`, importar/reiniciar. |
+| `11f-intro.js` | Intro/animación de bienvenida. |
+| `11g-downloads.js` | Descargas (libreas, documentos, logos, certificados), subida a Storage `downloads`, script de reparto de rejilla. |
+| `11h-network.js` | Datos de redes (VATSIM/IVAO) y vuelos detectados. |
+| `11i-integraciones.js` | Integraciones configurables por staff (API, webhook, feed, servicio…). |
+| `11j-mapa.js` | Mapa del vuelo en curso. |
+| `11k-discord.js` | Envío de noticias a Discord. |
+| `11l-aviso.js` | Aviso/banner global. |
+| `11m-staff-extra.js` | Funciones extra del staff (pilotos, rangos, reportes…). El más grande. |
+| `11n-portal-extra.js` | Extras de portal + tutoriales. |
+| `11o-modelos.js` | Modelos de aeronave editables. |
+| `11q-retos-editables.js` | Retos editables. |
+| `11r-bienvenida.js` | Mensaje de bienvenida. |
+| `11s-metar.js` | METAR/TAF (llama a la Edge Function `wx`). |
+| `11t-resumen-vuelo.js` | Resumen tras el vuelo + mapa de ruta. |
+| `11u-aeropuertos-info.js` | Ficha de aeropuerto (`airport-info.json`). |
+| `11v-carnet.js` | Carnet de piloto (ID card). |
+| `11w-vap.js` | VAP / pase de abordar. |
+| `11x-recomendados.js` | Recomendaciones de vuelos. |
+| `11y-organigrama.js` | Organigrama de la compañía. |
+| `11y2-reloj.js` | Reloj UTC. |
+| `11z-guia.js` | Guías integradas (pilotos y administración): **aquí se actualiza el texto de ayuda**. |
+| `11z2-simbrief-api.js` | Integración SimBrief con firma (ver §6). |
+| `11z3-auditorias.js` | Auditorías VATSIM/IVAO: requisitos, PDF, CSV, cuenta atrás y alertas en Resumen. |
+| `11z4-tours-importar.js` | Importador JSON de tours + modal de etapas (`A.tourtog`). |
+
+> Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
+
+---
+
+## 4. Modelo de datos y sincronización
+
+### 4.1 Tablas principales (Supabase)
+- `profiles`: perfil público del piloto (estado `status`, rol `rol`, `net_ok`, código NXR…).
+- `profile_private`: datos privados (IDs VATSIM/IVAO/SimBrief, correo). Solo el propio piloto y el staff de pilotos.
+- `nx_docs(coll, id, owner, data jsonb, updated_at)`: **casi todo lo demás** (colección + id + dueño + JSON).
+- `net_cfg`, `net_reqs`, `net_sessions`, `net_diag`: seguimiento de redes y sesiones detectadas.
+- Storage bucket `downloads`: archivos de descargas.
+
+### 4.2 Cómo se sincroniza (`02b-cloud.js`)
+- `CAR`: colecciones guardadas como **una fila por elemento** (`flights` por `no`, `fleet` por `reg`, `tours` por `id`, `log`, `tx`, `res`, `tickets`…).
+- `COBJ`: objetos únicos guardados como fila `main`: `brand, docs, remarks, ap, routeCodes, apo, rankCfg, secCfg, audCfg`.
+- `CATS`: catálogos de staff (`flights, fleet, tours, social, roles, intg, news, events, cal, chall, partners, dl, notam, rew, guide, acal, tut, lnk, types`).
+- `PSTRIP`: campos del piloto que **no** van a `profiles.data` (van a otras tablas).
+- `cloudPull()` lee todo al entrar; `cloudPush()` escribe los cambios (agrupados con `cloudSaveSoon`, 500 ms).
+
+**Añadir una colección nueva sincronizada:**
+1. Declárala en `S` (en `seed()` y migración de estado si procede).
+2. Añádela a `CAR` (o a `COBJ` si es un objeto único) en `02b-cloud.js`.
+3. **Base de datos:** en `coll_kind(c)` y `coll_perm(c)` de `schema.sql` (y una migración nueva). *Las colecciones desconocidas se tratan como `secure` y `sistema` (solo admin)*, así que sin este paso un no-admin no podrá escribirla.
+4. Si el usuario pide **evitar cambios de esquema**, reutiliza una colección existente o un campo dentro de un objeto ya sincronizado.
+
+### 4.3 Seguridad (RLS)
+- `coll_kind(c)` → `public / shared / own / secure`; `coll_perm(c)` → permiso exigido (`pilotos, operaciones, flota, revision, soporte, noticias, redes, admin, sistema`).
+- Funciones `has_perm(p)`, `is_staff()`. Trigger `profiles_guard` impide que un piloto cambie `status`, `rol`, etc.
+- Limitaciones conocidas (logbook/puntos calculados en cliente, etc.): `docs/SEGURIDAD.md`.
+
+### 4.4 Permisos de staff
+- `SPERM` (en `08b-core.js`): página → permiso.
+- Roles: `DEF_ROLES` (Moderador, Operaciones, Comunicación) + roles personalizados creados en Staff → Roles. `rol==='admin'` lo puede todo.
+- `can(perm,p)` decide. Úsalo en vistas y acciones; **la barrera real es RLS**, el `can()` del cliente es solo UX.
+
+---
+
+## 5. Reglas de negocio clave
+
+### 5.1 Códigos de aeropuerto (ICAO como estándar)
+- Decisión del proyecto: **ICAO en todo**; IATA solo como dato informativo.
+- `S.ap` usa clave ICAO para aeropuertos de la red (`S.ap[k][0]` = IATA). `APX` (catálogo global) está indexado por IATA con `[5]`=ICAO; `ICX` mapea IATA→clave.
+- Helpers (`03-engine.js`, `02-data-state.js`, `11e`): `norm()` (IATA→clave), `icaoKey()` (ICAO→clave), `icaoOf()` (clave→ICAO), `apI`, `apIa` (IATA solo informativo).
+- Las reservas guardan `fromI`/`toI` (ICAO). Los formularios y listas de aeropuertos (`aplist()`) ofrecen ICAO.
+- El código interno de ruta (`routeCodes`, p. ej. `NX-MADBCN`) todavía usa letras IATA (pendiente opcional de pasar a ICAO).
+
+### 5.2 Vuelos, reservas y validación
+- Estados de reserva: reservada → en vuelo → completada/cancelada. El código de vuelo = ID del piloto (`NXR104`).
+- La validación se hace comparando con VATSIM/IVAO: `pg_cron` ejecuta `nx_net_poll()` cada minuto (`nx_net_ingest`, `nx_find_res`, `nx_net_finish` en `schema.sql`).
+- `nx_public_flights(limit)` alimenta el panel «Salidas» público.
+
+### 5.3 Puntos, XP, rangos y recompensas
+- `settle()` (`02-data-state.js`) concede puntos/XP al completar vuelos, tours, retos; recompensas en `S.rew` `{id,n,pts,xp,d,img}`.
+- Rangos: `RANKS` (Cadete → Comandante) con horas mínimas; editables vía `rankCfg` (`rkMin`).
+- `stats(pid)` calcula horas, vuelos, millas, etc.
+
+### 5.4 Tours
+Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
+- `type`: `permanent | seasonal | recurring | temporary` (las no permanentes llevan `from`/`to` `YYYY-MM-DD`).
+- `ac`: `cat:UL|L|M|H|J|TP|PI` o código de modelo; `acTags` / `acReqOk` (`02e-aircraft-class.js`).
+- `tourProg(tr,pid)` cuenta vuelos completados tras la inscripción **en orden de etapa**.
+- Editor: `toursPanel` en `06-routes-charter-fleet-tours.js`. Vista piloto: `vPTours()` en `07-portal-views-2.js` (tarjetas compactas; etapas en modal con `A.tourtog(id)`).
+- **Importar en bloque:** Staff → Tours → «Importar» con un JSON (formato en `data/tours_iniciales.json` / `data/tours_2027.json`; hasta 40 tours; sustituye por nombre; admite `badge{n,d,img}` y `remark`).
+- Distancias: etapas ≤ 800 nm recomendadas.
+
+### 5.5 Remarks de plan de vuelo
+- `REM_BASE='DOF/{DOF} REG/{REG} IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR'`; para tours/eventos basta un **nombre** (`remName`: mayúsculas, sin tildes, ≤ 40) → `REM_BASE+' RMK/TOUR '+nombre`. Código: `remFull/remName/remFix/remTpl` en `02-data-state.js`.
+
+### 5.6 Auditorías de red (`11z3-auditorias.js`)
+- Pestañas VATSIM / IVAO con requisitos oficiales (`AUD_REQ`), PDF (`miniPdf`) y CSV, y **cuenta atrás** (`audCfg`, `audDue`, `audAlerts`, `audCountdown`) que avisa en el Resumen (`vSDash`, `08c-views.js`).
+- VATSIM Partner: auditoría cada 90 días, 50 vuelos y 15 pilotos distintos en 90 días, respuesta en 10 días; baja tras la 2.ª auditoría fallida. Associate: cada 60 días, 50 vuelos y 10 pilotos, +20 % de crecimiento.
+- IVAO: ≥ 1 piloto activo y 1 hora de vuelo al mes; niveles de estrella 0–5; remark `IVAOVA/<ICAO>`; respuesta en 7 días.
+- Si cambian las normas de las redes, edita `AUD_REQ` y el texto de `11z-guia.js`.
+
+### 5.7 Mapa en vivo (`lmap`)
+- Dibujo: `mapInner()` en `08b-core.js`; zoom/arrastre y teselas en `11j-mapa.js`; estilos `.lmap*` en `01-head.html`.
+- Proyección **Web Mercator** (`px`, mundo = cuadrado 360×360). El mapa del resumen de vuelo (`11t`) usa la proyección plana antigua `pxE`.
+- **Teselas de fondo:** CARTO «Dark Matter» (datos © OpenStreetMap), cargadas como `<image>` en el mismo SVG (`lmTiles`, `lmTileSync`) y teñidas de verde con el filtro CSS `.lmap .tl`. Para cambiar de proveedor o de estilo: constante `LM_TILE`; para el tono: el `filter` de `.lmap .tl`. La atribución (`.lm-att`) es obligatoria.
+- Debajo de las teselas siguen las fronteras vectoriales (`public/geo/countries-110m.json`) como respaldo sin conexión.
+
+---
+
+## 6. Servicios externos y secretos
+
+**Regla de oro: ningún secreto en el repositorio, en `config.js` ni en el código web.**
+
+| Elemento | Dónde vive | Notas |
+|---|---|---|
+| Supabase URL + clave `anon` | Variables del repo (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `public/config.js` | La `anon` es pública por diseño; **nunca** la `service_role`. |
+| Clave API de **SimBrief** | Solo en `api.nexoraair.com/simbrief-clave.php` (Raiola) | La web llama a `simbrief-firma.php` para firmar (`SB_API` en `11z2-simbrief-api.js`). Términos de SimBrief: solo se genera el OFP al pulsar el usuario, sin sondeo, plan visible solo al piloto que lo genera. |
+| **Webhook de Discord** | Configuración del staff (integración) / servidor; **no** en el código | No lo copies a repositorio ni documentos. |
+| Correo | `tools/enviar-correo.php` (plantilla; el token se pone en el hosting, no en el repo) + `nx_mail` en `schema.sql` | |
+| Teselas del mapa | `basemaps.cartocdn.com` (CARTO, gratis con atribución) | Sin clave. Ver §5.7. |
+| METAR/TAF | Edge Function `supabase/functions/wx` | |
+| Navigraph | **No integrado** (decisión tomada). | |
+
+Hosting, DNS y correo del dominio: **Raiola Networks**. La web: GitHub Pages (dominio `nexoraair.com`).
+
+---
+
+## 7. Base de datos: schema y migraciones
+
+- `supabase/schema.sql`: estado completo actual. Se puede relanzar entero en el SQL Editor.
+- `supabase/migrations/`: se aplican **una vez, en orden** sobre bases ya creadas: `001_ids_nxr` (IDs NXR), `002/003` (limpieza de ejemplos), `004–007` (seguimiento de integraciones/reservas/desconexión), `008` (secciones nuevas), `009/010/023` (altas y correos), `011` (limpieza respuestas de red), `012` (vuelos públicos), `013` (tutoriales y notas), `014` (enlaces), `015` (aeropuertos OACI), `016` (modelos de aeronave), `017/018` (rangos editables), `019` (secCfg), `020` (docs admin), `021` (soporte), `022` (noticias→Discord).
+- Convención: nueva migración = siguiente número + cambio también reflejado en `schema.sql`.
+- El proyecto prefiere **evitar cambios de esquema**: antes de crear tablas/colecciones, comprueba si se puede resolver guardando en un objeto `COBJ` o campo existente.
+
+---
+
+## 8. Recetas: «quiero cambiar X, ¿dónde?»
+
+| Quiero… | Dónde |
+|---|---|
+| Cambiar colores, tipografías, tamaños | Variables y reglas en `src/01-head.html`. Fuentes en `public/fonts/`. |
+| Cambiar logo/imágenes | `public/img/` (y Staff → Marca para los logos editables). |
+| Cambiar textos de la portada o páginas públicas | `src/04-public-views.js` (siempre con `t('es','en')`). |
+| Textos de ayuda/guías | `src/11z-guia.js`. |
+| Textos legales (normativa, términos, privacidad) | Staff → Normativa (datos `S.docs`); sube versión para forzar nueva aceptación. Los textos por defecto están en `seed()`. |
+| Añadir un avión/modelo | `TYPES` (`02-data-state.js`), `02c-aircraft.js`, equivalencia SimBrief `02d`, clase `02e`; o desde Staff → Modelos (`11o`). |
+| Añadir/editar vuelos oficiales | Staff → Vuelos (datos en `S.flights`); iniciales en `FL0`. |
+| Aeropuertos y rutas globales | `public/airports.csv`, `public/routes.csv` (regenerar con `tools/build_airports.py` / `build_routes.py`); ediciones en Staff → Aeropuertos. |
+| Cambiar rangos y horas | Staff → Rangos (`rankCfg`) o `RANKS` en `02-data-state.js`. |
+| Reglas de puntos/XP | `settle()` y `stats()` en `02-data-state.js`; recompensas en `S.rew`. |
+| Nuevo permiso/área de staff | `SPERM`, `SG`, `TABL` (`08b-core.js`) + `coll_perm` en `schema.sql` si guarda datos nuevos. |
+| Añadir botón/acción | `data-a="mi"` + `A.mi=()=>{…}` (`10-actions-forms.js` o un `11*`). |
+| Añadir formulario | `<form data-f="mi">` + `F.mi=e=>{…}`; valida y escapa. |
+| Nueva página pública/portal | `PUB`/`POR` en `09-router.js` + vista + enlace de menú (`PG`/`PTG` en `08b-core.js`). |
+| Cambiar cómo se forma el remark | `REM_BASE`, `remFull/remName` (`02-data-state.js`). |
+| Cambiar requisitos de auditoría | `AUD_REQ` y textos en `11z3-auditorias.js`. |
+| SimBrief (enlace/firma) | `sbLink` (`03-engine.js`) y `11z2-simbrief-api.js`; PHP en Raiola. |
+| Validación de vuelos con VATSIM/IVAO | `nx_net_*` en `supabase/schema.sql` + `pg_cron`. |
+| SEO / metadatos / dominio | Cadena `HEAD` en `build.sh`, `public/robots.txt`, `public/sitemap.xml`. |
+| Despliegue | `.github/workflows/pages.yml` (copia en el repo). |
+
+---
+
+## 9. Desarrollo, pruebas y flujo de trabajo
+
+```sh
+sh build.sh                       # regenera public/index.html
+cd public && python3 -m http.server 8000
+# abrir http://localhost:8000/?demo=1  (datos de ejemplo, sin nube)
+```
+- En consola: `A.demo('NXR101')` (admin) o `A.demo('NXR102')` (piloto).
+- Pruebas automáticas: se han usado scripts **Playwright** que abren `?demo=1`, ejecutan acciones y comprueban el DOM/errores de consola. **Arranca el servidor HTTP en el mismo comando que lanza el test** (si no, el servidor muere entre comandos).
+- Nada se ha probado contra el Supabase real desde el entorno de desarrollo: tras cambios que toquen nube/RLS, prueba con una cuenta real.
+- Flujo Git: rama desde `origin/main`, commits pequeños, PR a `main`, merge, comprobar el despliegue en Actions.
+- Al tocar `src/`, **reconstruye y sube `public/index.html`** en el mismo commit.
+- Buenas prácticas del proyecto: textos `t()`, `esc()` en todo dato de usuario, no añadir dependencias externas, no meter secretos, no cambiar esquema salvo necesidad.
+
+---
+
+## 10. Cosas a tener en cuenta (deuda y avisos)
+
+1. Puntos y logbook se calculan en el navegador (ver `docs/SEGURIDAD.md`): un piloto técnico podría falsificarlos; la solución es mover `finalize()/settle()` al servidor.
+2. La visualización ICAO depende de que el aeropuerto tenga ICAO cargado.
+3. No existen categorías «cargo» ni «business jet»: los tours de esos tipos no exigen avión concreto. La categoría UL solo cuenta modelos de 1–2 plazas lentos creados por el staff.
+4. Código interno de ruta `NX-MADBCN` aún en IATA.
+5. Imágenes en base64 dentro de `nx_docs` (pesan): cuidar el tamaño.
+6. Eliminar pilotos desde el panel debe revisarse con `remove_pilot` y Supabase Auth.
+7. Pendientes funcionales: tema de nombres de flota, solicitar VATSIM Associate/Partner e IVAO, tutoriales en vídeo en Soporte, logo de SimBrief (con permiso escrito).
+
+---
+
+## Apéndice A · Índice de funciones y constantes por fichero
+(Generado automáticamente de `src/`. Usa `grep -n` para saltar a la definición.)
+
+### `01-head.html` (353 líneas, 54 KB)
+
+### `02-data-state.js` (181 líneas, 24 KB)
+- Funciones: `syncCh`, `applyApo`, `epau`, `rankOf`, `stats`, `tourProg`, `load`, `save`, `notify`, `notifyStaff`, `aud`, `bgOf`, `flightTx`, `addEntry`, `instances`, `seed`, `settle`
+- Constantes: `DAY`, `esc`, `pad`, `dUTC`, `iso`, `fz`, `fd`, `fdt`, `dIso`, `dayS`, `perSt`, `dRange`, `perPill`, `fh`, `loc`, `nf`, `nd`, `t`, `hs`, `mul`, `uid`, `TYPES`, `RANKS`, `AP0`, `FL0`, `TOURS0`, `LGR`, `ALLCH`, `DELWHY`, `delWhyLab`
+
+### `02b-cloud.js` (76 líneas, 10 KB)
+- Funciones: `cloudBlank`, `docsOf`, `psnapOf`, `pilotRows`, `fetchAll`, `cloudPull`, `boardRefresh`, `cloudPush`, `cloudSaveSoon`, `cloudStart`
+- Constantes: `CL`, `CAR`, `COBJ`, `CATS`, `loadSB`, `pidUid`, `PSTRIP`, `netPub`, `sortTs`, `remGet`, `remEmail`, `remSet`, `remStore`
+
+### `02c-aircraft.js` (34 líneas, 4 KB)
+- Funciones: `rebuildTypes`
+- Constantes: `ACAT`, `TYPES0`
+
+### `02d-simbrief-types.js` (3 líneas, 4 KB)
+- Constantes: `SBT`
+
+### `02e-aircraft-class.js` (17 líneas, 2 KB)
+- Funciones: `acTags`
+- Constantes: `AC_PI`, `AC_TP`, `AC_LJ`, `AC_HV`, `AC_SH`, `ACLS`, `acReqOk`, `acReqLab`, `acReqSel`
+
+### `03-engine.js` (136 líneas, 20 KB)
+- Funciones: `accepted`, `tick`, `whyNot`, `openReserve`, `doReserve`, `rlog`, `validated`, `cancelRes`, `rejectEntry`, `score`, `modal`, `go`, `loadData`, `importAirports`, `importRoutes`, `compat`, `openRoute`, `ownType`, `pickAc`, `acPopup`, `mkRes`, `remOf`, `radioNotice`, `sbOptQ`
+- Constantes: `ACTIVE`, `myRes`, `ui`, `$`, `pill`, `apI`, `apIa`, `rt`, `btn`, `card`, `tbl`, `fld`, `sel`, `ta`, `head`, `stPill`, `BITS`, `EQM`, `holds`, `bitOf`, `acSel`, `regLab`, `CALLSIGN`, `remDay`, `remD`, `evOf`, `regOf`, `radioCs`, `SB_BASE`, `sbNum`
+
+### `04-public-views.js` (58 líneas, 16 KB)
+- Funciones: `realFlights`, `boardRows`, `vCompania`, `vDestinos`, `routeList`, `vTours`, `vPilotosPub`, `vRegistro`, `vLogin`
+- Constantes: `LEGAL`, `gstats`, `tiles`, `nextFlights`, `icaoX`, `apFix`, `flRows`, `FH`, `rcode`, `vNoticias`, `vNormativa`, `CONTACT_MAIL`, `vContacto`
+
+### `05-portal-views.js` (98 líneas, 22 KB)
+- Funciones: `flightsView`, `pending`, `vDash`, `progRow`, `rankList`, `rankPos`, `vRankings`, `hofRows`, `sbOptForm`, `vCaso`, `vLogbook`
+- Constantes: `stateLabel`, `resRow`, `pendList`, `WID`, `SBSEL`, `sbSel`, `stNote`, `vReservas`
+
+### `06-routes-charter-fleet-tours.js` (50 líneas, 13 KB)
+- Funciones: `routesView`, `vCharter`, `vSFlota`, `readImg`, `toursPanel`
+- Constantes: `BN`, `maskTypes`, `aplist`, `acImg`, `acCard`, `vFlota`, `fdForm`, `fdGal`, `tbNew`
+
+### `07-portal-views-2.js` (68 líneas, 23 KB)
+- Funciones: `vStats`, `vPerfil`, `vLogros`, `vPTours`, `vMisiones`, `vEventos`, `vCalendario`, `vPNoticias`, `vSoporte`, `vIncidentes`, `vPNormativa`
+- Constantes: `tcChip`, `chView`, `vDesafios`, `cd`
+
+### `08-staff-views.js` (49 líneas, 23 KB)
+- Funciones: `vSPilotos`, `vSOperaciones`, `vSRevision`, `vSIncidentes`, `vSTickets`, `vSRutas`, `vSContenido`, `vSNoticias`, `vSNormativa`, `logosCard`
+- Constantes: `sk`, `PERN_`, `vSSeg`, `vSAud`, `rkCard`, `vSConfig`, `LOGOK`
+
+### `08b-core.js` (142 líneas, 28 KB)
+- Funciones: `nextPid`, `pidCheck`, `purgePilot`, `renamePid`, `ensure`, `applyBg`, `setFav`, `gcF`, `polyD`, `arc`, `liveFlights`, `lmClamp`, `mapInner`, `liveList`, `board`, `barcode`, `bpass`, `groupNav`, `tabsBar`
+- Constantes: `LAND_HEX`, `PERMS`, `SPERM`, `isAdmin`, `roleOf`, `isStaff`, `can`, `staffLabel`, `SOC`, `clone`, `DEF_ROLES`, `DEF_SOCIAL`, `PID_RE`, `pidNum`, `BR`, `brandLogo`, `logoImg`, `logoLight`, `markImg`, `PLANE`, `px`, `LM`, `lmH`, `lmv`, `liveMap`, `liveCard`, `iata`, `flip`, `STL`, `SG`
+
+### `08c-views.js` (115 líneas, 31 KB)
+- Funciones: `heroPass`, `vInicio`, `pilotCard`, `vSDash`, `agendaCard`, `adminCards`, `vSMarca`, `themeCard`, `bgCard`, `readPng`, `vSRoles`, `vSRedes`, `vSCharter`
+- Constantes: `permName`, `countUp`, `ACC`, `comoFunciona`, `accesos`, `socIcon`, `socCards`, `vRedes`, `BRF`, `socImgNow`, `socImgPrev`, `socImgFld`
+
+### `08d-pilot-file.js` (31 líneas, 6 KB)
+- Funciones: `pilotFile`
+- Constantes: `kv`, `HUBS`
+
+### `09-router.js` (51 líneas, 9 KB)
+- Funciones: `opsBar`, `netRail`, `themeRule`, `render`
+- Constantes: `OPSTABS`, `opsW`, `PUB`, `POR`, `STF`, `themeBtn`, `langBtn`, `NETS`, `logoTile`, `ptWin`, `partnersBar`, `netsBar`, `foot`, `gateCard`
+
+### `10-actions-forms.js` (139 líneas, 27 KB)
+- Funciones: `hp`
+- Constantes: `R_`, `done`, `A`, `err`, `DANG`, `F`
+
+### `11-actions-extra.js` (48 líneas, 6 KB)
+
+### `11b-actions-new.js` (83 líneas, 12 KB)
+- Funciones: `docBody`, `docxText`, `readBg`, `readLogo`
+- Constantes: `_pdfU`
+
+### `11c-cloud-actions.js` (39 líneas, 8 KB)
+- Funciones: `nxLinkNotice`, `cloudHook`
+- Constantes: `vNuevaClave`
+
+### `11d-pilot-actions.js` (40 líneas, 4 KB)
+
+### `11e-airports.js` (59 líneas, 11 KB)
+- Funciones: `apAll`, `apFilter`, `vSAeropuertos`, `apRemapRT`
+- Constantes: `APPG`, `stdPill`, `hubPill`
+
+### `11f-intro.js` (54 líneas, 6 KB)
+- Funciones: `introSeen`, `showIntro`
+
+### `11g-downloads.js` (117 líneas, 19 KB)
+- Funciones: `dlHref`, `vPDl`, `dlBtn`, `certList`, `vPCert`, `certCanvas`, `certDraw`, `certJpegBytes`, `pdfFromJpeg`, `saveBlob`, `vSDescargas`
+- Constantes: `DLCAT`, `fsz`, `dlGet`, `certKind`, `certName`, `certId`, `loadImg`, `certBadge`, `certFile`, `dlRead`
+
+### `11h-network.js` (15 líneas, 2 KB)
+- Funciones: `netCard`
+- Constantes: `kmNm`, `netId`
+
+### `11i-integraciones.js` (34 líneas, 8 KB)
+- Funciones: `vSIntegr`, `netDiagCard`
+- Constantes: `INTK`, `intGet`
+
+### `11j-mapa.js` (51 líneas, 5 KB)
+- Funciones: `lmApply`, `lmZoom`, `lmDraw`, `lmSelect`, `geoBuild`, `geoLoad`
+- Constantes: `lmEnd`
+
+### `11k-discord.js` (26 líneas, 3 KB)
+- Funciones: `dcLoad`, `dcHtml`, `dcPaint`
+- Constantes: `DC`, `dcGid`, `dcSt`, `dcCard`, `dcLink`
+
+### `11l-aviso.js` (32 líneas, 4 KB)
+- Funciones: `stoBar`, `codeFree`
+- Constantes: `stoCard`
+
+### `11m-staff-extra.js` (171 líneas, 47 KB)
+- Funciones: `csvDownload`, `vSNotam`, `vSHoras`, `vSExport`, `actRows`, `vSActividad`, `repList`, `vSReportes`, `vSRecomp`, `vSACal`, `vSPagina`
+- Constantes: `DAYMS`, `ico2`, `isoLoc`, `parseLoc`, `confirmModal`, `realPilots`, `NSEV`, `nsev`, `notamAct`, `notamCard`, `medalImg`, `NXM_BODY`, `medalDef`, `NXM_URI`, `medalOr`, `NXB`, `earnedBadges`, `medalsOf`, `medalsCard`, `spent`, `RWST`, `rwPts`, `rwOpts`, `rwUse0`, `rwUse`, `ACK`, `scrollEnd`, `delFrom`, `sgAdd`, `noHead`
+
+### `11n-portal-extra.js` (105 líneas, 17 KB)
+- Funciones: `vidParse`, `vidHtml`, `tufHtml`, `tufBlob`, `vPTut`, `tufForm`, `vSTut`, `vPEnlaces`, `vSEnlaces`
+- Constantes: `remLine`, `TUT0`, `TUFMAX`, `tufKind`, `tufVid`, `tufSrc`, `tufIco`, `tufFind`, `tufRead`
+
+### `11o-modelos.js` (36 líneas, 7 KB)
+- Funciones: `mdOpts`, `vModelos`
+- Constantes: `mdUse`, `MF_RX`, `mfGuess`, `mdName`
+
+### `11q-retos-editables.js` (19 líneas, 2 KB)
+
+### `11r-bienvenida.js` (4 líneas, 0 KB)
+- Funciones: `bienv`
+
+### `11s-metar.js` (18 líneas, 2 KB)
+- Funciones: `wxIds`, `wxFetch`, `wxSum`, `wxBlock`, `wxCard`
+- Constantes: `WXC`
+
+### `11t-resumen-vuelo.js` (14 líneas, 2 KB)
+- Funciones: `routeMap`, `vueloCard`
+
+### `11u-aeropuertos-info.js` (13 líneas, 2 KB)
+- Funciones: `apInfoLoad`, `apInfoBlock`, `apInfoCard`
+- Constantes: `SURF`, `SURF_EN`
+
+### `11v-carnet.js` (9 líneas, 1 KB)
+- Funciones: `pfotoFit`
+
+### `11w-vap.js` (40 líneas, 8 KB)
+- Funciones: `vapRoster`, `vapActivity`, `platBlock`
+- Constantes: `VAP_MAIL`, `rgpdBox`, `ageCheck`, `rgpdCheck`, `piracyCard`, `myPlats`
+
+### `11x-recomendados.js` (10 líneas, 1 KB)
+- Funciones: `recList`, `recCard`
+
+### `11y-organigrama.js` (52 líneas, 8 KB)
+- Funciones: `vSOrg`
+- Constantes: `ORG_AREAS`, `ORG_ROLES`, `orgRole`, `orgList`, `orgBy`, `orgBox`, `orgChart`, `orgPublic`
+
+### `11y2-reloj.js` (11 líneas, 1 KB)
+- Funciones: `clockTick`, `clockMount`
+- Constantes: `clkTxt`
+
+### `11z-guia.js` (108 líneas, 26 KB)
+- Funciones: `gdMd`, `gdMdOf`, `gdTabs`, `gdDefault`, `gdRoleBlocks`, `gdRole`, `vSGuiaAdm`, `vSGuiaEd`
+- Constantes: `GD_UL`, `GD_OL`, `GD_P`, `GD_GEN`, `GD_PERM`, `GD_ADMIN`, `GD_ALL`, `gdKey`, `gdLoad`, `gdSave`, `gdItems`, `gdOv`, `gdLines`, `gdIn`, `gdBody`, `GD_PN`
+
+### `11z2-simbrief-api.js` (38 líneas, 4 KB)
+- Funciones: `sbJsonp`, `sbLeft`, `sbPlanView`
+- Constantes: `SB_API`
+
+### `11z3-auditorias.js` (110 líneas, 19 KB)
+- Funciones: `audData`, `miniPdf`, `audPdf`, `audCsvP`, `audCsvV`, `audDue`, `audAlerts`, `vSAudRed`
+- Constantes: `AUD_NETS`, `AUD_REQ`, `ivaoStar`, `audQ`, `audCsv`, `audShort`, `AUD_CYC`, `audCfg`, `audCountdown`, `audNote`
+
+### `11z4-tours-importar.js` (29 líneas, 3 KB)
+- Funciones: `tbImport`
+- Constantes: `TBI_MAX`, `tbImpBtn`
+
+### `12-boot.html` (9 líneas, 0 KB)

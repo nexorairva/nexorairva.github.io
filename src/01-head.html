@@ -210,6 +210,7 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .lmap{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 100% at 50% 0,#0F3A27 0,#06150E 70%);border:1px solid rgba(126,211,33,.22);box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
 .lmap svg{display:block;width:100%;height:auto;aspect-ratio:360/136;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .lmap svg.zm{touch-action:none}.lmap.drag svg{cursor:grabbing}
+.lmap .tl{filter:sepia(1) hue-rotate(78deg) saturate(2) brightness(1.05);pointer-events:none}.lmap .tl image{pointer-events:none}.lm-att{position:absolute;left:8px;bottom:4px;font-size:10px;color:rgba(210,240,220,.7);background:rgba(4,14,9,.55);padding:1px 6px;border-radius:6px;z-index:2}.lm-att a{color:inherit;text-decoration:none}.lm-att a:hover{text-decoration:underline}
 .lmap .ks{transform:scale(var(--k,1))}.lmap .hit{fill:transparent;stroke:none;cursor:pointer}.lmap .pl{cursor:pointer;outline:none}
 .lmap .pl:focus-visible .hit{stroke:var(--lime);stroke-width:.6;fill:rgba(126,211,33,.12)}
 .lmap .pl.sel .ring{stroke-width:.9;opacity:1}.lmap .pl.sel path{fill:var(--lime)!important}.lmap .rt.sel{stroke:rgba(255,255,255,.7);stroke-width:calc(.5px*var(--k,1))}.lmap .fl.sel{stroke-width:calc(1.1px*var(--k,1))}
