@@ -210,6 +210,10 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 - IVAO: ≥ 1 piloto activo y 1 hora de vuelo al mes; niveles de estrella 0–5; remark `IVAOVA/<ICAO>`; respuesta en 7 días.
 - Si cambian las normas de las redes, edita `AUD_REQ` y el texto de `11z-guia.js`.
 
+### 5.8 Certificados
+- Automáticos: `settle()` crea un registro de puntos `tx` con ref `tour:`/`ev:`/`ch:`; `certList(pid)` (`11g-downloads.js`) los lista y `certDraw` dibuja el PNG/PDF en el navegador.
+- Manuales: Staff → Operaciones → **Certificados** (`11z5-certificados-staff.js`): emitir (ref `cm:<tipo>:<id>`, `settle()` no los toca), reenviar aviso, ver/descargar y revocar. Escribir en `tx` de otro piloto exige el permiso `revision` (RLS).
+
 ### 5.7 Mapa en vivo (`lmap`)
 - Dibujo: `mapInner()` en `08b-core.js`; zoom/arrastre y teselas en `11j-mapa.js`; estilos `.lmap*` en `01-head.html`.
 - Proyección **Web Mercator** (`px`, mundo = cuadrado 360×360). El mapa del resumen de vuelo (`11t`) usa la proyección plana antigua `pxE`.

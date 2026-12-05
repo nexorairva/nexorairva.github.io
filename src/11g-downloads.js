@@ -8,8 +8,8 @@ function vPDl(cat){const L=S.dl.filter(x=>x.cat===cat).sort((a,b)=>b.ts-a.ts),T=
   return head(t(...T),hint)+(L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>${esc(x.n)}</h3>${x.ac?pill(x.ac):''}</div>${x.d?`<p class="muted">${esc(x.d)}</p>`:''}<p class="muted mono">${x.fname?esc(x.fname)+' · ':''}${x.size?fsz(x.size)+' · ':''}${fd(x.ts)}</p>${dlBtn(x)}</div>`).join('')}</div>`:card('',`<p class="muted pad">${t('Todavía no hay archivos en esta sección. El staff los irá publicando.','There are no files in this section yet. Staff will publish them.')}</p>`))}
 function dlBtn(x){return x.kind==='link'?`<a class="btn pri sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" download>${t('Descargar','Download')} ↓</a>`:btn(t('Descargar','Download')+' ↓','dlget',x.id,'pri sm')}
 /* ---- certificados ---- */
-function certList(pid){return S.tx.filter(x=>x.pilot===pid&&/^(tour|ev|ch):/.test(x.ref)&&!/^ch:lg-/.test(x.ref)).sort((a,b)=>b.ts-a.ts)}
-const certKind=r=>r.startsWith('tour:')?['Tour','Tour']:r.startsWith('ev:')?['Evento','Event']:['Desafío','Challenge'];
+function certList(pid){return S.tx.filter(x=>x.pilot===pid&&/^(tour|ev|ch|cm):/.test(x.ref)&&!/^ch:lg-/.test(x.ref)).sort((a,b)=>b.ts-a.ts)}   /* cm: = certificado emitido a mano por el staff (11z5-certificados-staff.js) */
+const certKind=r=>{r=r.replace(/^cm:/,'');return r.startsWith('tour:')?['Tour','Tour']:r.startsWith('ev:')?['Evento','Event']:r.startsWith('otro:')?['Logro','Achievement']:['Desafío','Challenge']};
 const certName=x=>(x.why||'').replace(/^[^:]*:\s*/,'');
 const certId=(pid,ref)=>{let h=0;const s=pid+'|'+ref;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return 'NXR-C-'+pid.replace(/\D/g,'')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(0,6)};
 function vPCert(){const p=me(),L=certList(p.id);
