@@ -119,8 +119,8 @@ const F={
   S.chall.push({id:uid(k),k,n,m,g,per,pts,xp,ac:d.get('ac')||undefined,rw:d.get('rw')||undefined});syncCh();aud('Creó reto',n);done(t('Reto creado','Challenge created'))},
  ncal:d=>{S.cal.push({id:uid('c'),type:d.get('k'),n:d.get('n'),ts:Date.parse(d.get('s'))});aud('Añadió al calendario',d.get('n'));done(t('Añadido','Added'))},
  rem:d=>{Object.keys(S.remarks).forEach(k=>S.remarks[k]=d.get(k));aud('Actualizó remarks');done(t('Remarks guardados','Remarks saved'))},
- nnw:d=>{const id=d.get('id'),o={n:(d.get('n')||'').trim(),b:(d.get('b')||'').trim(),aud:d.get('aud'),rel:d.get('rel')?1:0};if(!o.n||!o.b)return;
-  if(id){const n=S.news.find(x=>x.id===id);if(!n)return;Object.assign(n,o,{edited:Date.now()});ui.nw=null;aud('Editó noticia',o.n);done(t('Noticia actualizada','News updated'))}
+ nnw:d=>{const id=d.get('id'),o={n:(d.get('n')||'').trim(),b:(d.get('b')||'').trim(),aud:d.get('aud'),rel:d.get('rel')?1:0};if(!o.n||!o.b)return;{const ob=id?(S.news.find(x=>x.id===id)||{}).banner:'';o.banner=(ui.nwBn!==undefined?ui.nwBn:ob)||undefined;ui.nwBn=undefined}
+  if(id){const n=S.news.find(x=>x.id===id);if(!n)return;Object.assign(n,o,{edited:Date.now()});if(!o.banner)delete n.banner;ui.nw=null;aud('Editó noticia',o.n);done(t('Noticia actualizada','News updated'))}
   else{S.news.push(Object.assign({id:uid('n'),ts:Date.now()},o));aud('Publicó noticia',o.n);done(t('Publicado','Published'))}},
  ndel:d=>{const id=d.get('id'),n=S.news.find(x=>x.id===id);if(!n)return;S.news=S.news.filter(x=>x.id!==id);if(ui.nw&&ui.nw.id===id)ui.nw=null;aud('Eliminó noticia',n.n);done(t('Noticia eliminada','News deleted'))},
  ngr:d=>{S.groups.push({n:d.get('n'),m:d.getAll('m')});aud('Creó grupo',d.get('n'));done(t('Grupo creado','Group created'))},
