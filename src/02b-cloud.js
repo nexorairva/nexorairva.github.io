@@ -71,5 +71,6 @@ async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anon
     CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(window.nxRecMode!=='ok'){window.nxRecMode='ok';if(location.hash==='#nueva-clave')render();else location.hash='nueva-clave'}},900)});
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
-    setInterval(async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull();if(r===1)render();else if(r===2)boardRefresh()}catch(e){}},45000);
+    const nxSync=async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull();if(r===1)render();else if(r===2)boardRefresh()}catch(e){}};
+    setInterval(nxSync,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nxSync()});   /* al volver a la pestaña se sincroniza al momento (en segundo plano no se consulta) */
     return true}catch(e){console.error(e);CL.on=false;return false}}
