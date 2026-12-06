@@ -15,7 +15,7 @@ const A={
  rsv:id=>openReserve(id),
  favr:id=>{const p=me();p.fav=p.fav.includes(id)?p.fav.filter(x=>x!==id):[...p.fav,id];done()},
  case:id=>{ui.case=id;go('p-caso')},
- checkin:id=>{const r=R_(id);r.status='checkedin';r.checkin=Date.now();rlog(r,t('Check-in completado','Check-in completed'));if(r.sbGen)window.open(sbLink(r),'_blank','noopener');done()},
+ checkin:id=>{const r=R_(id);r.status='checkedin';r.checkin=Date.now();rlog(r,t('Check-in completado','Check-in completed'));if(r.sbGen&&!r.sbPlan&&!r.sbOpened)window.open(sbLink(r),'_blank','noopener');done()},
  sbauto:id=>{const r=R_(id);if(!r)return;delete r.sbOpt;rlog(r,t('Opciones del briefing: todo en Auto','Briefing options: all Auto'));done()},
  plat:id=>{const r=R_(id);if(r.sbGen){toast(t('La red no se puede cambiar una vez generado el briefing de SimBrief.','The network cannot be changed once the SimBrief briefing has been generated.'));return}r.platform=r.platform==='VATSIM'?'IVAO':'VATSIM';rlog(r,t('Plataforma cambiada a ','Platform changed to ')+r.platform);done()},
  cancel:id=>{cancelRes(R_(id));ui.case=null;save();go('portal');toast(t('Reserva cancelada','Booking cancelled'))},
