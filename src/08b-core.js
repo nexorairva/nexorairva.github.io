@@ -66,6 +66,7 @@ function applyBg(){try{const b=BR();let st=document.getElementById('bgstyle');if
   if(st.textContent!==css)st.textContent=css}catch(e){}}
 function setFav(){applyBg();try{const f=BR().favicon;if(!f)return;let l=document.getElementById('fav-dyn');if(!l){l=document.createElement('link');l.id='fav-dyn';l.rel='icon';document.head.appendChild(l)}l.href=f}catch(e){}}   /* el favicon por defecto va fijo en el HTML (lo lee Google); aquí solo se aplica el personalizado del staff */
 /* ----- mapa ----- */
+const PLANE_M='M0-6C.7-6 1-4.8 1-3.6V-1.6L5.6 1.4V2.5L1 1.2.9 3.8 2.4 5V5.9L0 5.3-2.4 5.9V5L-.9 3.8-1 1.2-5.6 2.5V1.4L-1-1.6V-3.6C-1-4.8-.7-6 0-6ZM2.2-1.5h1v2.2h-1ZM-3.2-1.5h1v2.2h-1Z';/* silueta moderna de avión de línea para el mapa en vivo */
 const PLANE='M0-4.2 .9-1.4 4.6 .9V2.1L.9 1 .6 3.2 1.9 4.2V5L0 4.5-1.9 5V4.2L-.6 3.2-.9 1-4.6 2.1V.9L-.9-1.4Z';
 let _land;function land(){if(_land)return _land;let s='';LAND_HEX.split(',').forEach((h,r)=>{const b=[...h].map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('').slice(-180);for(let c=0;c<180;c++)if(b[c]==='1')s+='M'+(c*2+1)+' '+(r*2+1)+'h0'});return _land=s}
 function gcF(A,B){const r=Math.PI/180,a1=A[0]*r,o1=A[1]*r,a2=B[0]*r,o2=B[1]*r,d=2*Math.asin(Math.sqrt(Math.sin((a2-a1)/2)**2+Math.cos(a1)*Math.cos(a2)*Math.sin((o2-o1)/2)**2));
@@ -98,8 +99,10 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     const wl=f.wp&&f.wp.length>1?f.wp:null;let dR=arc(A,B,0,1),dF=arc(A,q,0,1);
     if(wl){let k=0,bd=1e9;wl.forEach((w,i)=>{const d=(w[0]-q[0])**2+((w[1]-q[1])*Math.cos(q[0]*Math.PI/180))**2;if(d<bd){bd=d;k=i}});   /* ruta del plan de SimBrief: hecho = hasta el punto más cercano al avión */
       dR=polyD(wl);dF=polyD(wl.slice(0,k+1).concat([[q[0],q[1]]]))}
-    g+='<path d="'+dR+'" class="rt'+(wl?' wp':'')+(sel?' sel':'')+'"/><path d="'+dF+'" class="fl '+f.pl+(sel?' sel':'')+'"/>';
-    pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.78)"><path d="'+PLANE+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
+    const p0=wl?px(wl[0][0],wl[0][1]):px(A[0],A[1]),gid='tg'+f.id.replace(/\W/g,''),far=Math.hypot(p[0]-p0[0],p[1]-p0[1])>1;   /* estela: se desvanece hacia el origen */
+    if(far)g+='<defs><linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="'+p0[0]+'" y1="'+p0[1]+'" x2="'+p[0]+'" y2="'+p[1]+'"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset=".55" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="1"/></linearGradient></defs>';
+    g+='<path d="'+dR+'" class="rt'+(wl?' wp':'')+(sel?' sel':'')+'"/><path d="'+dF+'" class="fl '+f.pl+(sel?' sel':'')+'"'+(far?' style="stroke:url(#'+gid+')"':'')+'/>';
+    pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.72)"><path d="'+PLANE_M+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><circle r="1.1" class="ap ks"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g>'});
   const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length,h=lmH(V.w);
   const sf=F.find(f=>f.id===V.sel);let info='';
