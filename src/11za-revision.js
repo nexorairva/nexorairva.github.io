@@ -6,7 +6,7 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
   nrm=x=>String(x||'').toUpperCase().split(/\s+/).filter(Boolean),
   rmk=(()=>{try{const src=res||e;let x=remOf(src);const d=new Date(e.depTs||Date.now()),ds=String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');x=String(x).replace(/\{DOF\}/g,ds);if(/\{REG\}/.test(x))x=x.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(x))x+=' DOF/'+ds;return x}catch(_){return ''}})(),
   real=String(e.rmk||'').trim(),
-  miss=real&&rmk?nrm(rmk).filter(w=>!nrm(real).includes(w)):[],
+  miss=real&&rmk?nrm(rmk).filter(w=>!/^OPR\//.test(w)&&w!=='AIR'&&!nrm(real).includes(w)):[],
   rmkBlock=real?`<p style="margin:4px 0 0"><code class="mono" style="word-break:break-word">${esc(real)}</code> ${miss.length?pill(t('Faltan: ','Missing: ')+esc(miss.join(' ')),'warn'):pill(t('Correcto','Correct'),'good')}</p><p class="muted" style="margin:4px 0 0;font-size:.85em">${t('Leído del plan de vuelo en ','Read from the flight plan on ')+esc(e.platform||'la red')+'. '+t('Esperado: ','Expected: ')}<span class="mono">${esc(rmk)}</span></p>`:`<p class="muted" style="margin:4px 0 0">${t('No consta el remark real de este vuelo (solo se guarda en vuelos detectados desde la actualización). ','The actual remark of this flight is not available (only saved for flights detected since the update). ')}${rmk?t('Remark que le correspondía: ','Remark that applied: ')+'<code class="mono" style="word-break:break-word">'+esc(rmk)+'</code>':''}</p>`;
   modal(t('Reporte del vuelo ','Flight report ')+esc(e.no),
    `<div class="stack pad">

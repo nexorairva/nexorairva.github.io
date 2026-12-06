@@ -29,7 +29,7 @@ function sbPlanView(r,live){const p=r.sbPlan;if(!p)return '';
       const f=document.createElement('form');f.method='get';f.action='https://www.simbrief.com/ofp/ofp.loader.api.php';f.target='SBworker';f.style.display='none';
       const add=(n,v)=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)};
       q.forEach((v,k)=>{if(k==='orig'||k==='dest'||k==='type'||k==='pid')add(k==='pid'?'pid':k,v)});
-      const so=r.sbOpt||{};['airline','fltnum','reg','callsign','cpt','manualrmk','pax','fl','altn','route','civalue'].forEach(k=>{if(q.get(k)!==null)add(k,q.get(k))});add('units',so.units||q.get('units')||'KGS');SBSEL.forEach(k=>{if(k!=='units'&&so[k])add(k,so[k])});
+      const so=r.sbOpt||{};['airline','fltnum','reg','callsign','cpt','manualrmk','acdata','pax','fl','altn','route','civalue'].forEach(k=>{if(q.get(k)!==null)add(k,q.get(k))});add('units',so.units||q.get('units')||'KGS');SBSEL.forEach(k=>{if(k!=='units'&&so[k])add(k,so[k])});
       add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
       document.body.appendChild(f);f.submit();f.remove();
       toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
