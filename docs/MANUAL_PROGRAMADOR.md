@@ -243,9 +243,9 @@ Buzón con conversaciones en el portal (`#p-mensajes`, pestaña «Mensajes» con
 - **Datos**: tablas `nx_threads`, `nx_thread_members`, `nx_msgs`, `nx_blocks`, `nx_msg_reports` (migración `027_mensajeria.sql`). Tienen RLS activada y **ninguna política**: todo el acceso va por las funciones `nx_msg_inbox`, `nx_msg_thread`, `nx_msg_unread`, `nx_msg_send`, `nx_msg_reply`, `nx_msg_broadcast`, `nx_msg_archive`, `nx_msg_block(s)`, `nx_msg_report(s)`, `nx_msg_resolve`, `nx_msg_thread_mod` (security definer). El cliente hace sondeo cada 20 s del contador.
 - **Modo demo**: mismo API (`MBX`) sobre `S.mbd` (localStorage); en demo el staff puede usar el buzón aunque su cuenta de sistema no esté «Active».
 
-### 5.13 Red de vuelo opcional
+### 5.13 Plataforma preferida opcional
 
-La «Plataforma preferida» puede ser **Ninguna** (`platform:''`) en el alta, en el perfil del piloto y en la ficha del staff; entonces no se exige ID de VATSIM/IVAO ni aparece el aviso «Sin aprobar». La migración `028_red_opcional.sql` actualiza `handle_new_user` para que el alta sin plataforma no se convierta en VATSIM.
+La «Plataforma preferida» puede quedar en **Sin preferencia** (`platform:''`) en el alta, el perfil y la ficha del staff, pero **siempre es obligatorio al menos un ID de red** (VATSIM o IVAO). Si se elige una preferida, su ID es obligatorio. La migración `028_red_opcional.sql` actualiza `handle_new_user` para que el alta sin preferencia no se convierta en VATSIM.
 
 ## 6. Servicios externos y secretos
 

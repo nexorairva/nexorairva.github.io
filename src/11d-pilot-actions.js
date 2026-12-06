@@ -26,6 +26,7 @@ Object.assign(F,{
    if(!/^[A-Za-z0-9_]{3,40}$/.test(v.user))return err('pdata-err',t('Usuario: 3 a 40 letras, números o _.','Username: 3 to 40 letters, digits or _.'));
    if(!CL.on&&S.pilots.some(x=>x.id!==id&&(x.user||'').toLowerCase()===v.user.toLowerCase()))return err('pdata-err',t('Ese usuario ya existe.','That username already exists.'));
    for(const k of ['vatsim','ivao','simbrief'])if(v[k]&&!/^\d{5,8}$/.test(v[k]))return err('pdata-err',t('Los ID de red y de SimBrief son de 5 a 8 cifras.','Network and SimBrief IDs are 5 to 8 digits.'));
+   if(!v.vatsim&&!v.ivao)return err('pdata-err',t('Indica al menos un ID de red de vuelo (VATSIM o IVAO).','Enter at least one flight network ID (VATSIM or IVAO).'));
    if(v.platform&&!v[v.platform==='VATSIM'?'vatsim':'ivao'])return err('pdata-err',t('Indica el ID de la plataforma preferida.','Enter the ID of the preferred platform.'));
    if(!CL.on){const em=g('email');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return err('pdata-err',t('Correo no válido.','Invalid email.'));v.email=em}
    if(d.has('status'))v.status=g('status');

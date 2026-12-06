@@ -71,6 +71,7 @@ const F={
   const cn=(d.get('code')||'').trim();if(cn&&!/^[0-9]{3,4}$/.test(cn))return err('reg-err',t('El ID son 3 o 4 cifras, o déjalo vacío.','The ID is 3 or 4 digits, or leave it empty.'));
   if(cn&&!(await codeFree(cn)))return err('reg-err',t('Ese ID de piloto ya está en uso. Elige otro.','That pilot ID is already taken. Choose another one.'));
   if(pl&&!id)return err('reg-err',t('Indica tu ID de ','Enter your ')+pl+t('.',' ID.'));
+  if(!d.get('vatsim')&&!d.get('ivao'))return err('reg-err',t('Indica al menos un ID de red de vuelo (VATSIM o IVAO).','Enter at least one flight network ID (VATSIM or IVAO).'));
   const p={id:cn?'NXR'+cn:nextPid(),name:d.get('name').trim(),country:d.get('country').toUpperCase(),user:u,email:d.get('email'),pass:await hp(d.get('pass')),platform:pl,vatsim:d.get('vatsim')||'',ivao:d.get('ivao')||'',simbrief:(d.get('simbrief')||'').trim(),age16:true,netOk:false,hub:'LEMD',status:'Pending',joined:Date.now(),fav:[],favT:[],badges:[]};
   S.pilots.push(p);aud('Nueva solicitud de alta',p.id);notifyStaff('pilotos','Nueva alta pendiente de revisión: '+p.name+' ('+p.id+')','New sign-up pending review: '+p.name+' ('+p.id+')','s-pilotos');save();go('login');toast(t('Solicitud enviada. El staff revisará tu plataforma.','Request sent. Staff will review your platform.'))},
  login:async d=>{const u=d.get('user').trim().toLowerCase(),k=S.att[u]||{n:0,until:0};
@@ -90,6 +91,7 @@ const F={
   S.res.push(r);ui.case=r.id;save();go('p-caso')},
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
+  if(!ids.vatsim&&!ids.ivao)return toast(t('Indica al menos un ID de red de vuelo (VATSIM o IVAO).','Enter at least one flight network ID (VATSIM or IVAO).'));
   const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
   p.platform=use.includes(p.platform)?p.platform:(use[0]||'');
   p.vatsim=ids.vatsim;p.ivao=ids.ivao;
