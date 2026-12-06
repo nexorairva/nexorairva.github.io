@@ -232,6 +232,17 @@ Estructura: `{id,n,type,ac,pts,xp,remark,rw,stages:[[from,to],…],from,to}`.
 
 ---
 
+### 5.12 Mensajería interna
+
+Buzón con conversaciones en el portal (`#p-mensajes`, pestaña «Mensajes» con contador de no leídos). Módulo: `src/11z9-mensajeria.js`.
+
+- **Quién escribe a quién**: cualquier cuenta activa a cualquier otra (máx. 12 destinatarios; 15 mensajes por minuto). El staff puede escribir a cualquiera aunque lo hayan bloqueado.
+- **Tipos de hilo**: `dm` (1 a 1, se reutiliza el hilo existente), `group` y `broadcast` (aviso masivo del staff con permiso `noticias`: todos, un hub o solo staff; es de solo lectura para los pilotos).
+- **Imagen**: opcional, se reduce a 900 px JPEG y se guarda como `data:image/...` dentro del mensaje (límite ≈ 400 KB; se valida en cliente y en servidor).
+- **Bloquear / denunciar**: el piloto bloquea desde la cabecera del hilo (no se puede bloquear al staff). «⚑» en un mensaje lo denuncia; el staff con permiso `soporte` ve el listado en el propio buzón (tarjeta «Moderación de mensajes»), puede abrir el hilo denunciado y marcarlo como resuelto, y recibe una notificación.
+- **Datos**: tablas `nx_threads`, `nx_thread_members`, `nx_msgs`, `nx_blocks`, `nx_msg_reports` (migración `027_mensajeria.sql`). Tienen RLS activada y **ninguna política**: todo el acceso va por las funciones `nx_msg_inbox`, `nx_msg_thread`, `nx_msg_unread`, `nx_msg_send`, `nx_msg_reply`, `nx_msg_broadcast`, `nx_msg_archive`, `nx_msg_block(s)`, `nx_msg_report(s)`, `nx_msg_resolve`, `nx_msg_thread_mod` (security definer). El cliente hace sondeo cada 20 s del contador.
+- **Modo demo**: mismo API (`MBX`) sobre `S.mbd` (localStorage); en demo el staff puede usar el buzón aunque su cuenta de sistema no esté «Active».
+
 ## 6. Servicios externos y secretos
 
 **Regla de oro: ningún secreto en el repositorio, en `config.js` ni en el código web.**
