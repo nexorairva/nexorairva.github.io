@@ -507,3 +507,7 @@ cd public && python3 -m http.server 8000
 ### 5.14 Remark real del plan de vuelo (migración 029)
 - `nx_net_ingest` lee `flight_plan.remarks` (VATSIM) / `flightPlan.remarks` (IVAO) y lo guarda en `net_sessions.rmk`; `nx_net_finish` lo copia a `log.rmk`.
 - El modal de reporte (`A.vrep`, `11za-revision.js`) muestra el remark real y lo compara con el esperado (`remOf` con la fecha del vuelo), listando las partes que faltan. Los vuelos anteriores a la migración no tienen `rmk` y solo muestran el esperado.
+
+### 5.15 Remark en el plan que SimBrief envía a IVAO/VATSIM
+- `manualrmk` solo es un remark de despachador (texto del OFP). Para el campo 18 ICAO se usa `acdata={"extrarmk":"..."}` (sbLink en `03-engine.js`, reenviado en `11z2-simbrief-api.js`).
+- `sbRmk(r)` = `remD(remOf(r))` sin `DOF/`, `REG/` ni `OPR/NEXORA AIR`: SimBrief ya genera esos tres (OPR/NXR), y duplicarlos podría rechazar el plan.
