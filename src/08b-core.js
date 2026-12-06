@@ -64,7 +64,7 @@ function applyBg(){try{const b=BR();let st=document.getElementById('bgstyle');if
   if(L||D)css+=(L?':root{--bg:'+L+'}':'')+(D?'@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:'+D+'}}:root[data-theme="dark"]{--bg:'+D+'}':'');
   if(b.bgImg&&/^data:image\//.test(b.bgImg)){const v=Math.max(0,Math.min(90,+b.bgVeil||0));css+='body{background-image:'+(v?'linear-gradient(color-mix(in srgb,var(--bg) '+v+'%,transparent),color-mix(in srgb,var(--bg) '+v+'%,transparent)),':'')+'url("'+b.bgImg+'")!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}'}
   if(st.textContent!==css)st.textContent=css}catch(e){}}
-function setFav(){applyBg();try{let l=document.querySelector('link[rel~=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=BR().favicon||'img/brand-favicon.png'}catch(e){}}
+function setFav(){applyBg();try{const f=BR().favicon;if(!f)return;let l=document.getElementById('fav-dyn');if(!l){l=document.createElement('link');l.id='fav-dyn';l.rel='icon';document.head.appendChild(l)}l.href=f}catch(e){}}   /* el favicon por defecto va fijo en el HTML (lo lee Google); aquí solo se aplica el personalizado del staff */
 /* ----- mapa ----- */
 const PLANE='M0-4.2 .9-1.4 4.6 .9V2.1L.9 1 .6 3.2 1.9 4.2V5L0 4.5-1.9 5V4.2L-.6 3.2-.9 1-4.6 2.1V.9L-.9-1.4Z';
 let _land;function land(){if(_land)return _land;let s='';LAND_HEX.split(',').forEach((h,r)=>{const b=[...h].map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('').slice(-180);for(let c=0;c<180;c++)if(b[c]==='1')s+='M'+(c*2+1)+' '+(r*2+1)+'h0'});return _land=s}
