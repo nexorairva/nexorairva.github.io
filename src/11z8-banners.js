@@ -6,7 +6,7 @@ const BN_DEF={t:'Nuevo tour',s:'NEXORA AIR',tag:'TOURS',c1:'#0d5a2e',c2:'#04140b
 const bnS=()=>(ui.bn=ui.bn||Object.assign({},BN_DEF));
 const bnX=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const bnOk=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,/i.test(u)||/^https:\/\/[^\s"'<>]+$/i.test(u));
-const bnImg=(u,alt='')=>bnOk(u)?`<img class="bnr" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`:'';
+const bnImg=(u,alt='',c='')=>bnOk(u)?`<img class="bnr${c?' '+c:''}" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`:'';
 function bnWrap(txt,max,n){const w=String(txt||'').split(/\s+/).filter(Boolean),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>max&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L.slice(0,n)}
 function bnSvg(){const o=bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'];
   const tl=bnWrap(o.t,o.t.length>26?22:16,3),fs=tl.length>2?84:tl.length>1?100:118,y0=330-(tl.length-1)*fs*.5+fs*.3;
