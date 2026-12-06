@@ -1248,7 +1248,9 @@ function liveList(o){o=o||{};const F=liveFlights().filter(f=>!o.only||f.pid===o.
 const liveCard=(o,act)=>card(t('Vuelos en directo','Live flights'),'<div class="pad" style="padding-bottom:0">'+liveMap(o)+'</div>'+liveList(o),act||'');
 /* ----- Solari, boarding pass, cuentas atrás ----- */
 /* El estado alterna español/inglés con el giro de letras, como en los paneles de aeropuerto */
-setInterval(()=>{if(document.hidden||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;document.querySelectorAll('.board [data-st]').forEach((el,n)=>setTimeout(()=>{if(!el.isConnected)return;const w=el.dataset.st.split('|'),i=((+el.dataset.i||0)+1)%w.length;el.dataset.i=i;el.innerHTML=flip(w[i])},n*120))},4500);
+let _bt=0;setInterval(()=>{if(document.hidden)return;_bt++;if(_bt%13===0&&typeof boardRefresh==='function')boardRefresh();   /* ~1 min: recalcula estados y horas del panel */
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches&&_bt%2)return;   /* con «reducir animaciones» el estado cambia igualmente, a la mitad de ritmo */
+  document.querySelectorAll('.board [data-st]').forEach((el,n)=>setTimeout(()=>{if(!el.isConnected)return;const w=el.dataset.st.split('|'),i=((+el.dataset.i||0)+1)%w.length;el.dataset.i=i;el.innerHTML=flip(w[i])},n*120))},4500);
 const iata=c=>S.ap[c]?S.ap[c][0]:c;
 const flip=s=>[...String(s).toUpperCase()].map((c,i)=>'<i style="animation-delay:'+((i*53)%420)+'ms">'+(c===' '?'&nbsp;':esc(c))+'</i>').join('');
 /* Estados en los idiomas oficiales de la aviación civil (sin árabe): ES, EN, FR, RU, ZH */
