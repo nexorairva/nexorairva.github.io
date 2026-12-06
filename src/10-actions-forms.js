@@ -72,7 +72,7 @@ const F={
   if(cn&&!(await codeFree(cn)))return err('reg-err',t('Ese ID de piloto ya está en uso. Elige otro.','That pilot ID is already taken. Choose another one.'));
   if(!id)return err('reg-err',t('Indica tu ID de ','Enter your ')+pl+t('.',' ID.'));
   const p={id:cn?'NXR'+cn:nextPid(),name:d.get('name').trim(),country:d.get('country').toUpperCase(),user:u,email:d.get('email'),pass:await hp(d.get('pass')),platform:pl,vatsim:d.get('vatsim')||'',ivao:d.get('ivao')||'',simbrief:(d.get('simbrief')||'').trim(),age16:true,netOk:false,hub:'LEMD',status:'Pending',joined:Date.now(),fav:[],favT:[],badges:[]};
-  S.pilots.push(p);aud('Nueva solicitud de alta',p.id);notifyStaff('pilotos','Nueva alta pendiente de revisión: '+p.name+' ('+p.id+')','New sign-up pending review: '+p.name+' ('+p.id+')','s-pilotos');save();go('login');toast(t('Solicitud enviada. El staff revisará tu plataforma.','Request sent. Staff will review your platform.'))},
+  S.pilots.push(p);aud('Nueva solicitud de alta',p.id);notifyStaff('pilotos','Nueva alta pendiente de revisión: '+p.name+' ('+p.id+')','New sign-up pending review: '+p.name+' ('+p.id+')','s-pilotos');save();go('login');toast(t('Solicitud enviada. El staff revisará tu plataforma.','Request sent. Staff will review your platform.')+(p.simbrief?'':t(' Aviso: no has indicado tu SimBrief ID; puedes añadirlo después en tu perfil.',' Note: you did not enter a SimBrief ID; you can add it later in your profile.')))},
  login:async d=>{const u=d.get('user').trim().toLowerCase(),k=S.att[u]||{n:0,until:0};
   if(k.until>Date.now())return err('login-err',t('Acceso bloqueado temporalmente. Inténtalo más tarde.','Access temporarily locked. Try again later.'));
   const p=S.pilots.find(x=>x.user.toLowerCase()===u),h=await hp(d.get('pass'));
@@ -91,9 +91,10 @@ const F={
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
   if(!ids.vatsim&&!ids.ivao)return toast(t('Elige al menos una plataforma de vuelo e indica tu ID.','Choose at least one flight platform and enter your ID.'));
+  const sb=(d.get('simbrief')||'').trim();if(sb&&!/^\d{5,8}$/.test(sb))return toast(t('El ID de SimBrief son de 5 a 8 cifras.','SimBrief ID is 5 to 8 digits.'));
   const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
   p.platform=use.includes(p.platform)?p.platform:use[0];
-  p.vatsim=ids.vatsim;p.ivao=ids.ivao;
+  p.vatsim=ids.vatsim;p.ivao=ids.ivao;p.simbrief=sb;
   const chg=['vatsim','ivao'].filter(k=>ids[k]&&ids[k]!==old[k]);
   p.name=d.get('name');p.email=d.get('email');p.hub=d.get('hub');p.favT=d.getAll('ft');
   if(chg.length){p.idPend=true;aud('Cambió su ID de plataforma',p.id+' ('+chg.join(', ')+')');notifyStaff('pilotos','Verificar ID de plataforma de '+p.id+' ('+chg.map(x=>x.toUpperCase()).join(', ')+').','Verify platform ID of '+p.id+' ('+chg.map(x=>x.toUpperCase()).join(', ')+').','s-pilotos')}
