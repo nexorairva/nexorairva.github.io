@@ -92,6 +92,15 @@ main{display:flex;flex-direction:column;gap:20px;padding-top:20px;min-width:0;an
 .card>header{background:linear-gradient(90deg,color-mix(in srgb,var(--lime) 11%,transparent),transparent 65%);border-bottom-color:color-mix(in srgb,var(--lime) 28%,var(--line))}
 .card>header h2{font-size:1.2rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .card>header h2::before{content:"";flex:none;width:4px;height:1.15em;border-radius:3px;background:linear-gradient(180deg,var(--lime),var(--brand))}
+.card>header{background:linear-gradient(90deg,color-mix(in srgb,var(--lime) 24%,transparent),color-mix(in srgb,var(--lime) 6%,transparent) 55%,transparent);border-bottom:2px solid color-mix(in srgb,var(--lime) 55%,var(--line));min-height:64px}
+.card>header h2{font-size:1.45rem;font-weight:800;letter-spacing:.01em;color:#fff;text-shadow:0 0 18px color-mix(in srgb,var(--lime) 45%,transparent);text-transform:none}
+.card>header h2::before{width:6px;height:1.3em;box-shadow:0 0 12px color-mix(in srgb,var(--lime) 70%,transparent)}
+:root[data-theme=light] .card>header h2{color:var(--ink,#0A1F10);text-shadow:none}
+.flow-w h2,.cardhead h2,main>.cardhead h2{font-size:1.45rem!important;font-weight:800;color:#fff!important;letter-spacing:.01em;display:flex;align-items:center;gap:10px;text-shadow:0 0 18px color-mix(in srgb,var(--lime) 45%,transparent)}
+.flow-w h2::before{content:"";flex:none;width:6px;height:1.3em;border-radius:3px;background:linear-gradient(180deg,var(--lime),var(--brand));box-shadow:0 0 12px color-mix(in srgb,var(--lime) 70%,transparent)}
+.cardhead h2::before{width:6px!important;box-shadow:0 0 12px color-mix(in srgb,var(--lime) 70%,transparent)}
+:root[data-theme=light] .flow-w h2,:root[data-theme=light] .cardhead h2{color:var(--ink,#0A1F10)!important;text-shadow:none}
+
 main>.cardhead h2,.cardhead h2{font-size:1.35rem;font-weight:700;display:flex;align-items:center;gap:10px}.cardhead h2::before{content:"";flex:none;width:4px;height:1.15em;border-radius:3px;background:linear-gradient(180deg,var(--lime),var(--brand))}
 .accs-w>h2,.card.pad>h2:first-child{font-weight:700}
 .card>header{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
