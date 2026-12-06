@@ -189,6 +189,10 @@ input[type=checkbox]{width:auto}textarea{min-height:76px;resize:vertical}
 .copy{margin-top:20px;font-size:.88rem;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}
 .copy+.foot{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;font-size:.85rem;line-height:1.55;padding-top:0}
 .foot>span{min-width:0}
+.fbox{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-top:20px;display:grid;gap:12px}
+.fbox .copy,.fbox .foot{background:none;border:0;border-radius:0;padding:0;margin:0}
+.fbox .fb-rgpd{gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}.fbox .fb-rgpd h2{font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:10px}.fbox .fb-rgpd h2::before{content:"";width:4px;height:1.1em;border-radius:3px;background:linear-gradient(180deg,var(--lime),var(--brand))}.fbox .fb-rgpd p{font-size:.85rem;line-height:1.55;color:var(--muted)}
+.fbox .copy{font-size:.88rem}.fbox .foot{font-size:.82rem;line-height:1.55;color:var(--muted)}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.pitem{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px}.pitem .chk{height:76px;width:100%;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;padding:8px}.pitem img{max-height:60px;max-width:100%;object-fit:contain}
 
 /* ---- marca: logos, ambiente ---- */
@@ -1347,7 +1351,6 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   ${comoFunciona()}
   ${bienv()}
-  ${rgpdBox()}
   ${notamCard()}${dcCard(0)}
   <div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px"><h2 style="margin:0">${t('Nuestra flota','Our fleet')}</h2><a class="btn sm" href="#flota">${t('Ver toda la flota','See the whole fleet')}</a></div>
   <div class="grid fleet-s">${fleetPick(5).map(acCard).join('')}</div>
@@ -1490,7 +1493,7 @@ function netRail(on){let r=document.getElementById('netrail');const L=on?NETS():
   if(!L.length){if(r)r.remove();document.body.classList.remove('has-nets');return}
   if(!r){r=document.createElement('aside');r.id='netrail';document.body.appendChild(r)}
   r.setAttribute('aria-label',t('Redes de vuelo','Flight networks'));r.innerHTML=`<small>${t('Redes de vuelo oficiales','Official flight networks')}</small>`+L.map(logoTile).join('');document.body.classList.add('has-nets')}
-const foot=(pt=true,pub=false)=>(pt?partnersBar():'')+netsBar()+`<div class="copy">© ${new Date().getFullYear()} NEXORA AIR. ${t('Todos los derechos reservados.','All rights reserved.')}</div><div class="foot"><span>${LEGAL()}</span><span>NEXORA AIR VA · NXR ${CL.on?'':`· ${t('Prototipo con datos de ejemplo guardados en este navegador','Prototype with sample data stored in this browser')} <button class="btn sm" data-a="reset">${t('Restablecer','Reset')}</button>`}</span></div>`;
+const foot=(pt=true,pub=false)=>(pt?partnersBar():'')+netsBar()+`<div class="fbox">${rgpdBox()}<div class="copy">© ${new Date().getFullYear()} NEXORA AIR. ${t('Todos los derechos reservados.','All rights reserved.')}</div><div class="foot"><span>${LEGAL()}</span><span>NEXORA AIR VA · NXR ${CL.on?'':`· ${t('Prototipo con datos de ejemplo guardados en este navegador','Prototype with sample data stored in this browser')} <button class="btn sm" data-a="reset">${t('Restablecer','Reset')}</button>`}</span></div></div>`;
 const gateCard=(h,b)=>head(h)+`<div class="card pad stack"><p>${b}</p></div>`;
 /* Tema: siempre nocturno salvo que el staff active el botón de cambio de tema (Staff → Marca); el aviso se guarda en el navegador para pintar bien desde el primer momento */
 function themeRule(){const on=!!(S.brand&&S.brand.themeBtn);try{localStorage.setItem('nexora-themebtn',on?'1':'0')}catch(e){}if(!on&&document.documentElement.getAttribute('data-theme')!=='dark')document.documentElement.setAttribute('data-theme','dark')}
@@ -2641,8 +2644,8 @@ document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='pfoto-i
 /* ----- Requisitos de socio de aerolínea virtual: RGPD visible, política antipiratería, plantilla pública y actividad/indicativos ----- */
 const VAP_MAIL=()=>typeof CONTACT_MAIL!=='undefined'?CONTACT_MAIL:'contacto@nexoraair.com';
 /* Aviso RGPD en la portada: consentimiento, enlace a la política y política completa en la misma web (#normativa) */
-const rgpdBox=()=>`<div class="card pad stack rgpd" id="rgpd"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${t('Protección de datos (RGPD)','Data protection (GDPR)')}</h2><a class="btn sm" href="#normativa">${t('Política de privacidad','Privacy policy')}</a></div>
-  <p>${t('Tratamos tus datos (identificación, plataformas de vuelo, actividad y comunicaciones) solo para gestionar tu cuenta y la operativa de la aerolínea. Al darte de alta consientes ese tratamiento conforme a nuestra política de privacidad. Puedes pedir acceso, rectificación o eliminación de tus datos desde tu perfil o escribiendo a ','We process your data (identification, flight platforms, activity and communications) only to manage your account and the airline operation. By signing up you consent to that processing under our privacy policy. You can request access, correction or deletion of your data from your profile or by writing to ')}<b>${esc(VAP_MAIL())}</b>.</p></div>`;
+const rgpdBox=()=>`<section class="fb-rgpd stack" id="rgpd"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${t('Protección de datos (RGPD)','Data protection (GDPR)')}</h2><a class="btn sm" href="#normativa">${t('Política de privacidad','Privacy policy')}</a></div>
+  <p>${t('Tratamos tus datos (identificación, plataformas de vuelo, actividad y comunicaciones) solo para gestionar tu cuenta y la operativa de la aerolínea. Al darte de alta consientes ese tratamiento conforme a nuestra política de privacidad. Puedes pedir acceso, rectificación o eliminación de tus datos desde tu perfil o escribiendo a ','We process your data (identification, flight platforms, activity and communications) only to manage your account and the airline operation. By signing up you consent to that processing under our privacy policy. You can request access, correction or deletion of your data from your profile or by writing to ')}<b>${esc(VAP_MAIL())}</b>.</p></section>`;
 /* Casilla obligatoria en el formulario de alta */
 const ageCheck=()=>`<label class="full" style="flex-direction:row;align-items:flex-start;gap:8px"><input type="checkbox" name="age16" required style="margin-top:3px"> <span>${t('Tengo 16 años o más.','I am 16 years old or older.')}</span></label>`;
 const rgpdCheck=()=>`<label class="full" style="flex-direction:row;align-items:flex-start;gap:8px"><input type="checkbox" name="rgpd" required style="margin-top:3px"> <span>${t('Consiento el tratamiento de mis datos según la ','I consent to the processing of my data under the ')}<a href="#normativa" target="_blank" rel="noopener">${t('política de privacidad','privacy policy')}</a>${t(' y acepto la normativa.',' and accept the rules.')}</span></label>`;
