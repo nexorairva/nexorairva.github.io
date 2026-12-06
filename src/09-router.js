@@ -25,6 +25,9 @@ const foot=(pt=true,pub=false)=>(pt?partnersBar():'')+netsBar()+`<div class="cop
 const gateCard=(h,b)=>head(h)+`<div class="card pad stack"><p>${b}</p></div>`;
 /* Tema: siempre nocturno salvo que el staff active el botón de cambio de tema (Staff → Marca); el aviso se guarda en el navegador para pintar bien desde el primer momento */
 function themeRule(){const on=!!(S.brand&&S.brand.themeBtn);try{localStorage.setItem('nexora-themebtn',on?'1':'0')}catch(e){}if(!on&&document.documentElement.getAttribute('data-theme')!=='dark')document.documentElement.setAttribute('data-theme','dark')}
+/* Barra superior de la web pública. En la portada se pinta dentro del hero (vInicio); en el resto de páginas, fija arriba con el menú */
+function pubTop(n){const se=S.session,hub=n==='inicio',ac=ACC();
+  return `<div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a>${hub?'':`<nav class="nav top-nav" aria-label="${t('Secciones','Sections')}">${ac.map(a=>`<a href="#${a[0]}" ${a[0]===n?'aria-current="page"':''}>${a[1]}</a>`).join('')}</nav>`}<div class="tools">${langBtn()}${se?`<a class="btn pri sm" href="#${isStaff(pilot(se.id))?'s-dash':'portal'}">${t('Mi portal','My portal')}</a>`:`<a class="btn sm" href="#login">Login</a><a class="btn pri sm" href="#registro">${t('Únete','Join')}</a>`}</div></div>`}
 function render(){tick();themeRule();const n=location.hash.slice(1)||'inicio',se=S.session;let out;
   /* Mantenimiento: quien no es staff solo ve el aviso (el acceso al login sigue abierto para que el staff pueda entrar) */
   if(S.maint&&n!=='login'&&!isStaff(se?pilot(se.id):null)){
@@ -34,8 +37,8 @@ function render(){tick();themeRule();const n=location.hash.slice(1)||'inicio',se
   if((POR[n]||STF[n])&&!se){location.hash='login';return}
   if(STF[n]&&!isStaff(pilot(se.id))){location.hash='portal';return}
   const navL=(items,cur)=>items.map(x=>`<a href="#${x[0]}" ${x[0]===cur?'aria-current="page"':''}>${x[1]}</a>`).join('');
-  if(PUB[n]){const ok=()=>true,hub=n==='inicio',ac=ACC();
-    out=`<div class="wrap"><div class="top${hub?' top-h':''}"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a>${hub?'':`<nav class="nav top-nav" aria-label="${t('Secciones','Sections')}">${ac.map(a=>`<a href="#${a[0]}" ${a[0]===n?'aria-current="page"':''}>${a[1]}</a>`).join('')}</nav>`}<div class="tools">${langBtn()}${se?`<a class="btn pri sm" href="#${isStaff(pilot(se.id))?'s-dash':'portal'}">${t('Mi portal','My portal')}</a>`:`<a class="btn sm" href="#login">Login</a><a class="btn pri sm" href="#registro">${t('Únete','Join')}</a>`}</div>${hub?`<div class="top-accs"><span class="eyebrow">${t('Descubre NEXORA AIR','Discover NEXORA AIR')}</span><div class="accs">${ac.map(a=>`<a class="accl" href="#${a[0]}"><b>${a[1]}</b><span class="muted">${a[2]}</span><i aria-hidden="true">→</i></a>`).join('')}</div></div>`:''}</div><main style="padding-top:10px">${n==='inicio'?'':`<a class="btn sm back-home" href="#inicio">‹ ${t('Inicio','Home')}</a>`}${PUB[n]()}</main>${foot()}</div>`}
+  if(PUB[n]){const hub=n==='inicio';
+    out=`<div class="wrap">${hub?'':pubTop(n)}<main style="padding-top:10px">${hub?'':`<a class="btn sm back-home" href="#inicio">‹ ${t('Inicio','Home')}</a>`}${PUB[n]()}</main>${foot()}</div>`}
   else if(POR[n]||STF[n]){const st=!!STF[n],p=me();let nav,body;
     const un=S.notes.filter(x=>x.to===p.id&&!x.read).length;
     const OKS=h=>can(SPERM[h],p);if(st){nav=groupNav(SG,n,OKS);body=can(SPERM[n],p)?tabsBar(SG,n,OKS)+STF[n]():gateCard(t('Sin permiso','No permission'),t('Tu nivel de staff no incluye esta área. Pide a un administrador que te la asigne.','Your staff level does not include this area. Ask an administrator to assign it.'))}
