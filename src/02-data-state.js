@@ -70,12 +70,12 @@ const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use']
 
 /* ===== geo / calc ===== */
 let APX={},ICX={};
-function applyApo(){try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[k]})}catch(e){}}   /* ediciones del staff sobre el catálogo de aeropuertos */
+function applyApo(){_ik.t=0;try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[k]})}catch(e){}}   /* ediciones del staff sobre el catálogo de aeropuertos */
 const rebuildIx=()=>{ICX={};Object.keys(S.ap).forEach(k=>ICX[S.ap[k][0]]=k)};
 /* código OACI de un aeropuerto (las reservas guardan el código del catálogo, que puede ser IATA; las redes de vuelo usan OACI) */
 const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;const a=APX[c];return a&&a[5]?a[5]:c};
 /* OACI (4 letras) -> clave del catálogo (IATA) */
-let _ik={m:null,n:-1};const icaoKey=c=>{const n=Object.keys(APX).length;if(_ik.n!==n){_ik={m:{},n};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}return _ik.m[c]};
+let _ik={m:null,n:-1,t:0};const icaoKey=c=>{const now=Date.now();if(now-_ik.t>250||!_ik.m){const n=Object.keys(APX).length;_ik.t=now;if(_ik.n!==n||!_ik.m){_ik={m:{},n,t:now};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}}return _ik.m[c]};   /* el recuento de claves cuesta O(n): se comprueba como mucho cada 250 ms */
 const norm=c=>{c=String(c||'').trim().toUpperCase();if(c.length===3&&ICX[c])return ICX[c];if(c.length===4&&!S.ap[c]){const k=icaoKey(c);if(k)return k}return c};
 const geo=c=>{c=norm(c);if(S.ap[c])return[S.ap[c][3],S.ap[c][4]];const a=APX[c];return a?[a[0],a[1]]:null};
 const apStands=c=>{c=norm(c);const a=S.ap[c];if(a)return a[8]?{n:a[9]||''}:null;const x=APX[c];return x&&x[7]?{n:x[8]||''}:null};

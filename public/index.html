@@ -504,12 +504,12 @@ const DOCN={norm:['Normativa','Rules'],terms:['Términos de uso','Terms of Use']
 
 /* ===== geo / calc ===== */
 let APX={},ICX={};
-function applyApo(){try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[k]})}catch(e){}}   /* ediciones del staff sobre el catálogo de aeropuertos */
+function applyApo(){_ik.t=0;try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[k]})}catch(e){}}   /* ediciones del staff sobre el catálogo de aeropuertos */
 const rebuildIx=()=>{ICX={};Object.keys(S.ap).forEach(k=>ICX[S.ap[k][0]]=k)};
 /* código OACI de un aeropuerto (las reservas guardan el código del catálogo, que puede ser IATA; las redes de vuelo usan OACI) */
 const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;const a=APX[c];return a&&a[5]?a[5]:c};
 /* OACI (4 letras) -> clave del catálogo (IATA) */
-let _ik={m:null,n:-1};const icaoKey=c=>{const n=Object.keys(APX).length;if(_ik.n!==n){_ik={m:{},n};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}return _ik.m[c]};
+let _ik={m:null,n:-1,t:0};const icaoKey=c=>{const now=Date.now();if(now-_ik.t>250||!_ik.m){const n=Object.keys(APX).length;_ik.t=now;if(_ik.n!==n||!_ik.m){_ik={m:{},n,t:now};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}}return _ik.m[c]};   /* el recuento de claves cuesta O(n): se comprueba como mucho cada 250 ms */
 const norm=c=>{c=String(c||'').trim().toUpperCase();if(c.length===3&&ICX[c])return ICX[c];if(c.length===4&&!S.ap[c]){const k=icaoKey(c);if(k)return k}return c};
 const geo=c=>{c=norm(c);if(S.ap[c])return[S.ap[c][3],S.ap[c][4]];const a=APX[c];return a?[a[0],a[1]]:null};
 const apStands=c=>{c=norm(c);const a=S.ap[c];if(a)return a[8]?{n:a[9]||''}:null;const x=APX[c];return x&&x[7]?{n:x[8]||''}:null};
@@ -1062,7 +1062,9 @@ function routesView(port){const f=ui.rt,p=port?me():null;
     S.session?btn(t('Reservar','Book'),'rte',r[0]+'|'+r[1]+'|'+r[2],x.nm?'pri sm':'sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`]}),t('Ninguna ruta coincide.','No routes match.'))}
   <div class="pager"><span class="muted">${nf(D.length)} ${t('rutas','routes')} · ${t('página','page')} ${f.pg+1}/${pages}</span><span>${btn('←','rpg','-1','sm')} ${btn('→','rpg','1','sm')}</span></div></section>
   ${unk?`<div class="legal">${nf(unk)} ${t('rutas de esta búsqueda aún no tienen distancia porque faltan coordenadas de aeropuertos. Un administrador puede importar el airports.dat de OpenFlights en Staff › Aeropuertos.','routes in this search have no distance yet because airport coordinates are missing. An admin can import OpenFlights airports.dat in Staff › Airports.')}</div>`:''}`}
-const aplist=()=>`<datalist id="apl">${[...new Set([...Object.keys(S.ap),...Object.keys(APX)].map(k=>icaoOf(k)))].sort().map(k=>`<option value="${k}" label="${esc(apName(k))}${apIa(k)&&apIa(k)!==k?' · IATA '+apIa(k):''}">`).join('')}</datalist>`;
+let _apl={k:'',h:''};const aplist=()=>{const key=Object.keys(S.ap).length+'|'+Object.keys(APX).length+'|'+(S.apo?Object.keys(S.apo).length:0);if(_apl.k===key)return _apl.h;
+  const m=new Map();Object.keys(S.ap).forEach(k=>{const a=S.ap[k];m.set(icaoOf(k),[a[1],a[0]])});Object.keys(APX).forEach(k=>{const a=APX[k],o=icaoOf(k);if(!m.has(o))m.set(o,[a[2],k.length===3?k:''])});
+  const h=`<datalist id="apl">${[...m.keys()].sort().map(k=>{const v=m.get(k);return`<option value="${k}" label="${esc(v[0])}${v[1]&&v[1]!==k?' · IATA '+v[1]:''}">`}).join('')}</datalist>`;_apl={k:key,h};return h};
 function vCharter(){const p=me(),mine=S.res.filter(r=>r.pilot===p.id&&r.kind==='free'&&ACTIVE.includes(r.status));
   return head('Charter',t('Crea tu propio vuelo: elige salida, destino y avión, y genera el briefing en SimBrief. Los puntos son básicos y menores que los de un vuelo de la red.','Create your own flight: pick departure, destination and aircraft, then generate the briefing in SimBrief. Points are basic and lower than network flights.'))+remLine(remTpl('ff'),t('Remark de charter y free flight','Charter and free flight remark'))+
   `<form data-f="cht" class="card form pad">${aplist()}${fld('cht','from',t('Salida (ICAO)','Departure (ICAO)'),'text','required list="apl" maxlength="4" autocomplete="off" placeholder="LEMD"',p.hub?icaoOf(p.hub):'')}${fld('cht','to',t('Destino (ICAO)','Destination (ICAO)'),'text','required list="apl" maxlength="4" autocomplete="off" placeholder="EGLL"')}
