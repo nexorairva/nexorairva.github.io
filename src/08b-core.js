@@ -103,7 +103,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     const wl=f.wp&&f.wp.length>1?f.wp:null;let dR=arc(A,B,0,1),dF=arc(A,q,0,1);
     let wlk=0;if(wl){let k=0,bd=1e9;wl.forEach((w,i)=>{const d=(w[0]-q[0])**2+((w[1]-q[1])*Math.cos(q[0]*Math.PI/180))**2;if(d<bd){bd=d;k=i}});   /* ruta del plan de SimBrief: hecho = hasta el punto más cercano al avión */
       wlk=k;dR=polyD(wl);dF=polyD(wl.slice(0,k+1).concat([[q[0],q[1]]]))}
-    const p0=wl?px(wl[0][0],wl[0][1]):px(A[0],A[1]),nc=f.pl==='IVAO'?'#FB9F3C':'#38BDF8',gid='tg'+f.id.replace(/\W/g,''),far=Math.hypot(p[0]-p0[0],p[1]-p0[1])>1;   /* estela: se desvanece hacia el origen */
+    const p0=wl?px(wl[0][0],wl[0][1]):px(A[0],A[1]),nc=f.pl==='IVAO'?'#FB7185':'#38BDF8',gid='tg'+f.id.replace(/\W/g,''),far=Math.hypot(p[0]-p0[0],p[1]-p0[1])>1;   /* estela: se desvanece hacia el origen */
     if(far)g+='<defs><linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="'+p0[0]+'" y1="'+p0[1]+'" x2="'+p[0]+'" y2="'+p[1]+'"><stop offset="0" stop-color="'+nc+'" stop-opacity="0"/><stop offset=".55" stop-color="'+nc+'" stop-opacity=".45"/><stop offset="1" stop-color="'+nc+'" stop-opacity=".95"/></linearGradient></defs>';
     let fp;if(wl){fp=[]}else{const gg=gcF(A,q);fp=[];for(let i=0;i<=48;i++){const z=gg(i/48);fp.push(px(z[0],z[1]))}}
     if(wl)fp=wl.slice(0,wlk+1).map(w=>px(w[0],w[1]));fp.push(p);
