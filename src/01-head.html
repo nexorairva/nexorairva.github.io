@@ -115,6 +115,12 @@ tbody tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:7px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;transition:transform .12s,border-color .12s,background .12s}
 .btn:hover{border-color:var(--muted);transform:translateY(-1px)}
 .btn.pri{background:linear-gradient(180deg,var(--brand),var(--brand2));border-color:var(--brand2);color:var(--brand-fg)}
+/* Botón «Únete»: lima intenso, con brillo y un pulso suave (sin animación si se reducen movimientos) */
+.btn.join{background:linear-gradient(180deg,#9BF03A,#7ED321);border-color:#B8FF6A;color:#06140a;font-weight:800;letter-spacing:.01em;box-shadow:0 0 0 0 rgba(126,211,33,.55),0 8px 22px -6px rgba(126,211,33,.6);animation:joinp 2.4s ease-in-out infinite}
+.btn.join:hover{transform:translateY(-2px) scale(1.03);border-color:#fff;box-shadow:0 10px 28px -6px rgba(126,211,33,.85)}
+.btn.join.sm{padding:6px 16px;font-size:.88rem}.btn.join.lg{padding:14px 34px;font-size:1.15rem;border-radius:14px}
+@keyframes joinp{0%,100%{box-shadow:0 0 0 0 rgba(126,211,33,.5),0 8px 22px -6px rgba(126,211,33,.6)}50%{box-shadow:0 0 0 9px rgba(126,211,33,0),0 8px 22px -6px rgba(126,211,33,.6)}}
+@media(prefers-reduced-motion:reduce){.btn.join{animation:none}}
 .btn.lime{background:var(--lime);border-color:var(--lime);color:#0A1F10;font-weight:600}
 .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.55)}
 .btn.good{color:var(--good);border-color:var(--good)}.btn.bad{color:var(--bad);border-color:var(--bad)}.btn.sm{padding:4px 11px;font-size:.8rem;border-radius:8px}
