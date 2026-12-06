@@ -186,6 +186,7 @@ Ejemplo real: `11z3-auditorias.js`.
 - Estados de reserva: reservada → en vuelo → completada/cancelada. El código de vuelo = ID del piloto (`NXR104`).
 - La validación se hace comparando con VATSIM/IVAO: `pg_cron` ejecuta `nx_net_poll()` cada minuto (`nx_net_ingest`, `nx_find_res`, `nx_net_finish` en `schema.sql`).
 - `nx_public_flights(limit)` alimenta el panel «Salidas» público.
+- `nx_public_stats()` (migración 026) devuelve vuelos, minutos y millas completados para los contadores de la portada pública (el Logbook es privado; `S.pubst` se mezcla en `gstats()` con el máximo de lo local).
 
 ### 5.3 Puntos, XP, rangos y recompensas
 - `settle()` (`02-data-state.js`) concede puntos/XP al completar vuelos, tours, retos; recompensas en `S.rew` `{id,n,pts,xp,d,img}`.
