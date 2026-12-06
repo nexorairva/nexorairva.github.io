@@ -244,6 +244,7 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .lmap svg.zm{touch-action:none}.lmap.drag svg{cursor:grabbing}
 .lmap .tl,.rmap .tl{filter:sepia(1) hue-rotate(78deg) saturate(2) brightness(1.05);pointer-events:none}.rmap .tl image{pointer-events:none}.rmap{position:relative}.zclk .vv{padding-left:12px;border-left:1px solid var(--line)}.zclk .vv b{color:var(--lime)}
 .bnr{width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:10px;display:block;background:#06100a}.bnr.sm{width:190px;flex:none;align-self:flex-start}.bnr.xs{width:84px;flex:none;border-radius:6px}.nws{display:flex;gap:16px;align-items:flex-start}@media(max-width:560px){.nws{gap:12px}.bnr.sm{width:104px}}/* Mensajería interna */
+.ivl{color:var(--lime);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.ivl:hover{color:#fff}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
@@ -1489,7 +1490,7 @@ function pilotFile(id){const p=P_(id);if(!p)return;const adm=isAdmin(me()),st=st
   const body=`<div class="pad stack">
    <dl class="kv">${kv('ID',`<span class="mono">${esc(p.id)}</span>`)}${kv(t('Nombre','Name'),esc(p.name))}${kv(t('Usuario','Username'),esc(p.user))}${kv('Email',esc(p.email||''))}${kv(t('País','Country'),esc(p.country||''))}${kv('Hub',esc(p.hub||''))}
    ${kv(t('Estado','Status'),stPill(p.status,p)+(p.susp&&p.status==='Suspended'?`<div class="muted">${esc(p.susp.reason)} · ${fd(p.susp.until)}</div>`:''))}${kv(t('Alta','Joined'),p.joined?fd(p.joined):'')}${kv(t('Nivel de staff','Staff level'),staffLabel(p)?esc(staffLabel(p)):'')}
-   ${kv(t('Plataforma','Platform'),esc(p.platform||'')+' '+(p.netOk&&!p.idPend?pill(t('Verificada','Verified'),'good'):pill(p.idPend?t('ID pendiente de verificar','ID pending verification'):t('Sin aprobar','Unapproved'),'warn')))}${kv('VATSIM ID',esc(p.vatsim||''))}${kv('IVAO ID',esc(p.ivao||''))}${kv('SimBrief ID',esc(p.simbrief||''))}</dl>
+   ${kv(t('Plataforma','Platform'),esc(p.platform||'')+' '+(p.netOk&&!p.idPend?pill(t('Verificada','Verified'),'good'):pill(p.idPend?t('ID pendiente de verificar','ID pending verification'):t('Sin aprobar','Unapproved'),'warn')))}${kv('VATSIM ID',esc(p.vatsim||''))}${kv('IVAO ID',p.ivao?ivaoLink(p.ivao):'')}${kv('SimBrief ID',esc(p.simbrief||''))}</dl>
    <dl class="kv psec">${kv(t('Rango','Rank'),esc(st.rank.n))}${kv(t('Horas','Hours'),nd(st.h)+(st.ad?` <span class="muted">(${nd(st.hl)} ${t('en vuelos','from flights')} ${st.ad>0?'+':'−'}${nd(Math.abs(st.ad))} ${t('de ajuste del staff','staff adjustment')})</span>`:''))}${kv(t('Vuelos completados','Completed flights'),nf(st.fl))}${kv(t('Millas','Miles'),nf(st.nm))}${kv(t('Puntos','Points'),nf(st.pts))}${kv(t('Nivel','Level'),st.lvl)}
    ${kv(t('Reservas activas','Active bookings'),open.length)}${kv(t('Tours inscritos','Enrolled tours'),en.length?esc(en.join(', ')):'')}${kv('Tickets',tks.length)}${kv(t('Incidentes','Incidents'),inc.length)}${kv(t('Títulos','Titles'),bd)}
    ${kv(t('Solicitudes','Requests'),(S.delReq.includes(p.id)?pill(t('Eliminación','Deletion'),'bad')+' ':'')+(S.revReq.includes(p.id)?pill(t('Revisión','Review'),'warn'):''))}${p.away?kv(t('Ausencia','Away'),esc(p.away.why)+' · '+fd(p.away.ts)+(p.away.until?' → '+esc(p.away.until):'')):''}${S.delReq.includes(p.id)&&p.delWhy?kv(t('Motivo de baja','Leaving reason'),'<b>'+esc(delWhyLab(p.delWhy.r))+'</b>'+(p.delWhy.n?'<br>'+esc(p.delWhy.n):'')):''}</dl>
@@ -2130,7 +2131,7 @@ function netCard(r){const p=pilot(r.pilot),id=netId(p,r.platform),cs='NXR'+Strin
     !id?t('Añade tu ID de '+r.platform+' en Mi perfil para que podamos seguir tu vuelo.','Add your '+r.platform+' ID in My profile so we can track your flight.'):
     r.status==='flying'?t('En vuelo: NEXORA AIR te sigue en '+r.platform+' desde el servidor.','Flying: NEXORA AIR is tracking you on '+r.platform+' from the server.'):
     t('Conéctate en '+r.platform+' con indicativo '+cs+' y plan de vuelo '+icaoOf(r.from)+' → '+icaoOf(r.to)+'. NEXORA AIR detecta tu conexión automáticamente, aunque no tengas esta web abierta, y cierra el vuelo cuando te desconectes. Solo se reconocen los vuelos vistos en '+r.platform+' con indicativo NXR.','Log on to '+r.platform+' with callsign '+cs+' and flight plan '+r.from+' → '+r.to+'. NEXORA AIR detects your connection automatically, even with this site closed, and closes the flight when you disconnect. Only flights seen on '+r.platform+' with an NXR callsign are recognised.');
-  return card(t('Seguimiento en '+r.platform,'Tracking on '+r.platform),`<div class="pad stack"><p><b>${r.platform}</b> · ID ${id?esc(String(id)):'—'}</p><p>${sv}</p></div>`)}
+  return card(t('Seguimiento en '+r.platform,'Tracking on '+r.platform),`<div class="pad stack"><p><b>${r.platform}</b> · ID ${id?(r.platform==='IVAO'?ivaoLink(id):esc(String(id))):'—'}</p><p>${sv}</p></div>`)}
 Object.assign(A,{
  sbgen:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);if(!r){toast(t('No se encontró tu reserva. Vuelve a abrirla desde Mis reservas.','Your booking was not found. Reopen it from My bookings.'));return}const first=!r.sbGen;r.sbGen=r.sbGen||Date.now();if(first){rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();toast(t('Briefing preparado. SimBrief se abrirá al hacer el check-in.','Briefing ready. SimBrief will open when you check in.'))}else{save();window.open(sbLink(r),'_blank','noopener');render()}}});
 /* ----- Staff → Integraciones: las da de alta el administrador a mano; nada viene preintegrado ----- */
@@ -2666,6 +2667,9 @@ Object.assign(A,{pfoto:()=>{const i=document.getElementById('pfoto-in');if(i)i.c
 document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='pfoto-in'||!x.files||!x.files[0])return;const d=await pfotoFit(x.files[0]);x.value='';
   if(!d){toast(t('No se pudo leer la imagen. Usa un JPG, PNG o WebP.','Could not read the image. Use a JPG, PNG or WebP.'));return}
   const p=me();if(!p)return;p.photo=d;save();render();toast(t('Foto guardada','Photo saved'))});
+/* Enlace al perfil público de IVAO de un VID (IVAO lo pidió para la plantilla de pilotos) */
+const ivaoUrl=v=>'https://www.ivao.aero/Member.aspx?ID='+encodeURIComponent(String(v||'').replace(/[^0-9]/g,''));
+const ivaoLink=v=>{const d=String(v||'').replace(/[^0-9]/g,'');return d?`<a class="mono ivl" href="${ivaoUrl(d)}" target="_blank" rel="noopener noreferrer" title="${t('Ver perfil de IVAO','View IVAO profile')}">${esc(String(v))} ↗</a>`:`<span class="mono">${esc(String(v||''))}</span>`};
 /* ----- Requisitos de socio de aerolínea virtual: RGPD visible, política antipiratería, plantilla pública y actividad/indicativos ----- */
 const VAP_MAIL=()=>typeof CONTACT_MAIL!=='undefined'?CONTACT_MAIL:'contacto@nexoraair.com';
 /* Aviso RGPD en la portada: consentimiento, enlace a la política y política completa en la misma web (#normativa) */
@@ -2687,7 +2691,7 @@ const piracyCard=()=>`<div class="card pad stack" id="antipirateria"><div style=
 function vapRoster(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
   if(!L.length)return '';const CAP=300,pn=x=>String(x||'').replace(/[^0-9A-Za-z_-]/g,'').slice(0,20),pub=p=>{const q=p.pubnet||{};return{v:pn(p.vatsim||q.v),i:pn(p.ivao||q.i)}},
     nm=p=>{const w=String(p.name||'').trim().split(/\s+/).filter(Boolean);return w.length?esc(w[0])+(w.length>1?' ····':''):''},
-    rows=L.slice(0,CAP).map(p=>{const s=stats(p.id),q=pub(p);return[`<span class="mono">${esc(p.id)}</span>`,nm(p),esc(s.rank.n),q.v?`<span class="mono">${esc(q.v)}</span>`:'',q.i?`<span class="mono">${esc(q.i)}</span>`:'',p.joined?fd(p.joined):'—','>'+nf(s.h)]});
+    rows=L.slice(0,CAP).map(p=>{const s=stats(p.id),q=pub(p);return[`<span class="mono">${esc(p.id)}</span>`,nm(p),esc(s.rank.n),q.v?`<span class="mono">${esc(q.v)}</span>`:'',q.i?ivaoLink(q.i):'',p.joined?fd(p.joined):'—','>'+nf(s.h)]});
   return card(t('Plantilla de pilotos','Pilot roster'),tbl([t('ID','ID'),t('Piloto','Pilot'),t('Rango','Rank'),'VATSIM','IVAO',t('Alta','Joined'),'>'+t('Horas','Hours')],rows),'')+(L.length>CAP?`<p class="muted">${t('Mostrando '+CAP+' de '+L.length+'.','Showing '+CAP+' of '+L.length+'.')}</p>`:'')}
 /* Actividad de los últimos 90 días e indicativos */
 function vapActivity(){const now=Date.now(),lim=now-90*864e5,L=S.log.filter(e=>e.status==='Completado'&&e.depTs>=lim&&e.depTs<=now),cs=e=>String(e.cs||e.no||'').toUpperCase();

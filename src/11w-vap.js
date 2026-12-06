@@ -1,3 +1,6 @@
+/* Enlace al perfil público de IVAO de un VID (IVAO lo pidió para la plantilla de pilotos) */
+const ivaoUrl=v=>'https://www.ivao.aero/Member.aspx?ID='+encodeURIComponent(String(v||'').replace(/[^0-9]/g,''));
+const ivaoLink=v=>{const d=String(v||'').replace(/[^0-9]/g,'');return d?`<a class="mono ivl" href="${ivaoUrl(d)}" target="_blank" rel="noopener noreferrer" title="${t('Ver perfil de IVAO','View IVAO profile')}">${esc(String(v))} ↗</a>`:`<span class="mono">${esc(String(v||''))}</span>`};
 /* ----- Requisitos de socio de aerolínea virtual: RGPD visible, política antipiratería, plantilla pública y actividad/indicativos ----- */
 const VAP_MAIL=()=>typeof CONTACT_MAIL!=='undefined'?CONTACT_MAIL:'contacto@nexoraair.com';
 /* Aviso RGPD en la portada: consentimiento, enlace a la política y política completa en la misma web (#normativa) */
@@ -19,7 +22,7 @@ const piracyCard=()=>`<div class="card pad stack" id="antipirateria"><div style=
 function vapRoster(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
   if(!L.length)return '';const CAP=300,pn=x=>String(x||'').replace(/[^0-9A-Za-z_-]/g,'').slice(0,20),pub=p=>{const q=p.pubnet||{};return{v:pn(p.vatsim||q.v),i:pn(p.ivao||q.i)}},
     nm=p=>{const w=String(p.name||'').trim().split(/\s+/).filter(Boolean);return w.length?esc(w[0])+(w.length>1?' ····':''):''},
-    rows=L.slice(0,CAP).map(p=>{const s=stats(p.id),q=pub(p);return[`<span class="mono">${esc(p.id)}</span>`,nm(p),esc(s.rank.n),q.v?`<span class="mono">${esc(q.v)}</span>`:'',q.i?`<span class="mono">${esc(q.i)}</span>`:'',p.joined?fd(p.joined):'—','>'+nf(s.h)]});
+    rows=L.slice(0,CAP).map(p=>{const s=stats(p.id),q=pub(p);return[`<span class="mono">${esc(p.id)}</span>`,nm(p),esc(s.rank.n),q.v?`<span class="mono">${esc(q.v)}</span>`:'',q.i?ivaoLink(q.i):'',p.joined?fd(p.joined):'—','>'+nf(s.h)]});
   return card(t('Plantilla de pilotos','Pilot roster'),tbl([t('ID','ID'),t('Piloto','Pilot'),t('Rango','Rank'),'VATSIM','IVAO',t('Alta','Joined'),'>'+t('Horas','Hours')],rows),'')+(L.length>CAP?`<p class="muted">${t('Mostrando '+CAP+' de '+L.length+'.','Showing '+CAP+' of '+L.length+'.')}</p>`:'')}
 /* Actividad de los últimos 90 días e indicativos */
 function vapActivity(){const now=Date.now(),lim=now-90*864e5,L=S.log.filter(e=>e.status==='Completado'&&e.depTs>=lim&&e.depTs<=now),cs=e=>String(e.cs||e.no||'').toUpperCase();
