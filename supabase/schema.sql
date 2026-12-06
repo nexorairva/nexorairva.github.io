@@ -380,8 +380,9 @@ create table if not exists public.net_sessions (
   first_seen timestamptz not null default now(), last_seen timestamptz not null default now(), dep_ts timestamptz,
   lat double precision, lon double precision, alt int, gs int, max_gs int not null default 0, nm numeric not null default 0,
   miss int not null default 0, state text not null default 'live',      -- live | done | skipped
-  res_id text, log_id text
+  res_id text, log_id text, rmk text
 );
+alter table public.net_sessions add column if not exists rmk text;
 create table if not exists public.net_diag (
   plat text primary key, ts timestamptz not null default now(), src text, url text, http int, bytes int,
   pilots int, nxr int, matched int, unmatched text, err text
@@ -472,7 +473,7 @@ begin
         'mins', mins, 'nm', case when res is not null then coalesce((res->>'nm')::numeric, round(s.nm)) else round(s.nm) end,
         'status', v_status, 'session', 'S-' || upper(substr(md5(p_sid), 1, 6)),
         'sb', case when res is not null and (res->>'sbGen') is not null then 'ok' else 'none' end,
-        'an', to_jsonb(an), 'pn', '', 'src', 'net', 'cs', s.cs);
+        'an', to_jsonb(an), 'pn', '', 'src', 'net', 'cs', s.cs, 'rmk', coalesce(s.rmk,''));
   insert into public.nx_docs(coll,id,owner,data) values ('log', v_lid, v_uid, e) on conflict do nothing;
   if res is not null then
     perform public.nx_res_touch(s.res_id, jsonb_build_object('status', case when v_status = 'Completado' then 'closed' else 'review' end, 'entryId', v_lid),
@@ -507,7 +508,8 @@ begin
            upper(case when p_plat = 'VATSIM' then e#>>'{flight_plan,departure}' else e#>>'{flightPlan,departureId}' end) as dep,
            upper(case when p_plat = 'VATSIM' then e#>>'{flight_plan,arrival}' else e#>>'{flightPlan,arrivalId}' end) as arr,
            upper(case when p_plat = 'VATSIM' then e#>>'{flight_plan,aircraft_short}' else e#>>'{flightPlan,aircraftId}' end) as ac,
-           (case when p_plat = 'VATSIM' then e->>'logon_time' else e->>'createdAt' end)::timestamptz as logon
+           (case when p_plat = 'VATSIM' then e->>'logon_time' else e->>'createdAt' end)::timestamptz as logon,
+           nullif(btrim(case when p_plat = 'VATSIM' then e#>>'{flight_plan,remarks}' else e#>>'{flightPlan,remarks}' end), '') as rmk
     from jsonb_array_elements(pl) e
     where (e->>'callsign') ~* '^NXR'
   loop
@@ -522,10 +524,10 @@ begin
     end if;
     v_ok := v_ok + 1;
     v_sid := p_plat || ':' || r.cid || ':' || coalesce(extract(epoch from r.logon)::bigint::text, 'x');
-    insert into public.net_sessions as ns(id,plat,cid,pilot,cs,dep,arr,ac,logon,first_seen,last_seen,dep_ts,lat,lon,alt,gs,max_gs)
-      values (v_sid,p_plat,r.cid,v_code,r.cs,r.dep,r.arr,r.ac,r.logon,v_now,v_now, case when coalesce(r.gs,0) >= 40 then v_now end, r.lat,r.lon,r.alt,r.gs,coalesce(r.gs,0))
+    insert into public.net_sessions as ns(id,plat,cid,pilot,cs,dep,arr,ac,logon,first_seen,last_seen,dep_ts,lat,lon,alt,gs,max_gs,rmk)
+      values (v_sid,p_plat,r.cid,v_code,r.cs,r.dep,r.arr,r.ac,r.logon,v_now,v_now, case when coalesce(r.gs,0) >= 40 then v_now end, r.lat,r.lon,r.alt,r.gs,coalesce(r.gs,0),r.rmk)
     on conflict (id) do update set
-      cs = excluded.cs, dep = coalesce(nullif(excluded.dep,''), ns.dep), arr = coalesce(nullif(excluded.arr,''), ns.arr), ac = coalesce(nullif(excluded.ac,''), ns.ac),
+      cs = excluded.cs, dep = coalesce(nullif(excluded.dep,''), ns.dep), arr = coalesce(nullif(excluded.arr,''), ns.arr), ac = coalesce(nullif(excluded.ac,''), ns.ac), rmk = coalesce(excluded.rmk, ns.rmk),
       nm = ns.nm + case when ns.lat is not null and excluded.lat is not null and coalesce(excluded.gs,0) >= 40 then public.nx_nm(ns.lat, ns.lon, excluded.lat, excluded.lon) else 0 end,
       dep_ts = coalesce(ns.dep_ts, case when coalesce(excluded.gs,0) >= 40 then v_now end),
       lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, gs = excluded.gs, max_gs = greatest(ns.max_gs, coalesce(excluded.gs,0)),
