@@ -71,8 +71,8 @@ const F={
   const cn=(d.get('code')||'').trim();if(cn&&!/^[0-9]{3,4}$/.test(cn))return err('reg-err',t('El ID son 3 o 4 cifras, o déjalo vacío.','The ID is 3 or 4 digits, or leave it empty.'));
   if(cn&&!(await codeFree(cn)))return err('reg-err',t('Ese ID de piloto ya está en uso. Elige otro.','That pilot ID is already taken. Choose another one.'));
   if(!id)return err('reg-err',t('Indica tu ID de ','Enter your ')+pl+t('.',' ID.'));
-  const p={id:cn?'NXR'+cn:nextPid(),name:d.get('name').trim(),country:d.get('country').toUpperCase(),user:u,email:d.get('email'),pass:await hp(d.get('pass')),platform:pl,vatsim:d.get('vatsim')||'',ivao:d.get('ivao')||'',simbrief:d.get('simbrief'),age16:true,netOk:false,hub:'LEMD',status:'Pending',joined:Date.now(),fav:[],favT:[],badges:[]};
-  S.pilots.push(p);aud('Nueva solicitud de alta',p.id);notifyStaff('pilotos','Nueva alta pendiente de revisión: '+p.name+' ('+p.id+')','New sign-up pending review: '+p.name+' ('+p.id+')','s-pilotos');save();go('login');toast(t('Solicitud enviada. SimBrief verificado; el staff revisará tu plataforma.','Request sent. SimBrief verified; staff will review your platform.'))},
+  const p={id:cn?'NXR'+cn:nextPid(),name:d.get('name').trim(),country:d.get('country').toUpperCase(),user:u,email:d.get('email'),pass:await hp(d.get('pass')),platform:pl,vatsim:d.get('vatsim')||'',ivao:d.get('ivao')||'',simbrief:(d.get('simbrief')||'').trim(),age16:true,netOk:false,hub:'LEMD',status:'Pending',joined:Date.now(),fav:[],favT:[],badges:[]};
+  S.pilots.push(p);aud('Nueva solicitud de alta',p.id);notifyStaff('pilotos','Nueva alta pendiente de revisión: '+p.name+' ('+p.id+')','New sign-up pending review: '+p.name+' ('+p.id+')','s-pilotos');save();go('login');toast(t('Solicitud enviada. El staff revisará tu plataforma.','Request sent. Staff will review your platform.'))},
  login:async d=>{const u=d.get('user').trim().toLowerCase(),k=S.att[u]||{n:0,until:0};
   if(k.until>Date.now())return err('login-err',t('Acceso bloqueado temporalmente. Inténtalo más tarde.','Access temporarily locked. Try again later.'));
   const p=S.pilots.find(x=>x.user.toLowerCase()===u),h=await hp(d.get('pass'));
