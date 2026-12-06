@@ -1587,7 +1587,7 @@ const A={
  rsv:id=>openReserve(id),
  favr:id=>{const p=me();p.fav=p.fav.includes(id)?p.fav.filter(x=>x!==id):[...p.fav,id];done()},
  case:id=>{ui.case=id;go('p-caso')},
- checkin:id=>{const r=R_(id);r.status='checkedin';r.checkin=Date.now();rlog(r,t('Check-in completado','Check-in completed'));if(r.sbGen)window.open(sbLink(r),'_blank','noopener');done()},
+ checkin:id=>{const r=R_(id);r.status='checkedin';r.checkin=Date.now();rlog(r,t('Check-in completado','Check-in completed'));if(r.sbGen&&!r.sbPlan&&!r.sbOpened)window.open(sbLink(r),'_blank','noopener');done()},
  sbauto:id=>{const r=R_(id);if(!r)return;delete r.sbOpt;rlog(r,t('Opciones del briefing: todo en Auto','Briefing options: all Auto'));done()},
  plat:id=>{const r=R_(id);if(r.sbGen){toast(t('La red no se puede cambiar una vez generado el briefing de SimBrief.','The network cannot be changed once the SimBrief briefing has been generated.'));return}r.platform=r.platform==='VATSIM'?'IVAO':'VATSIM';rlog(r,t('Plataforma cambiada a ','Platform changed to ')+r.platform);done()},
  cancel:id=>{cancelRes(R_(id));ui.case=null;save();go('portal');toast(t('Reserva cancelada','Booking cancelled'))},
@@ -2913,7 +2913,7 @@ Object.assign(F,{gek:d=>{if(!isAdmin(me()))return;const k=d.get('k'),b=(d.get('b
    Si ese servicio no responde, se usa el método anterior (enlace con los datos rellenos). */
 const SB_API='https://api.nexoraair.com/simbrief-firma.php',SB_OUT='https://nexoraair.com/';
 function sbJsonp(q,ms){return new Promise((ok,ko)=>{const cb='nxsb'+Math.random().toString(36).slice(2,9),s=document.createElement('script');
-  const end=()=>{clearTimeout(to);delete window[cb];s.remove()},to=setTimeout(()=>{end();ko(new Error('timeout'))},ms||7000);
+  const end=()=>{clearTimeout(to);delete window[cb];s.remove()},to=setTimeout(()=>{end();ko(new Error('timeout'))},ms||10000);
   window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();ko(new Error('load'))};s.src=SB_API+'?'+q+'&cb='+cb;document.head.appendChild(s)})}
 function sbLeft(r){const f=liveFlights().find(x=>x.id===r.id);if(!f||f.eta==null)return null;return f}
 function sbPlanView(r,live){const p=r.sbPlan;if(!p)return '';
@@ -2928,9 +2928,13 @@ function sbPlanView(r,live){const p=r.sbPlan;if(!p)return '';
   A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
     if(!r||r.sbGen)return old(id);   /* sin reserva o briefing ya hecho: comportamiento de siempre */
     const u=new URL(sbLink(r)),q=u.searchParams,o=q.get('orig'),d=q.get('dest'),ty=q.get('type'),ts=Math.round(Date.now()/1000);
+    if(window.__sbBusy&&Date.now()-window.__sbBusy<90000){toast(t('Ya se está generando el plan. Espera unos segundos.','The plan is already being generated. Wait a few seconds.'));return}   /* evita doble clic: dos ventanas y dos planes */
+    window.__sbBusy=Date.now();clearInterval(window.__sbIv);
+    const free=()=>{window.__sbBusy=0};
     const w=window.open('about:blank','SBworker','width=600,height=315');   /* se abre ya, dentro del clic, para que no lo bloquee el navegador */
-    const fb=()=>{try{w&&w.close()}catch(e){}old(id)};
-    if(!w){toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
+    /* Si el servicio de firma no responde: se abre SimBrief con los datos rellenados en esa misma ventana y se da el briefing por generado (antes había que pulsar dos veces) */
+    const fb=()=>{free();r.sbGen=r.sbGen||Date.now();r.sbOpened=1;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();try{w.resizeTo(1000,800);w.location.href=sbLink(r)}catch(e){window.open(sbLink(r),'_blank','noopener')}toast(t('Abriendo SimBrief con los datos de tu vuelo…','Opening SimBrief with your flight data…'))};
+    if(!w){free();toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
     sbJsonp('o='+o+'&d='+d+'&ty='+ty+'&ts='+ts+'&op='+encodeURIComponent(SB_OUT)).then(s=>{
       if(!s||!s.ok){fb();return}
       const f=document.createElement('form');f.method='get';f.action='https://www.simbrief.com/ofp/ofp.loader.api.php';f.target='SBworker';f.style.display='none';
@@ -2940,11 +2944,11 @@ function sbPlanView(r,live){const p=r.sbPlan;if(!p)return '';
       add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
       document.body.appendChild(f);f.submit();f.remove();
       toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
-      const iv=setInterval(()=>{if(!w.closed)return;clearInterval(iv);
-        sbJsonp('ofp='+s.ofp_id,9000).then(x=>{
-          if(!x||!x.ok){toast(t('No se completó el plan de SimBrief. Inténtalo de nuevo.','The SimBrief plan was not completed. Try again.'));return}
-          r.sbGen=Date.now();r.sbPlan=x.plan;r.sbOfp=x.ofp_id;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();toast(t('Plan de SimBrief recibido.','SimBrief plan received.'))
-        }).catch(()=>toast(t('No se pudo leer el plan de SimBrief.','Could not read the SimBrief plan.')))},500)
+      const read=n=>sbJsonp('ofp='+s.ofp_id,9000).then(x=>{
+          if(!x||!x.ok){if(n<4){setTimeout(()=>read(n+1),2500);return}free();toast(t('No se completó el plan de SimBrief. Inténtalo de nuevo.','The SimBrief plan was not completed. Try again.'));return}
+          free();r.sbGen=Date.now();r.sbPlan=x.plan;r.sbOfp=x.ofp_id;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();toast(t('Plan de SimBrief recibido.','SimBrief plan received.'))
+        }).catch(()=>{if(n<4){setTimeout(()=>read(n+1),2500);return}free();toast(t('No se pudo leer el plan de SimBrief.','Could not read the SimBrief plan.'))});
+      window.__sbIv=setInterval(()=>{if(!w.closed)return;clearInterval(window.__sbIv);toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));read(0)},500)
     }).catch(fb)}})();
 /* ----- Auditorías de red (VATSIM / IVAO): datos que piden las redes, con descarga en PDF y CSV -----
    Solo lee datos existentes (pilotos y vuelos completados). Sin cambios de esquema. Permiso: admin. */
