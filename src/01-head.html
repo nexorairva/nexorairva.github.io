@@ -83,6 +83,12 @@ main{display:flex;flex-direction:column;gap:20px;padding-top:20px;min-width:0;an
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}.head p{color:var(--muted);max-width:64ch;margin-top:4px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0;box-shadow:var(--shadow);overflow:hidden}
+/* Títulos de sección: más presencia (barra lima, tamaño mayor, cabecera con degradado suave) */
+.card>header{background:linear-gradient(90deg,color-mix(in srgb,var(--lime) 11%,transparent),transparent 65%);border-bottom-color:color-mix(in srgb,var(--lime) 28%,var(--line))}
+.card>header h2{font-size:1.2rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.card>header h2::before{content:"";flex:none;width:4px;height:1.15em;border-radius:3px;background:linear-gradient(180deg,var(--lime),var(--brand))}
+main>.cardhead h2,.cardhead h2{font-size:1.35rem;font-weight:700;display:flex;align-items:center;gap:10px}.cardhead h2::before{content:"";flex:none;width:4px;height:1.15em;border-radius:3px;background:linear-gradient(180deg,var(--lime),var(--brand))}
+.accs-w>h2,.card.pad>h2:first-child{font-weight:700}
 .card>header{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .pad{padding:18px}.stack{display:flex;flex-direction:column;gap:10px}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}.grid>*{min-width:0}
