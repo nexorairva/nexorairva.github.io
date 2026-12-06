@@ -3,6 +3,9 @@
   const cloud=await cloudStart();
   if(!cloud){S=load()||{};if(!S.v)seed()}
   TOURS=S.tours;syncCh();rebuildIx();ensure();cloudHook();
-  render();showIntro();loadData();nxLinkNotice();
+  try{render()}catch(e){console.error('NEXORA: error al pintar la portada',e)}
+  try{showIntro()}catch(e){console.error(e)}
+  try{loadData()}catch(e){console.error(e)}
+  try{nxLinkNotice()}catch(e){console.error(e)}
 })();
 </script>
