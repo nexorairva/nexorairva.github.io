@@ -608,6 +608,7 @@ async function cloudPull(){const sb=CL.sb;
   const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
+  try{const ps=await sb.rpc('nx_public_stats');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
   const sess=S.session;
   Object.keys(CAR).forEach(c=>{S[c]=[]});S.enroll={};S.delReq=[];S.revReq=[];
   rows.forEach(r=>{const c=r.coll;if(CAR[c])S[c].push(r.data);else if(COBJ.includes(c))S[c]=r.data;else if(c==='enroll')S.enroll[r.id]=r.data;else if(c==='delReq')S.delReq.push(r.id);else if(c==='revReq')S.revReq.push(r.id);else if(c==='site'){S.maint=!!r.data.maint;S.incSeq=r.data.incSeq||{}}});
@@ -844,7 +845,7 @@ const sbLink=r=>{const o=r.fromI||icaoOf(r.from),d=r.toI||icaoOf(r.to);return`${
 
 /* ===== public views ===== */
 const LEGAL=()=>t('NEXORA AIR no está relacionada, afiliada ni vinculada con ninguna aerolínea real. Es una entidad sin ánimo de lucro y todo su material es exclusivamente virtual y de simulación; ninguna documentación es válida para vuelos reales.','NEXORA AIR is not related to, affiliated with or linked to any real airline. It is a non-profit entity and all material is strictly virtual and for simulation; no documentation is valid for real flights.');
-const gstats=()=>{const L=S.log.filter(e=>e.status==='Completado');return{pil:S.pilots.filter(p=>!['Pending'].includes(p.status)&&!p.sys).length,h:metric(L,'hours')+S.pilots.filter(p=>p.status!=='Pending'&&!p.sys).reduce((a,p)=>a+(+p.hAdj||0),0),fl:L.length,nm:metric(L,'miles'),ap:Object.keys(S.ap).length,ac:S.fleet.length}};
+const gstats=()=>{const L=S.log.filter(e=>e.status==='Completado'),P=S.pubst||{};return{pil:S.pilots.filter(p=>!['Pending'].includes(p.status)&&!p.sys).length,h:Math.max(metric(L,'hours'),(+P.mins||0)/60)+S.pilots.filter(p=>p.status!=='Pending'&&!p.sys).reduce((a,p)=>a+(+p.hAdj||0),0),fl:Math.max(L.length,+P.fl||0),nm:Math.max(metric(L,'miles'),+P.nm||0),ap:Object.keys(S.ap).length,ac:S.fleet.length}};
 const tiles=()=>{const g=gstats();return`<div class="card tiles"><div><b>${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b>${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b>${nf(g.fl)}</b><span>${t('vuelos','flights')}</span></div><div><b>${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b>${g.ap}</b><span>${t('aeropuertos','airports')}</span></div></div>`};
 const nextFlights=n=>instances().filter(i=>!i.blocked&&i.free>0).sort((a,b)=>a.ts-b.ts).slice(0,n),boardFlights=n=>instances().sort((a,b)=>a.ts-b.ts).slice(0,n);
 /* Vuelos reales de la red (VATSIM/IVAO) con indicativo NXR: en directo y aterrizados en las últimas 48 h */
