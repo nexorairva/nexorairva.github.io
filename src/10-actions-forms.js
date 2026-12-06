@@ -66,11 +66,11 @@ const DANG=['exe','bat','cmd','com','scr','js','vbs','msi','ps1','jar','sh','dll
 const F={
  hero:d=>{ui.fl.from=d.get('from');ui.fl.to=d.get('to');go(S.session?'p-vuelos':'operaciones')},
  flt:d=>{ui.fl.off=0;['from','to','type','hub','band','dur','tour','seats','state','sort'].forEach(k=>ui.fl[k]=d.get(k)||'');render()},
- reg:async d=>{if(!d.get('age16'))return err('reg-err',t('Debes confirmar que tienes 16 años o más para darte de alta.','You must confirm you are 16 or older to sign up.'));if(!d.get('rgpd'))return err('reg-err',t('Debes consentir el tratamiento de tus datos para darte de alta.','You must consent to the processing of your data to sign up.'));const u=d.get('user').trim(),pl=d.get('platform'),id=pl==='VATSIM'?d.get('vatsim'):d.get('ivao');
+ reg:async d=>{if(!d.get('age16'))return err('reg-err',t('Debes confirmar que tienes 16 años o más para darte de alta.','You must confirm you are 16 or older to sign up.'));if(!d.get('rgpd'))return err('reg-err',t('Debes consentir el tratamiento de tus datos para darte de alta.','You must consent to the processing of your data to sign up.'));const u=d.get('user').trim(),pl=['VATSIM','IVAO'].includes(d.get('platform'))?d.get('platform'):'',id=pl==='VATSIM'?d.get('vatsim'):d.get('ivao');
   if(S.pilots.some(p=>p.user.toLowerCase()===u.toLowerCase()))return err('reg-err',t('Ese usuario ya existe.','That username already exists.'));
   const cn=(d.get('code')||'').trim();if(cn&&!/^[0-9]{3,4}$/.test(cn))return err('reg-err',t('El ID son 3 o 4 cifras, o déjalo vacío.','The ID is 3 or 4 digits, or leave it empty.'));
   if(cn&&!(await codeFree(cn)))return err('reg-err',t('Ese ID de piloto ya está en uso. Elige otro.','That pilot ID is already taken. Choose another one.'));
-  if(!id)return err('reg-err',t('Indica tu ID de ','Enter your ')+pl+t('.',' ID.'));
+  if(pl&&!id)return err('reg-err',t('Indica tu ID de ','Enter your ')+pl+t('.',' ID.'));
   const p={id:cn?'NXR'+cn:nextPid(),name:d.get('name').trim(),country:d.get('country').toUpperCase(),user:u,email:d.get('email'),pass:await hp(d.get('pass')),platform:pl,vatsim:d.get('vatsim')||'',ivao:d.get('ivao')||'',simbrief:(d.get('simbrief')||'').trim(),age16:true,netOk:false,hub:'LEMD',status:'Pending',joined:Date.now(),fav:[],favT:[],badges:[]};
   S.pilots.push(p);aud('Nueva solicitud de alta',p.id);notifyStaff('pilotos','Nueva alta pendiente de revisión: '+p.name+' ('+p.id+')','New sign-up pending review: '+p.name+' ('+p.id+')','s-pilotos');save();go('login');toast(t('Solicitud enviada. El staff revisará tu plataforma.','Request sent. Staff will review your platform.'))},
  login:async d=>{const u=d.get('user').trim().toLowerCase(),k=S.att[u]||{n:0,until:0};
@@ -90,9 +90,8 @@ const F={
   S.res.push(r);ui.case=r.id;save();go('p-caso')},
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
-  if(!ids.vatsim&&!ids.ivao)return toast(t('Elige al menos una plataforma de vuelo e indica tu ID.','Choose at least one flight platform and enter your ID.'));
   const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
-  p.platform=use.includes(p.platform)?p.platform:use[0];
+  p.platform=use.includes(p.platform)?p.platform:(use[0]||'');
   p.vatsim=ids.vatsim;p.ivao=ids.ivao;
   const chg=['vatsim','ivao'].filter(k=>ids[k]&&ids[k]!==old[k]);
   p.name=d.get('name');p.email=d.get('email');p.hub=d.get('hub');p.favT=d.getAll('ft');
