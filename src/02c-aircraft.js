@@ -30,4 +30,7 @@ const ACAT=[
 const TYPES0=JSON.parse(JSON.stringify(TYPES));
 /* TYPES = modelos base + cambios del staff (S.types): una entrada ajusta o añade un modelo; {k,del:true} quita uno base */
 function rebuildTypes(){Object.keys(TYPES).forEach(k=>delete TYPES[k]);Object.keys(TYPES0).forEach(k=>TYPES[k]=Object.assign({},TYPES0[k]));
-  (S.types||[]).forEach(x=>{if(!x||!x.k)return;if(x.del)delete TYPES[x.k];else TYPES[x.k]={mf:x.mf,n:x.n,r:+x.r||0,v:+x.v||0,seats:+x.seats||0}})}
+  (S.types||[]).forEach(x=>{if(!x||!x.k)return;if(x.del)delete TYPES[x.k];else TYPES[x.k]={mf:x.mf,n:x.n,r:+x.r||0,v:+x.v||0,seats:+x.seats||0}});
+  /* quien no ha iniciado sesión no recibe los modelos del staff (S.types): los modelos de la flota que falten se completan con el catálogo OACI */
+  const gone=new Set((S.types||[]).filter(x=>x&&x.del).map(x=>x.k));
+  (S.fleet||[]).forEach(a=>{if(a&&a.type&&!TYPES[a.type]&&!gone.has(a.type)){const c=ACAT.find(x=>x[0]===a.type);if(c)TYPES[a.type]={mf:c[1],n:c[2],r:c[3],v:c[4],seats:c[5]}}})}
