@@ -258,6 +258,8 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .modal.bday{max-width:440px;background:radial-gradient(120% 90% at 50% 0%,rgba(126,211,33,.22),transparent 60%),var(--card,#0b1d12);border:1px solid rgba(126,211,33,.45)}.bd-cake{font-size:4rem;line-height:1;animation:bdjump 1.6s ease-in-out infinite}
 @keyframes bdjump{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.bd-cake{animation:none}}
+.hito{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;margin:12px 0;border-left:3px solid var(--lime)}.hito-k{flex:none;font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--lime);padding-top:2px}.hito-b{min-width:0}.hito-b p{margin:0 0 4px}.hito-b p:last-child{margin:0}
+@media(max-width:700px){.hito{flex-direction:column;gap:4px}}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
@@ -637,7 +639,7 @@ var NXH=(function(){try{return location.hash||''}catch(e){return ''}})();
 var NX_REC=/type=recovery/.test(NXH),NX_ERR=/error_code=|error=access_denied/.test(NXH)?((NXH.match(/error_code=([a-z_]+)/)||[])[1]||'error'):'';
 if(NX_REC||NX_ERR){try{sessionStorage.setItem('nx-intro','1')}catch(e){}}
 const CL={on:false,sb:null,uid:null,snap:new Map(),psnap:{},busy:false,dirty:false,timer:null,cat:null,loaded:false,sig:''};
-const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],types:['k']};
+const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],hitos:['id'],types:['k']};
 const COBJ=['brand','docs','remarks','ap','routeCodes','apo','rankCfg','secCfg','audCfg'];
 const CATS=['flights','fleet','tours','social','roles','intg','news','events','cal','chall','partners','dl','notam','rew','guide','acal','tut','lnk','types'];
 const loadSB=()=>new Promise((ok,ko)=>{if(window.supabase)return ok();const add=u=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();u.startsWith('vendor/')?add('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'):ko(new Error('supabase-js'))};document.head.appendChild(s)};add('vendor/supabase.min.js')});   /* primero la copia propia (public/vendor/supabase.min.js); si no está, la CDN */
@@ -997,6 +999,7 @@ function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx
   return opsBar('portal')+head(t('Centro de operaciones','Operations Center'),t('Hola, ','Hello, ')+esc(p.name.split(' ')[0])+'. '+t('Lo que vuelas, lo que falta por hacer y todo para preparar tu próximo vuelo. Cancelación libre hasta la salida, incluso tras el check-in.','What you are flying, what is left to do and everything to prepare your next flight. Free cancellation until departure, even after check-in.'),`<button class="btn sm" data-a="edit">${ui.edit?t('Terminar','Done'):t('Personalizar','Customize')}</button>`)+
   `<div class="tiles card"><div><b>${rs.length}</b><span>${t('reservas activas','active bookings')}</span></div><div><b style="font-size:1.3rem">${nx?fdt(nx.depTs):'—'}</b><span>${t('próxima salida','next departure')}</span></div><div><b>${rev}</b><span>${t('vuelos en revisión','flights under review')}</span></div><div><b>${mo.length}</b><span>${t('vuelos este mes','flights this month')}</span></div></div>
   ${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2"><div class="stack">${a?W.live:''}${card(t('Mis reservas','My bookings'),rs.length?`<div class="pad stack">${rs.map(bpass).join('')}</div>`:`<div class="empty">${t('Sin vuelos reservados.','No booked flights.')}</div>`)}${recCard(p)}</div><div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
+  ${hitoStrip()}
   ${notamCard()}
   ${bienv()}
   <div class="cols"><div class="stack">${card(t('Acciones pendientes','Pending actions'),pendList(p))}
@@ -1275,7 +1278,7 @@ function ensure(){let ch=0;
   if(!S.partners)S.partners=[];
   if(!S.apo)S.apo={};
   if(!S.dl)S.dl=[];S.intg=(S.intg||[]).filter(x=>x.id);
-  ['notam','rew','redeem','guide','acal','tut','lnk','types'].forEach(k=>{if(!S[k])S[k]=[]});
+  ['notam','rew','redeem','guide','acal','tut','lnk','hitos','types'].forEach(k=>{if(!S[k])S[k]=[]});
   TOURS=S.tours;syncCh();
   if(ch&&!CL.on)save()}
 /* ----- marca ----- */
@@ -1406,6 +1409,7 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   <form data-f="hero" class="search">${sel('hero','from',t('Origen','From'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}${sel('hero','to',t('Destino','To'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}<button class="btn lime" type="submit">${t('Buscar vuelo','Search flight')}</button>${S.session?'':`<a class="btn join" href="#registro">${t('Únete','Join')} →</a>`}</form></div>
   ${heroPass()}<nav class="h2-acc" aria-label="${t('Descubre NEXORA AIR','Discover NEXORA AIR')}"><div class="accs">${ACC().map(a=>`<a class="accl" href="#${a[0]}"><b>${a[1]}</b><span class="muted">${a[2]}</span><i aria-hidden="true">→</i></a>`).join('')}</div></nav><div class="h2-map">${liveMap({})}</div></div>
   <div class="h2-stats"><div><b data-count="${g.pil}">${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b data-count="${Math.round(g.h)}">${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b data-count="${g.fl}">${g.fl}</b><span>${t('vuelos','flights')}</span></div><div><b data-count="${Math.round(g.nm)}">${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b data-count="${fl.length}">${fl.length}</b><span>${t('en vuelo ahora','airborne now')}</span></div></div></section>
+  ${hitoStrip()}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   ${comoFunciona()}
   ${bienv()}
@@ -3483,6 +3487,159 @@ F.bday=d=>{const v=(d.get('born')||'').trim();if(!bdOk(v))return err('bday-err',
 function bdCard(){if(!can('pilotos'))return '';const L=[];S.pilots.filter(p=>p.status==='Active'&&!p.sys).forEach(p=>{if(bdOk0(p.born)){const n=bdDays(p.born);if(n<=7)L.push({p,n,i:'🎂',d:bdFmt(p.born).slice(0,5)})}const n2=anDays(p);if(n2<=7){const j=new Date(p.joined);L.push({p,n:n2,i:'✈',d:String(j.getDate()).padStart(2,'0')+'/'+String(j.getMonth()+1).padStart(2,'0'),k:new Date().getFullYear()+(n2>0&&new Date(Date.now()+n2*864e5).getFullYear()>new Date().getFullYear()?1:0)-j.getFullYear()})}});
   if(!L.length)return '';L.sort((a,b)=>a.n-b.n);
   return card('🎂 '+t('Cumpleaños y aniversarios','Birthdays and anniversaries'),`<div class="list">${L.map(x=>`<div><span>${x.i} ${esc(x.p.name||x.p.id)} <span class="muted mono">${esc(x.p.id)}</span>${x.k?` <span class="muted">· ${x.k} ${t(x.k===1?'año':'años',x.k===1?'year':'years')}</span>`:''}</span><span>${x.n===0?pill(t('Hoy','Today'),'good'):x.n===1?pill(t('Mañana','Tomorrow'),'warn'):'<span class="muted">'+t('en '+x.n+' días','in '+x.n+' days')+'</span>'} <span class="mono muted">${x.d}</span></span></div>`).join('')}</div>`)}
+/* «Tal día como hoy»: hitos de la aeronáutica y el espacio, y una curiosidad cuando no hay ninguno.
+   Datos propios en el código (sin servicios externos). Formato: [mes, día, año, 'ES', 'EN']. Pendiente de revisión por el staff antes de publicar. */
+const HITOS=[
+[1,1,1914,'Comienza el primer servicio aéreo regular de pasajeros con un avión: la St. Petersburg–Tampa Airboat Line, en Florida.','The world\'s first scheduled passenger airline service with a fixed-wing aircraft begins: the St. Petersburg–Tampa Airboat Line in Florida.'],
+[1,6,1926,'Se funda la Deutsche Luft Hansa, antecesora de la actual Lufthansa.','Deutsche Luft Hansa, the predecessor of today\'s Lufthansa, is founded.'],
+[1,7,1785,'Blanchard y Jeffries realizan la primera travesía del Canal de la Mancha en globo.','Blanchard and Jeffries make the first crossing of the English Channel by balloon.'],
+[1,9,1793,'Jean-Pierre Blanchard realiza el primer vuelo en globo en Estados Unidos, en Filadelfia.','Jean-Pierre Blanchard makes the first balloon flight in the United States, in Philadelphia.'],
+[1,15,2009,'El vuelo 1549 de US Airways amara en el río Hudson con el comandante Sullenberger a los mandos: los 155 ocupantes sobreviven.','US Airways Flight 1549 ditches in the Hudson River with Captain Sullenberger at the controls: all 155 on board survive.'],
+[1,17,1923,'Primer vuelo oficial del autogiro C.4 de Juan de la Cierva, en Getafe (Madrid).','First official flight of Juan de la Cierva\'s C.4 autogyro, at Getafe (Madrid).'],
+[1,18,1911,'Eugene Ely logra el primer aterrizaje de un avión sobre un buque, el USS Pennsylvania.','Eugene Ely makes the first landing of an aircraft on a ship, the USS Pennsylvania.'],
+[1,21,1976,'El Concorde inicia su servicio comercial: British Airways a Baréin y Air France a Río de Janeiro.','Concorde enters commercial service: British Airways to Bahrain and Air France to Rio de Janeiro.'],
+[1,22,1926,'El hidroavión Plus Ultra, con Ramón Franco, despega de Palos de la Frontera rumbo a Buenos Aires.','The seaplane Plus Ultra, with Ramón Franco, takes off from Palos de la Frontera bound for Buenos Aires.'],
+[1,22,1970,'El Boeing 747 inicia su servicio comercial con un vuelo de Pan Am entre Nueva York y Londres.','The Boeing 747 enters commercial service with a Pan Am flight between New York and London.'],
+[1,31,1958,'Estados Unidos lanza el Explorer 1, su primer satélite artificial.','The United States launches Explorer 1, its first artificial satellite.'],
+[2,9,1969,'El Boeing 747 realiza su primer vuelo en Everett, Washington.','The Boeing 747 makes its first flight at Everett, Washington.'],
+[2,18,2021,'El rover Perseverance aterriza en Marte, en el cráter Jezero.','The Perseverance rover lands on Mars, in Jezero Crater.'],
+[2,20,1962,'John Glenn se convierte en el primer estadounidense en orbitar la Tierra.','John Glenn becomes the first American to orbit the Earth.'],
+[3,2,1969,'El Concorde 001 realiza su primer vuelo en Toulouse con André Turcat.','Concorde 001 makes its first flight in Toulouse with André Turcat.'],
+[3,8,1910,'Raymonde de Laroche obtiene el primer título de piloto concedido a una mujer.','Raymonde de Laroche becomes the first woman to receive a pilot\'s licence.'],
+[3,16,1926,'Robert Goddard lanza el primer cohete de combustible líquido.','Robert Goddard launches the first liquid-fuelled rocket.'],
+[3,21,1999,'Piccard y Jones completan la primera vuelta al mundo en globo sin escalas, a bordo del Breitling Orbiter 3.','Piccard and Jones complete the first non-stop round-the-world balloon flight aboard the Breitling Orbiter 3.'],
+[4,1,1918,'Se funda la Royal Air Force, la primera fuerza aérea independiente del mundo.','The Royal Air Force, the world\'s first independent air force, is founded.'],
+[4,12,1961,'Yuri Gagarin se convierte en el primer ser humano en viajar al espacio.','Yuri Gagarin becomes the first human to travel into space.'],
+[4,12,1981,'Despega por primera vez un transbordador espacial: el Columbia, en la misión STS-1.','The first Space Shuttle launches: Columbia, on mission STS-1.'],
+[4,19,1971,'La Unión Soviética lanza la Salyut 1, la primera estación espacial.','The Soviet Union launches Salyut 1, the first space station.'],
+[4,19,2021,'El helicóptero Ingenuity realiza el primer vuelo propulsado en otro planeta, Marte.','The Ingenuity helicopter makes the first powered flight on another planet, Mars.'],
+[4,24,1990,'El transbordador Discovery despega con el telescopio espacial Hubble a bordo.','Space Shuttle Discovery lifts off carrying the Hubble Space Telescope.'],
+[4,27,2005,'El Airbus A380 realiza su primer vuelo en Toulouse.','The Airbus A380 makes its first flight in Toulouse.'],
+[5,2,1952,'Comienza el primer servicio comercial de pasajeros con un reactor, el de Havilland Comet de BOAC.','The first jet airliner passenger service begins with BOAC\'s de Havilland Comet.'],
+[5,5,1961,'Alan Shepard es el primer estadounidense en viajar al espacio.','Alan Shepard becomes the first American in space.'],
+[5,14,1973,'Estados Unidos lanza el Skylab, su primera estación espacial.','The United States launches Skylab, its first space station.'],
+[5,15,1930,'Ellen Church trabaja como primera auxiliar de vuelo en un vuelo de United Air Lines.','Ellen Church works as the first flight attendant on a United Air Lines flight.'],
+[5,15,1941,'El Gloster E.28/39 realiza el primer vuelo de un reactor británico.','The Gloster E.28/39 makes the first flight of a British jet aircraft.'],
+[5,21,1927,'Charles Lindbergh aterriza en París tras cruzar el Atlántico en solitario sin escalas.','Charles Lindbergh lands in Paris after the first solo non-stop transatlantic flight.'],
+[5,21,1932,'Amelia Earhart aterriza en Irlanda del Norte: primera mujer en cruzar el Atlántico en solitario.','Amelia Earhart lands in Northern Ireland: the first woman to fly solo across the Atlantic.'],
+[5,30,2020,'La misión Crew Dragon Demo-2 de SpaceX y NASA lleva astronautas a la ISS desde territorio estadounidense.','SpaceX and NASA\'s Crew Dragon Demo-2 carries astronauts to the ISS from US soil.'],
+[6,12,1979,'El Gossamer Albatross cruza el Canal de la Mancha propulsado solo por la fuerza humana.','The Gossamer Albatross crosses the English Channel powered only by human muscle.'],
+[6,15,1919,'Alcock y Brown aterrizan en Irlanda tras el primer vuelo transatlántico sin escalas.','Alcock and Brown land in Ireland after the first non-stop transatlantic flight.'],
+[6,16,1963,'Valentina Tereshkova es la primera mujer en viajar al espacio.','Valentina Tereshkova becomes the first woman in space.'],
+[6,18,1983,'Sally Ride es la primera astronauta estadounidense en el espacio.','Sally Ride becomes the first American woman in space.'],
+[6,21,2004,'SpaceShipOne realiza el primer vuelo espacial tripulado de financiación privada.','SpaceShipOne makes the first privately funded crewed spaceflight.'],
+[6,28,1927,'Se funda Iberia, Compañía Aérea de Transportes.','Iberia, Compañía Aérea de Transportes, is founded.'],
+[7,2,1937,'Amelia Earhart y Fred Noonan desaparecen sobre el Pacífico durante su vuelta al mundo.','Amelia Earhart and Fred Noonan disappear over the Pacific during their round-the-world attempt.'],
+[7,8,2011,'El Atlantis despega en la última misión del programa del transbordador espacial.','Atlantis lifts off on the final Space Shuttle mission.'],
+[7,14,2015,'La sonda New Horizons sobrevuela Plutón por primera vez.','The New Horizons probe makes the first flyby of Pluto.'],
+[7,15,1954,'El Boeing 367-80 «Dash 80», prototipo del 707, realiza su primer vuelo.','The Boeing 367-80 "Dash 80", prototype of the 707, makes its first flight.'],
+[7,16,1969,'Despega el Apolo 11 rumbo a la Luna.','Apollo 11 launches toward the Moon.'],
+[7,20,1969,'Neil Armstrong y Buzz Aldrin pisan la Luna con la misión Apolo 11.','Neil Armstrong and Buzz Aldrin walk on the Moon on Apollo 11.'],
+[7,22,1933,'Wiley Post completa la primera vuelta al mundo en solitario.','Wiley Post completes the first solo flight around the world.'],
+[7,24,1969,'El módulo de mando del Apolo 11 regresa a la Tierra con los tres astronautas.','The Apollo 11 command module returns to Earth with all three astronauts.'],
+[7,25,1909,'Louis Blériot cruza el Canal de la Mancha en avión por primera vez.','Louis Blériot makes the first crossing of the English Channel by aeroplane.'],
+[7,26,2016,'El Solar Impulse 2 completa la primera vuelta al mundo en un avión solar.','Solar Impulse 2 completes the first round-the-world flight in a solar-powered aircraft.'],
+[7,28,1935,'El Boeing Model 299, prototipo del B-17, realiza su primer vuelo.','The Boeing Model 299, prototype of the B-17, makes its first flight.'],
+[7,29,1958,'Se crea la NASA al firmarse la ley espacial en Estados Unidos.','NASA is created when the US space act is signed into law.'],
+[8,20,1977,'Se lanza la sonda Voyager 2.','Voyager 2 is launched.'],
+[8,25,2012,'La Voyager 1 entra en el espacio interestelar.','Voyager 1 enters interstellar space.'],
+[8,27,1939,'El Heinkel He 178 realiza el primer vuelo de un avión con motor a reacción.','The Heinkel He 178 makes the first flight of a jet-powered aircraft.'],
+[9,5,1977,'Se lanza la sonda Voyager 1.','Voyager 1 is launched.'],
+[9,15,1940,'Día de la Batalla de Inglaterra: la RAF frena los mayores ataques aéreos alemanes sobre Reino Unido.','Battle of Britain Day: the RAF turns back the largest German air raids on Britain.'],
+[9,19,1783,'Los hermanos Montgolfier elevan en Versalles un globo con una oveja, un pato y un gallo.','The Montgolfier brothers launch a balloon at Versailles carrying a sheep, a duck and a rooster.'],
+[9,24,1852,'Henri Giffard realiza el primer vuelo de un dirigible con motor.','Henri Giffard makes the first flight of a powered airship.'],
+[10,1,1958,'La NASA comienza sus operaciones.','NASA begins operations.'],
+[10,4,1957,'La Unión Soviética lanza el Sputnik 1, el primer satélite artificial.','The Soviet Union launches Sputnik 1, the first artificial satellite.'],
+[10,4,1958,'La BOAC inaugura el servicio transatlántico con reactores con el Comet 4.','BOAC opens jet service across the Atlantic with the Comet 4.'],
+[10,7,1919,'Se funda KLM, una de las aerolíneas más antiguas del mundo que sigue operando.','KLM is founded, one of the oldest airlines in the world still operating.'],
+[10,14,1947,'Chuck Yeager supera por primera vez la velocidad del sonido en vuelo, a bordo del Bell X-1.','Chuck Yeager breaks the sound barrier in level flight for the first time, in the Bell X-1.'],
+[10,14,2012,'Felix Baumgartner salta desde la estratosfera y supera la velocidad del sonido en caída libre.','Felix Baumgartner jumps from the stratosphere and breaks the sound barrier in free fall.'],
+[10,15,1997,'Se lanza la sonda Cassini rumbo a Saturno.','The Cassini probe is launched toward Saturn.'],
+[10,23,1906,'Alberto Santos-Dumont vuela con su 14-bis en París, primer vuelo público de un avión en Europa.','Alberto Santos-Dumont flies his 14-bis in Paris, the first public powered aeroplane flight in Europe.'],
+[10,24,2003,'El Concorde realiza su último vuelo comercial.','Concorde makes its last commercial flight.'],
+[10,26,1958,'Pan Am inicia el servicio transatlántico con el Boeing 707.','Pan Am starts transatlantic service with the Boeing 707.'],
+[10,29,1998,'John Glenn vuelve al espacio con 77 años en la misión STS-95.','John Glenn returns to space at age 77 on mission STS-95.'],
+[11,2,2000,'La primera tripulación llega a la Estación Espacial Internacional; desde entonces está habitada de forma continua.','The first crew arrives at the International Space Station; it has been continuously inhabited ever since.'],
+[11,3,1957,'La perra Laika viaja al espacio a bordo del Sputnik 2.','The dog Laika travels to space aboard Sputnik 2.'],
+[11,14,1910,'Eugene Ely despega por primera vez desde un buque, el USS Birmingham.','Eugene Ely makes the first take-off from a ship, the USS Birmingham.'],
+[11,15,1988,'La lanzadera soviética Buran realiza su único vuelo, sin tripulación y con aterrizaje automático.','The Soviet Buran shuttle makes its only flight, uncrewed and with an automatic landing.'],
+[11,16,1920,'Se funda Qantas, la aerolínea más antigua de Australia.','Qantas, Australia\'s oldest airline, is founded.'],
+[11,20,1998,'Se lanza Zarya, el primer módulo de la Estación Espacial Internacional.','Zarya, the first module of the International Space Station, is launched.'],
+[11,21,1783,'Pilâtre de Rozier y el marqués de Arlandes realizan el primer vuelo libre tripulado en globo.','Pilâtre de Rozier and the Marquis d\'Arlandes make the first free flight by humans in a balloon.'],
+[11,22,1935,'El «China Clipper» de Pan Am inicia el correo aéreo transpacífico.','Pan Am\'s "China Clipper" begins transpacific airmail service.'],
+[12,1,1783,'Jacques Charles y Nicolas-Louis Robert realizan el primer vuelo tripulado en globo de hidrógeno.','Jacques Charles and Nicolas-Louis Robert make the first manned flight in a hydrogen balloon.'],
+[12,7,1944,'Se firma en Chicago el Convenio de Aviación Civil Internacional, que da origen a la OACI. Hoy es el Día Internacional de la Aviación Civil.','The Convention on International Civil Aviation is signed in Chicago, creating ICAO. Today is International Civil Aviation Day.'],
+[12,14,1972,'Eugene Cernan abandona la Luna: es el último ser humano que ha caminado sobre ella.','Eugene Cernan leaves the Moon: the last human to have walked on it.'],
+[12,15,2009,'El Boeing 787 Dreamliner realiza su primer vuelo.','The Boeing 787 Dreamliner makes its first flight.'],
+[12,17,1903,'Los hermanos Wright realizan el primer vuelo con motor, controlado y sostenido, en Kitty Hawk.','The Wright brothers make the first powered, controlled, sustained flight at Kitty Hawk.'],
+[12,21,1968,'Despega el Apolo 8, la primera misión tripulada que viaja a la Luna.','Apollo 8 launches, the first crewed mission to travel to the Moon.'],
+[12,23,1986,'El Rutan Voyager aterriza tras la primera vuelta al mundo sin escalas ni repostaje.','The Rutan Voyager lands after the first non-stop, unrefuelled flight around the world.'],
+[12,25,2021,'Se lanza el telescopio espacial James Webb.','The James Webb Space Telescope is launched.']
+];
+/* Curiosidades para los días sin hito */
+const CURIOS=[
+['Las cajas negras no son negras: son de color naranja intenso para localizarlas más fácilmente.','Black boxes are not black: they are bright orange so they are easier to find.'],
+['El número de una pista indica su rumbo magnético redondeado a decenas de grados: la 36 apunta al norte y la 18, al sur.','A runway number is its magnetic heading rounded to the nearest ten degrees: runway 36 points north and runway 18 points south.'],
+['Los códigos de transpondedor 7500, 7600 y 7700 significan interferencia ilícita, fallo de radio y emergencia general.','Transponder codes 7500, 7600 and 7700 mean unlawful interference, radio failure and general emergency.'],
+['Nuestro indicativo de radio es NEXO, y el código OACI de la aerolínea es NXR.','Our radio callsign is NEXO and the airline\'s ICAO code is NXR.'],
+['Un código OACI de aeropuerto tiene cuatro letras (LEMD) y uno IATA, tres (MAD). En España los OACI empiezan por LE o GC.','An ICAO airport code has four letters (LEMD) and an IATA code has three (MAD). In Spain ICAO codes start with LE or GC.'],
+['El A320, que voló por primera vez en 1987, fue el primer avión comercial con mandos de vuelo eléctricos totalmente digitales (fly-by-wire).','The A320, first flown in 1987, was the first airliner with fully digital fly-by-wire controls.'],
+['El Concorde cruzaba el Atlántico en menos de tres horas y media, a más del doble de la velocidad del sonido.','Concorde crossed the Atlantic in under three and a half hours, at more than twice the speed of sound.'],
+['La luz roja de navegación va en el ala izquierda, la verde en la derecha y la blanca en la cola.','The red navigation light is on the left wing, the green on the right and the white on the tail.'],
+['La palabra «mayday» viene del francés «m\'aider» (ayudadme).','The word "mayday" comes from the French "m\'aider" (help me).'],
+['Las ventanillas de un avión tienen un pequeño orificio que ayuda a regular la presión entre sus capas.','Airliner windows have a tiny hole that helps regulate pressure between their layers.'],
+['A 11.000 metros de altura la temperatura ronda los −56 °C y la velocidad del sonido baja a unos 1.060 km/h.','At 11,000 metres the temperature is around −56 °C and the speed of sound drops to about 1,060 km/h.'],
+['El SR-71 Blackbird mantuvo durante décadas el récord de velocidad de un avión tripulado con motor de aire: más de Mach 3.','The SR-71 Blackbird held the speed record for a crewed air-breathing aircraft for decades: over Mach 3.'],
+['El A380 está certificado para llevar hasta 853 pasajeros.','The A380 is certified to carry up to 853 passengers.'],
+['La certificación ETOPS permite a los bimotores volar lejos de aeropuertos alternativos, como en las rutas sobre el Atlántico.','ETOPS certification lets twin-engine aircraft fly far from alternate airports, as on Atlantic routes.'],
+['VATSIM e IVAO funcionan gracias a miles de pilotos y controladores voluntarios.','VATSIM and IVAO run thanks to thousands of volunteer pilots and air traffic controllers.'],
+['Los METAR, los informes meteorológicos de los aeropuertos, se emiten normalmente cada hora o cada media hora.','METARs, airport weather reports, are normally issued every hour or half hour.'],
+['El avión Stratolaunch tiene la mayor envergadura jamás volada: unos 117 metros.','The Stratolaunch aircraft has the largest wingspan ever flown: about 117 metres.'],
+['Un nivel de vuelo es una altitud en cientos de pies con el altímetro en 1013,25 hPa: FL350 son 35.000 pies.','A flight level is an altitude in hundreds of feet with the altimeter set to 1013.25 hPa: FL350 is 35,000 ft.'],
+['Los aviones de línea modernos suelen cruzar a entre Mach 0,78 y 0,85.','Modern airliners typically cruise between Mach 0.78 and 0.85.'],
+['El alfabeto fonético de la OACI evita confusiones por radio: Alfa, Bravo, Charlie, Delta…','The ICAO phonetic alphabet avoids radio confusion: Alfa, Bravo, Charlie, Delta…']
+];
+const hitoKey=x=>x[0]+'-'+x[1]+'-'+x[2];
+/* hitos de la aerolínea (S.hitos, editables desde Staff → Noticias → Hitos) + los de serie, menos los que el staff haya ocultado */
+function hitoAll(){const L=S.hitos||[],off=new Set(L.filter(o=>o.off).map(o=>o.k));
+  return HITOS.filter(x=>!off.has(hitoKey(x))).concat(L.filter(o=>!o.off&&o.m&&o.d).map(o=>[o.m,o.d,o.y||'',o.es,o.en||o.es]))}
+function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate(),L=hitoAll().filter(x=>x[0]===m&&x[1]===d).sort((a,b)=>(+a[2]||0)-(+b[2]||0));
+  if(L.length)return{tipo:'hito',L};const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return{tipo:'cur',L:[CURIOS[doy%CURIOS.length]]}}
+function hitoFecha(y,now){now=now||new Date();const n=now.toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{day:'numeric',month:'long'});return n+(y?' '+(S.lang==='en'?'':'de ')+y:'')}
+/* franja pequeña «Tal día como hoy» */
+function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en';
+  if(h.tipo==='hito')return `<div class="hito card"><span class="hito-k">✈ ${t('Tal día como hoy','On this day')}</span><div class="hito-b">${h.L.map(x=>`<p>${x[2]?`<b>${x[2]}</b> · `:''}${esc(en?x[4]:x[3])}</p>`).join('')}</div></div>`;
+  const c=h.L[0];return `<div class="hito card"><span class="hito-k">✈ ${t('¿Sabías que…?','Did you know…?')}</span><div class="hito-b"><p>${esc(en?c[1]:c[0])}</p></div></div>`}catch(e){return ''}}
+/* ----- Staff → Noticias → Hitos: la aerolínea añade sus propios «tal día como hoy» y puede ocultar los de serie -----
+   Colección «hitos» (nx_docs): {id,m,d,y,es,en,ts} = hito propio; {id,off:1,k:'m-d-y'} = hito de serie oculto. */
+const htD=()=>(ui.htE=ui.htE||null);
+function htOne(m,d,y,es,en,extra){const mes=new Date(2024,m-1,1).toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{month:'short'});return `${d} ${mes}${y?' '+y:''}`}
+function vSHitos(){const e=ui.htE||null,own=(S.hitos||[]).filter(o=>!o.off).sort((a,b)=>a.m-b.m||a.d-b.d),off=new Set((S.hitos||[]).filter(o=>o.off).map(o=>o.k)),
+  bi=HITOS.map((x,i)=>[i,x]).sort((a,b)=>a[1][0]-b[1][0]||a[1][1]-b[1][1]),h=hitoHoy();
+  const val=e&&e.m?`${e.y||2000}-${String(e.m).padStart(2,'0')}-${String(e.d).padStart(2,'0')}`:'';
+  return head(t('Hitos «Tal día como hoy»','«On this day» milestones'),t('Aparecen en la portada pública y en el panel del piloto el día que corresponda. Añade los de la aerolínea (aniversario, vuelo número mil…) y oculta los de serie que no encajen.','They show on the public home and the pilot dashboard on the matching day. Add the airline\'s own (anniversary, 1,000th flight…) and hide built-in ones that don\'t fit.'))+
+  card(own.length+' '+t('hitos propios','own milestones'),tbl([t('Fecha','Date'),t('Texto','Text'),''],own.map(o=>[`<span class="nw">${htOne(o.m,o.d,o.y)}</span>`,esc(o.es),`<span class="nw">${ico2('htedit',o.id,t('Editar','Edit'),'✎')} ${ico2('htdel',o.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]),t('Aún no hay hitos propios.','No own milestones yet.')))+
+  `<form data-f="ht" class="card form pad"><h2 class="full">${e?t('Editar hito','Edit milestone'):t('Nuevo hito','New milestone')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}
+  ${fld('ht','f',t('Fecha (el año es el del suceso; se repite cada año)','Date (the year is the event\'s; repeats every year)'),'date','required',val)}
+  ${fld('ht','es',t('Texto en español','Text in Spanish'),'text','required maxlength="220"',e?e.es:'')}
+  ${fld('ht','en',t('Texto en inglés (opcional)','Text in English (optional)'),'text','maxlength="220"',e?e.en||'':'')}
+  <div class="full err" id="ht-err" hidden></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Añadir','Add')}</button>${e?btn(t('Cancelar','Cancel'),'htcancel','','sm'):''}</div></form>`+
+  card(t('Hitos de serie','Built-in milestones')+' · '+(HITOS.length-off.size)+'/'+HITOS.length+' '+t('visibles','visible'),tbl([t('Fecha','Date'),t('Texto','Text'),''],bi.map(([i,x])=>{const k=hitoKey(x),o=off.has(k);return [`<span class="nw">${htOne(x[0],x[1],x[2])}</span>`,`<span style="${o?'opacity:.45;text-decoration:line-through':''}">${esc(S.lang==='en'?x[4]:x[3])}</span>`,btn(o?t('Mostrar','Show'):t('Ocultar','Hide'),'htoff',k,'sm')]}),''))}
+Object.assign(A,{
+ htedit:id=>{const x=(S.hitos||[]).find(y=>y.id===id);if(!x)return;ui.htE=Object.assign({},x);render();scrollEnd()},htcancel:()=>{ui.htE=null;render()},
+ htdel:id=>{const x=(S.hitos||[]).find(y=>y.id===id);if(x)confirmModal(t('Eliminar hito','Delete milestone'),t('Se eliminará «','«')+esc(x.es.slice(0,80))+t('».','».'),'htdel',id)},
+ htoff:k=>{if(!S.hitos)S.hitos=[];const o=S.hitos.find(y=>y.off&&y.k===k);if(o)delFrom('hitos',o.id);else S.hitos.push({id:uid('HO'),off:1,k,ts:Date.now()});aud('Cambió la visibilidad de un hito','');done('',1)}
+});
+Object.assign(F,{
+ ht:d=>{const id=d.get('id'),f=(d.get('f')||'').trim(),es=(d.get('es')||'').trim(),en=(d.get('en')||'').trim(),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f);
+   if(!m||!es)return err('ht-err',t('Indica la fecha y el texto.','Enter the date and the text.'));
+   const y=+m[1],mo=+m[2],da=+m[3],c=new Date(y,mo-1,da);if(c.getMonth()!==mo-1||c.getDate()!==da)return err('ht-err',t('La fecha no es válida.','The date is not valid.'));
+   if(!S.hitos)S.hitos=[];const old=S.hitos.find(x=>x.id===id);
+   if(old)Object.assign(old,{m:mo,d:da,y,es,en});else S.hitos.push({id:uid('HT'),m:mo,d:da,y,es,en,ts:Date.now()});
+   ui.htE=null;aud('Guardó un hito',es.slice(0,60));done(t('Hito guardado','Milestone saved'),1)},
+ htdel:d=>{delFrom('hitos',d.get('id'));aud('Eliminó un hito','');done(t('Hito eliminado','Milestone deleted'))}
+});
+STF['s-hitos']=vSHitos;SPERM['s-hitos']='noticias';TABL['s-hitos']=['Hitos','Milestones'];sgAdd('s-noticias','s-hitos');
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
