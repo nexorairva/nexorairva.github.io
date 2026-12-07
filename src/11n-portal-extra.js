@@ -47,7 +47,7 @@ function vSTut(){const e=ui.tu||null,L=(S.tut||[]).slice().sort((a,b)=>a.ts-b.ts
 
 /* ---------- Enlaces de interés ---------- */
 function vPEnlaces(){const L=(S.lnk||[]).slice().sort((a,b)=>a.ts-b.ts);
-  return head(t('Enlaces de interés','Useful links'),t('Herramientas para volar y páginas recomendadas por el staff.','Flying tools and pages recommended by the staff.'))+
+  return head(t('Enlaces de interés y herramientas','Useful links and tools'),t('Herramientas para volar y páginas recomendadas por el staff.','Flying tools and pages recommended by the staff.'))+
   (typeof toolsBlock==='function'?`<h2 style="margin:18px 0 8px">${t('Herramientas','Tools')}</h2><div class="stack">${toolsBlock()}</div><h2 style="margin:22px 0 8px">${t('Enlaces','Links')}</h2>`:'')+
   (L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack"><h3>${esc(x.n)}</h3>${x.d?`<p class="muted">${esc(x.d)}</p>`:''}<a class="btn sm pri" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${t('Abrir enlace','Open link')} ↗</a></div>`).join('')}</div>`:card('',`<div class="empty">${t('Aún no hay enlaces.','No links yet.')}</div>`))}
 function vSEnlaces(){const e=ui.ln||null,L=(S.lnk||[]).slice().sort((a,b)=>a.ts-b.ts);
@@ -100,6 +100,6 @@ document.addEventListener('change',e=>{const x=e.target;if(x.id!=='tufile')retur
 
 /* ---------- registro en menús y rutas ---------- */
 POR['p-tutoriales']=vPTut;POR['p-enlaces']=vPEnlaces;STF['s-enlaces']=vSEnlaces;SPERM['s-enlaces']='noticias';POR['p-sugerencias']=()=>vSoporte('sug');STF['s-tutoriales']=vSTut;SPERM['s-tutoriales']='soporte';
-Object.assign(TABL,{'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés','Useful links'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
+Object.assign(TABL,{'p-tutoriales':['Tutoriales','Tutorials'],'p-enlaces':['Enlaces de interés y herramientas','Useful links and tools'],'p-sugerencias':['Sugerencias','Suggestions'],'s-tutoriales':['Tutoriales','Tutorials'],'s-enlaces':['Enlaces de interés','Useful links']});
 {const a=PTG.find(y=>y[0]==='p-soporte');if(a){const i=a[2].indexOf('p-soporte')+1;['p-sugerencias','p-tutoriales'].forEach((k,j)=>{if(!a[2].includes(k))a[2].splice(i+j,0,k)})}
  sgAdd('s-tickets','s-tutoriales');sgAdd('s-noticias','s-enlaces')}
