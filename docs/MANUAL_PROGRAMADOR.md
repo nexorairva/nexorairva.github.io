@@ -528,3 +528,9 @@ cd public && python3 -m http.server 8000
 - Hito propio: `{id,m,d,y,es,en,ts}`; se repite cada año en su día. Hito de serie oculto: `{id,off:1,k:'m-d-y'}`.
 - `hitoAll()` une `HITOS` (menos los ocultos) y los propios; `hitoHoy()` y la franja usan esa lista.
 - **Migración 030** (`coll_kind`/`coll_perm` con `'hitos'`); también en `schema.sql`.
+
+### 5.18 Herramientas del piloto (`src/11ze-herramientas.js`)
+Sección «Herramientas» arriba de la página **Enlaces de interés** (`vPEnlaces` → `toolsBlock()`).
+- **Generador de squawk**: aleatorio con `crypto.getRandomValues`, 4 dígitos octales; descarta 0000, 1000, 1200, 2000, 7000, 7400, 7500–7777 y los terminados en 00. No usa API (no existe una pública que dé códigos libres: los asigna cada ATC o red).
+- **Pista en uso**: pistas de `airport-info.json` (`APINFO`) + METAR de la función Edge `wx` (`wxFetch`/`WXC`, la misma del caso operacional). Rumbo = número de pista × 10; componente de cara y cruzado con `wspd`/`wdir` (y ráfagas en el cruzado). Viento ≤ 3 kt o VRB → sugiere la pista más larga. Orientativo: manda el ATIS/ATC.
+- Sin migración. Requiere la función `wx` desplegada (ya usada por el caso operacional).
