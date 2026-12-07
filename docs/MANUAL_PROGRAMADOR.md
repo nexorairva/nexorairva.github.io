@@ -515,5 +515,6 @@ cd public && python3 -m http.server 8000
 ### 5.16 Fecha de nacimiento y felicitación (`src/11zb-cumple.js`)
 - `p.born` (`YYYY-MM-DD`) es un dato **privado**: en la nube va a `profile_private.data.born` (está en `PSTRIP`, nunca en `profiles.data`, que es público para pilotos Activos). No requiere migración.
 - Obligatoria (mínimo 16 años, como el alta): campo en Mi perfil (`F.prof`) y pantalla bloqueante `bdGate()` para quien aún no la tenga (se llama al final de `render()`, solo en rutas `p-`, `portal` y `s-`).
+- Aniversario del alta (`p.joined`, desde el primer año): misma felicitación (`anSince`, `localStorage nx-an-<id>`) y también en la tarjeta del staff.
 - Desde el día del cumpleaños (29-feb → 28-feb en años no bisiestos) y hasta 30 días después (`BD_KEEP`) se muestra la felicitación en cuanto el piloto abre la web, una vez por cumpleaños y dispositivo (`localStorage nx-bd-<id>` = año).
 - El staff con permiso `pilotos` ve la tarjeta «Cumpleaños» (hoy y próximos 7 días) en su panel y la fecha en la ficha del piloto.
