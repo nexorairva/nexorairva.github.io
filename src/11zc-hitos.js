@@ -118,6 +118,6 @@ function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate
   if(L.length)return{tipo:'hito',L};const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return{tipo:'cur',L:[CURIOS[doy%CURIOS.length]]}}
 function hitoFecha(y,now){now=now||new Date();const n=now.toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{day:'numeric',month:'long'});return n+(y?' '+(S.lang==='en'?'':'de ')+y:'')}
 /* franja pequeña «Tal día como hoy» */
-function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en';
-  if(h.tipo==='hito')return `<div class="hito card"><span class="hito-k">✈ ${t('Tal día como hoy','On this day')}</span><div class="hito-b">${h.L.map(x=>`<p>${x[2]?`<b>${x[2]}</b> · `:''}${esc(en?x[4]:x[3])}</p>`).join('')}</div></div>`;
-  const c=h.L[0];return `<div class="hito card"><span class="hito-k">✈ ${t('¿Sabías que…?','Did you know…?')}</span><div class="hito-b"><p>${esc(en?c[1]:c[0])}</p></div></div>`}catch(e){return ''}}
+function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en',f=hitoFecha();
+  if(h.tipo==='hito')return `<div class="hito card"><div class="hito-h"><span class="hito-k"><i>✈</i> ${t('Tal día como hoy','On this day')}</span><span class="hito-f">${esc(f)}</span>${h.L.length>1?`<span class="hito-n">${h.L.length} ${t('hitos','milestones')}</span>`:''}</div><div class="hito-b">${h.L.map(x=>`<div class="hito-r"><span class="hito-y">${x[2]||'★'}</span><span class="hito-t">${esc(en?x[4]:x[3])}</span></div>`).join('')}</div></div>`;
+  const c=h.L[0];return `<div class="hito cur card"><div class="hito-h"><span class="hito-k"><i>✈</i> ${t('¿Sabías que…?','Did you know…?')}</span></div><div class="hito-b"><div class="hito-r"><span class="hito-t">${esc(en?c[1]:c[0])}</span></div></div></div>`}catch(e){return ''}}
