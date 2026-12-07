@@ -47,7 +47,8 @@ function vSTut(){const e=ui.tu||null,L=(S.tut||[]).slice().sort((a,b)=>a.ts-b.ts
 
 /* ---------- Enlaces de interés ---------- */
 function vPEnlaces(){const L=(S.lnk||[]).slice().sort((a,b)=>a.ts-b.ts);
-  return head(t('Enlaces de interés','Useful links'),t('Páginas recomendadas por el staff.','Pages recommended by the staff.'))+
+  return head(t('Enlaces de interés','Useful links'),t('Herramientas para volar y páginas recomendadas por el staff.','Flying tools and pages recommended by the staff.'))+
+  (typeof toolsBlock==='function'?`<h2 style="margin:18px 0 8px">${t('Herramientas','Tools')}</h2><div class="stack">${toolsBlock()}</div><h2 style="margin:22px 0 8px">${t('Enlaces','Links')}</h2>`:'')+
   (L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack"><h3>${esc(x.n)}</h3>${x.d?`<p class="muted">${esc(x.d)}</p>`:''}<a class="btn sm pri" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${t('Abrir enlace','Open link')} ↗</a></div>`).join('')}</div>`:card('',`<div class="empty">${t('Aún no hay enlaces.','No links yet.')}</div>`))}
 function vSEnlaces(){const e=ui.ln||null,L=(S.lnk||[]).slice().sort((a,b)=>a.ts-b.ts);
   return head(t('Enlaces de interés','Useful links'),t('Páginas interesantes para los pilotos (cartas, tráfico, meteorología…). Solo enlaces https.','Interesting pages for pilots (charts, traffic, weather…). https links only.'))+
