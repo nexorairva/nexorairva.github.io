@@ -255,6 +255,9 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 @keyframes tbpulse{0%{box-shadow:0 0 0 0 rgba(126,211,33,.55)}70%{box-shadow:0 0 0 10px rgba(126,211,33,0)}100%{box-shadow:0 0 0 0 rgba(126,211,33,0)}}
 @keyframes tbring{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(16deg)}72%{transform:rotate(-14deg)}78%{transform:rotate(10deg)}84%{transform:rotate(-6deg)}90%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){.tools .tb.alert,.tools .tb.alert .ti{animation:none}}
+.modal.bday{max-width:440px;background:radial-gradient(120% 90% at 50% 0%,rgba(126,211,33,.22),transparent 60%),var(--card,#0b1d12);border:1px solid rgba(126,211,33,.45)}.bd-cake{font-size:4rem;line-height:1;animation:bdjump 1.6s ease-in-out infinite}
+@keyframes bdjump{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.bd-cake{animation:none}}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
@@ -647,12 +650,12 @@ function docsOf(){const m=new Map(),add=(coll,id,owner,data)=>m.set(coll+'|'+id,
   Object.keys(S.enroll||{}).forEach(c=>add('enroll',c,pidUid(c),S.enroll[c]));
   (S.delReq||[]).forEach(c=>add('delReq',c,pidUid(c),{v:c}));(S.revReq||[]).forEach(c=>add('revReq',c,CL.uid,{v:c}));
   add('site','main',CL.uid,{maint:!!S.maint,incSeq:S.incSeq||{}});return m}
-const PSTRIP=['_pn','id','uid','pass','email','vatsim','ivao','simbrief','photo','status','rol','netOk','joined','hAdj'];
+const PSTRIP=['_pn','id','uid','pass','email','vatsim','ivao','simbrief','photo','status','rol','netOk','joined','hAdj','born'];
 const netPub=p=>{const v=(p.vatsim||'').trim(),i=(p.ivao||'').trim();return v||i?{v,i}:undefined};   /* IDs de red visibles en la plantilla pública: copia en los datos del perfil (que es público si está Activo); los originales siguen privados */
 /* instantánea de un perfil; en la carga (init) se parte de lo guardado en la base para que la copia pública de los IDs se rellene sola una vez */
 function psnapOf(p,init){const row=pilotRows(p);if(init&&(p.vatsim!==undefined||p.ivao!==undefined)){if(p._pn)row.data.pubnet=p._pn;else delete row.data.pubnet}return JSON.stringify(row)}
 function pilotRows(p){const data={};Object.keys(p).forEach(k=>{if(!PSTRIP.includes(k))data[k]=p[k]});
-  const pn=(p.vatsim!==undefined||p.ivao!==undefined)?netPub(p):p.pubnet;if(pn)data.pubnet=pn;else delete data.pubnet;return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||''}}}
+  const pn=(p.vatsim!==undefined||p.ivao!==undefined)?netPub(p):p.pubnet;if(pn)data.pubnet=pn;else delete data.pubnet;return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||'',born:p.born||''}}}
 const sortTs=a=>{if(a.length&&a.every(x=>typeof x.ts==='number'))a.sort((x,y)=>x.ts-y.ts);else if(a.length&&a.every(x=>typeof x.created==='number'))a.sort((x,y)=>x.created-y.created)};
 async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
 async function cloudPull(){const sb=CL.sb;
@@ -1117,7 +1120,7 @@ function vStats(){const p=me(),L=lE(p.id),ps=[['all',t('Histórico','All time')]
   card(t('Actividad mensual de la temporada','Monthly activity this season'),tbl([t('Mes','Month'),'>'+t('Vuelos','Flights'),'>'+t('Horas','Hours'),'>'+t('Millas','Miles')],by.map(k=>[k,'>'+mo[k].length,'>'+nd(metric(mo[k],'hours')),'>'+nf(metric(mo[k],'miles'))])))+
   card(t('Récords personales','Personal records'),tbl([t('Récord','Record'),'>'+t('Valor','Value')],[[t('Vuelo más largo','Longest flight'),'>'+(big?icaoOf(big.from)+'→'+icaoOf(big.to)+' · '+nf(big.nm)+' nm':'—')],[t('Mayor duración','Longest duration'),'>'+(lon?fh(lon.mins):'—')],[t('Mayor distancia en un mes','Most miles in a month'),'>'+(mm?nf(metric(mm[1],'miles'))+' nm':'—')],[t('Más vuelos en un mes','Most flights in a month'),'>'+(mx?mx[1].length:'—')]]))}
 function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+
-  `<div class="cols"><form data-f="prof" class="card form pad" style="align-self:stretch"><h2 class="full">${t('Datos y preferencias','Details and preferences')}</h2>${fld('prof','name',t('Nombre','Name'),'text','required maxlength="60"',p.name)}${fld('prof','email','Email','email','required',p.email)}${platBlock(p)}${sel('prof','hub',t('Hub preferido','Preferred hub'),Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>[k,k+' · '+S.ap[k][1]]),p.hub)}
+  `<div class="cols"><form data-f="prof" class="card form pad" style="align-self:stretch"><h2 class="full">${t('Datos y preferencias','Details and preferences')}</h2>${fld('prof','name',t('Nombre','Name'),'text','required maxlength="60"',p.name)}${fld('prof','email','Email','email','required',p.email)}${fld('prof','born',t('Fecha de nacimiento (privada)','Date of birth (private)'),'date',`required min="1900-01-01" max="${bdMax()}"`,p.born||'')}${platBlock(p)}${sel('prof','hub',t('Hub preferido','Preferred hub'),Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>[k,k+' · '+S.ap[k][1]]),p.hub)}
   <div class="full"><span class="muted">${t('Aeronaves favoritas','Favourite aircraft')}</span><small class="muted" style="display:block">${t('Marca los aviones que más te gustan: al buscar vuelo te recomendaremos antes los vuelos que se operan con ellos.','Tick the aircraft you like most: when you search for a flight, we will recommend flights operated with them first.')}</small><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">${Object.keys(TYPES).map(k=>`<label style="flex-direction:row;align-items:center;gap:6px"><input id="prof-ft-${k}" type="checkbox" name="ft" value="${k}" ${p.favT.includes(k)?'checked':''}>${TYPES[k].n}</label>`).join('')}</div></div>
   <div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>
   <div class="stack">${card(t('Cuenta','Account'),`<div class="pad stack"><p>${stPill(p.status,p)} ${['VATSIM','IVAO'].filter(k=>p[k.toLowerCase()]).map(k=>k+' <span class="mono">'+esc(p[k.toLowerCase()])+'</span>').join(' · ')||'—'}</p><p class="muted">SimBrief ID <span class="mono">${p.simbrief}</span> ${(!p.platform||p.netOk)&&!p.idPend?'':pill(p.idPend?t('ID pendiente de verificar','ID pending verification'):t('Plataforma pendiente de aprobación','Platform pending approval'),'warn')}</p><p style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${epau(s.rank.i,56)}<span>${s.rank.n} · ${t('nivel','level')} ${s.lvl} · ${nf(s.pts)} ${t('puntos','points')}</span></p></div>`)}
@@ -1445,7 +1448,7 @@ function vSDash(){const now=Date.now(),T=[],g=gstats(),fl=liveFlights(),L=S.log.
   ${can('noticias')?card(t('Noticias','News'),`<div class="list">${S.news.slice(-3).reverse().map(n=>`<div><div><b>${esc(n.n)}</b><div class="muted">${fd(n.ts)} · ${n.aud==='public'?t('pública','public'):t('interna','internal')}</div></div></div>`).join('')||`<div class="empty">—</div>`}${can('noticias')?`<div><span class="muted">${S.news.length} ${t('publicadas','published')}</span><a class="btn sm" href="#s-noticias">${t('Gestionar','Manage')}</a></div>`:''}</div>`):''}
   ${can('redes')?card(t('Redes sociales','Social networks'),`<div class="list">${S.social.map(x=>`<div><span style="display:flex;gap:10px;align-items:center">${socIcon(x)}${esc(x.n)}</span><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t('Abrir','Open')}</a></div>`).join('')||`<div class="empty">—</div>`}${can('redes')?`<div><span class="muted">${S.social.length} ${t('invitaciones','invitations')}</span><a class="btn sm" href="#s-redes">${t('Gestionar','Manage')}</a></div>`:''}</div>`):''}</div>`+
   agendaCard()+
-  card(t('Tareas y alertas','Tasks and alerts'),`<div class="list">${T.map(x=>`<div><span>${pill(x[1]==='bad'?'!':x[1]==='warn'?'•':'·',x[1])} ${x[0]}</span><a class="btn sm" href="#${x[2]}">${t('Abrir','Open')}</a></div>`).join('')||`<div class="empty">${t('Todo al día.','All clear.')}</div>`}</div>`)+
+  bdCard()+card(t('Tareas y alertas','Tasks and alerts'),`<div class="list">${T.map(x=>`<div><span>${pill(x[1]==='bad'?'!':x[1]==='warn'?'•':'·',x[1])} ${x[0]}</span><a class="btn sm" href="#${x[2]}">${t('Abrir','Open')}</a></div>`).join('')||`<div class="empty">${t('Todo al día.','All clear.')}</div>`}</div>`)+
   (can(SPERM['s-auditoria'])?card(t('Actividad reciente del staff','Recent staff activity'),tbl([t('Fecha','Date'),t('Quién','Who'),t('Acción','Action')],S.audit.slice(-5).reverse().map(a=>[fdt(a.ts),esc(a.who),esc(a.a)]))):'')+(isAdmin(me())?adminCards():'')}
 /* Agenda del staff: próximas reuniones y plazos (solo lectura; las crea y edita Admin en el Calendario administrativo) */
 function agendaCard(){const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10),L=(S.acal||[]).filter(x=>x.d>=today&&x.d<=lim).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))).slice(0,6);
@@ -1520,6 +1523,7 @@ function pilotFile(id){const p=P_(id);if(!p)return;const adm=isAdmin(me()),st=st
   const body=`<div class="pad stack">
    <dl class="kv">${kv('ID',`<span class="mono">${esc(p.id)}</span>`)}${kv(t('Nombre','Name'),esc(p.name))}${kv(t('Usuario','Username'),esc(p.user))}${kv('Email',esc(p.email||''))}${kv(t('País','Country'),esc(p.country||''))}${kv('Hub',esc(p.hub||''))}
    ${kv(t('Estado','Status'),stPill(p.status,p)+(p.susp&&p.status==='Suspended'?`<div class="muted">${esc(p.susp.reason)} · ${fd(p.susp.until)}</div>`:''))}${kv(t('Alta','Joined'),p.joined?fd(p.joined):'')}${kv(t('Nivel de staff','Staff level'),staffLabel(p)?esc(staffLabel(p)):'')}
+   ${p.born?kv(t('Nacimiento','Birth date'),bdFmt(p.born)):''}
    ${kv(t('Plataforma','Platform'),esc(p.platform||t('Sin preferencia','No preference'))+' '+(!p.platform?'':p.netOk&&!p.idPend?pill(t('Verificada','Verified'),'good'):pill(p.idPend?t('ID pendiente de verificar','ID pending verification'):t('Sin aprobar','Unapproved'),'warn')))}${kvb('VATSIM ID',esc(p.vatsim||''))}${kvb('IVAO ID',p.ivao?ivaoLink(p.ivao):'')}${kv('SimBrief ID',esc(p.simbrief||''))}</dl>
    <dl class="kv psec">${kv(t('Rango','Rank'),esc(st.rank.n))}${kv(t('Horas','Hours'),nd(st.h)+(st.ad?` <span class="muted">(${nd(st.hl)} ${t('en vuelos','from flights')} ${st.ad>0?'+':'−'}${nd(Math.abs(st.ad))} ${t('de ajuste del staff','staff adjustment')})</span>`:''))}${kv(t('Vuelos completados','Completed flights'),nf(st.fl))}${kv(t('Millas','Miles'),nf(st.nm))}${kv(t('Puntos','Points'),nf(st.pts))}${kv(t('Nivel','Level'),st.lvl)}
    ${kv(t('Reservas activas','Active bookings'),open.length)}${kv(t('Tours inscritos','Enrolled tours'),en.length?esc(en.join(', ')):'')}${kv('Tickets',tks.length)}${kv(t('Incidentes','Incidents'),inc.length)}${kv(t('Títulos','Titles'),bd)}
@@ -1577,7 +1581,7 @@ function render(){tick();themeRule();const n=location.hash.slice(1)||'inicio',se
       else body=tabsBar(PTG,n,()=>true)+POR[n]()+(p.status==='Suspended'?`<div class="legal">${t('Cuenta suspendida: ','Account suspended: ')}${esc(p.susp?p.susp.reason:'')} ${S.revReq.includes(p.id)?'':btn(t('Solicitar revisión','Request review'),'revreq','','sm')}</div>`:'')}
     out=`<div class="wrap"><div class="top"><a class="brand" href="#${st?'s-dash':'portal'}">${logoImg(58)}<small>${st?'STAFF':'PORTAL'}</small></a><div class="tools">${isStaff(p)?`<a class="btn sm" href="#${st?'portal':'s-dash'}">${st?t('Ir al portal de piloto','Pilot portal'):t('Ir a staff','Staff')}</a>`:''}<a class="btn sm" href="#inicio">${t('Web pública','Public site')}</a>${typeof mbTopBtn==='function'?mbTopBtn():''}<button class="btn sm tb${un?' alert':''}" data-a="bell" title="${t('Notificaciones','Notifications')}"><span class="ti">🔔</span>${un?`<span class="tcn">${un>99?'99+':un}</span>`:''}</button>${langBtn()}<button class="btn sm" data-a="logout">${t('Salir','Log out')}</button></div></div><div class="shell"><nav class="side" aria-label="${st?'Staff':'Portal'}">${nav}</nav><main style="padding-top:0">${body}</main></div>${foot(n==='portal')}</div>`}
   else{location.hash=se?'portal':'inicio';return}
-  $('#app').innerHTML=out;document.documentElement.lang=S.lang;setFav();countUp();netRail(!STF[n]);clockMount();if(typeof mbTabT==='function')mbTabT()}
+  $('#app').innerHTML=out;document.documentElement.lang=S.lang;setFav();countUp();netRail(!STF[n]);clockMount();if(typeof mbTabT==='function')mbTabT();if(typeof bdGate==='function')bdGate()}
 window.addEventListener('hashchange',()=>{modal();render();window.scrollTo(0,0)});
 
 /* ===== actions ===== */
@@ -1673,6 +1677,7 @@ const F={
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
   if(!ids.vatsim&&!ids.ivao)return toast(t('Indica al menos un ID de red de vuelo (VATSIM o IVAO).','Enter at least one flight network ID (VATSIM or IVAO).'));
+  const bn=(d.get('born')||'').trim();if(!bdOk(bn))return toast(t('Indica tu fecha de nacimiento (debes tener '+BD_MIN_AGE+' años o más).','Enter your date of birth (you must be '+BD_MIN_AGE+' or older).'));p.born=bn;
   const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
   p.platform=use.includes(p.platform)?p.platform:(use[0]||'');
   p.vatsim=ids.vatsim;p.ivao=ids.ivao;
@@ -3438,6 +3443,34 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
     <div><b>${t('Justificación del piloto','Pilot explanation')}</b><p style="margin:4px 0 0">${e.just?esc(e.just):'<span class="muted">'+t('El piloto aún no ha enviado justificación.','The pilot has not sent an explanation yet.')+'</span>'}</p></div>
     ${e.pn?`<div><b>${t('Notas del piloto','Pilot notes')}</b><p style="margin:4px 0 0">${esc(e.pn)}</p></div>`:''}
     ${rev?`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${btn(t('Rechazar','Reject'),'vrj',e.id,'bad')} ${btn(t('Aprobar','Approve'),'vap',e.id,'good')}</div>`:''}</div>`,true)};
+/* Fecha de nacimiento (dato privado) y felicitación de cumpleaños de NEXORA AIR */
+const BD_MIN_AGE=16;
+const bdMax=()=>{const d=new Date();d.setFullYear(d.getFullYear()-BD_MIN_AGE);return d.toISOString().slice(0,10)};
+function bdOk(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;const d=new Date(v+'T00:00:00Z');if(isNaN(d)||d.toISOString().slice(0,10)!==v)return false;return v>='1900-01-01'&&v<=bdMax()}
+const bdFmt=v=>v?v.split('-').reverse().join('/'):'';
+/* ¿cumple años hoy? (el 29 de febrero se celebra el 28 en los años no bisiestos) */
+function bdMD(v,now){now=now||new Date();const [y,m,d]=v.split('-').map(Number),Y=now.getFullYear();let dd=d;if(m===2&&d===29&&!(Y%4===0&&(Y%100!==0||Y%400===0)))dd=28;return{m,d:dd}}
+function bdDays(v,now){now=now||new Date();const b=bdMD(v,now),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());let n=new Date(now.getFullYear(),b.m-1,b.d);if(n<t0)n=new Date(now.getFullYear()+1,b.m-1,b.d);return Math.round((n-t0)/864e5)}
+const bdIsToday=v=>!!v&&bdOk0(v)&&bdDays(v)===0;
+const bdOk0=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
+/* Pantalla obligatoria: sin fecha de nacimiento no se sigue usando el portal */
+function bdGate(){try{
+  const p=S.session&&typeof me==='function'?me():null;if(!p||(CL.on&&!CL.loaded))return;
+  const h=location.hash.replace('#','');if(!/^(p-|portal|s-)/.test(h))return;
+  const m=document.getElementById('modal');if(!m)return;
+  if(!bdOk0(p.born)){if(m.querySelector('#bday-born'))return;
+    m.innerHTML=`<div class="bg"><div class="modal" role="dialog" aria-modal="true"><header><h2>🎂 ${t('Completa tu perfil','Complete your profile')}</h2></header><form data-f="bday" class="form pad"><p class="full">${t('Necesitamos tu fecha de nacimiento para poder felicitarte el día de tu cumpleaños de parte de NEXORA AIR.','We need your date of birth so NEXORA AIR can congratulate you on your birthday.')}</p>${fld('bday','born',t('Fecha de nacimiento','Date of birth'),'date',`required min="1900-01-01" max="${bdMax()}"`,'')}<p class="full muted" style="font-size:.85em">${t('Es un dato privado: solo lo ve el staff autorizado y no se muestra en la web pública. Hay que tener '+BD_MIN_AGE+' años o más.','This is private data: only authorised staff can see it and it is not shown on the public site. You must be '+BD_MIN_AGE+' or older.')}</p><div class="full err" id="bday-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar','Save')}</button><button class="btn ghost" type="button" data-a="logout">${t('Cerrar sesión','Log out')}</button></div></form></div></div>`;return}
+  /* felicitación: una vez al año por dispositivo */
+  if(bdIsToday(p.born)&&!m.innerHTML.trim()){const Y=new Date().getFullYear(),k='nx-bd-'+p.id;let seen='';try{seen=localStorage.getItem(k)}catch(e){}if(String(seen)===String(Y))return;
+    const nm=esc(String(p.name||'').split(' ')[0]||p.id);
+    m.innerHTML=`<div class="bg" data-a="bdx"><div class="modal bday" role="dialog" aria-modal="true"><div class="pad stack" style="text-align:center;padding:28px 24px"><div class="bd-cake">🎂</div><h2 style="margin:0">${t('¡Feliz cumpleaños, ','Happy birthday, ')}${nm}!</h2><p>${t('Todo el equipo de NEXORA AIR te desea un día fantástico. Gracias por volar con nosotros y por hacer crecer esta aerolínea.','The whole NEXORA AIR team wishes you a fantastic day. Thank you for flying with us and helping this airline grow.')}</p><p class="muted">${t('¡Que tengas cielos despejados y viento de cola todo el año! ✈','Clear skies and tailwinds all year! ✈')}</p><p class="mono" style="color:var(--lime)">— NEXORA AIR</p><div><button class="btn pri" data-a="bdx">${t('¡Gracias!','Thank you!')}</button></div></div></div></div>`}
+}catch(e){}}
+A.bdx=()=>{const p=me();try{localStorage.setItem('nx-bd-'+p.id,String(new Date().getFullYear()))}catch(e){}modal()};
+F.bday=d=>{const v=(d.get('born')||'').trim();if(!bdOk(v))return err('bday-err',t('Indica una fecha válida (debes tener '+BD_MIN_AGE+' años o más).','Enter a valid date (you must be '+BD_MIN_AGE+' or older).'));
+  me().born=v;save();modal();toast(t('Fecha de nacimiento guardada.','Date of birth saved.'));render()};
+/* panel del staff: cumpleaños de hoy y de los próximos 7 días */
+function bdCard(){if(!can('pilotos'))return '';const L=S.pilots.filter(p=>p.status==='Active'&&bdOk0(p.born)).map(p=>({p,n:bdDays(p.born)})).filter(x=>x.n<=7).sort((a,b)=>a.n-b.n);if(!L.length)return '';
+  return card('🎂 '+t('Cumpleaños','Birthdays'),`<div class="list">${L.map(x=>`<div><span>${esc(x.p.name||x.p.id)} <span class="muted mono">${esc(x.p.id)}</span></span><span>${x.n===0?pill(t('Hoy','Today'),'good'):x.n===1?pill(t('Mañana','Tomorrow'),'warn'):'<span class="muted">'+t('en '+x.n+' días','in '+x.n+' days')+'</span>'} <span class="mono muted">${bdFmt(x.p.born).slice(0,5)}</span></span></div>`).join('')}</div>`)}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

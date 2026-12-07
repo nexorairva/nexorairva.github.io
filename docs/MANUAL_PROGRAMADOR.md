@@ -511,3 +511,9 @@ cd public && python3 -m http.server 8000
 ### 5.15 Remark en el plan que SimBrief envía a IVAO/VATSIM
 - `manualrmk` solo es un remark de despachador (texto del OFP). Para el campo 18 ICAO se usa `acdata={"extrarmk":"..."}` (sbLink en `03-engine.js`, reenviado en `11z2-simbrief-api.js`).
 - `sbRmk(r)` = `remD(remOf(r))` sin `DOF/`, `REG/` ni `OPR/NEXORA AIR`: SimBrief ya genera esos tres (OPR/NXR), y duplicarlos podría rechazar el plan.
+
+### 5.16 Fecha de nacimiento y felicitación (`src/11zb-cumple.js`)
+- `p.born` (`YYYY-MM-DD`) es un dato **privado**: en la nube va a `profile_private.data.born` (está en `PSTRIP`, nunca en `profiles.data`, que es público para pilotos Activos). No requiere migración.
+- Obligatoria (mínimo 16 años, como el alta): campo en Mi perfil (`F.prof`) y pantalla bloqueante `bdGate()` para quien aún no la tenga (se llama al final de `render()`, solo en rutas `p-`, `portal` y `s-`).
+- El día del cumpleaños (29-feb → 28-feb en años no bisiestos) se muestra una felicitación de NEXORA AIR, una vez al año por dispositivo (`localStorage nx-bd-<id>`).
+- El staff con permiso `pilotos` ve la tarjeta «Cumpleaños» (hoy y próximos 7 días) en su panel y la fecha en la ficha del piloto.

@@ -254,6 +254,9 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 @keyframes tbpulse{0%{box-shadow:0 0 0 0 rgba(126,211,33,.55)}70%{box-shadow:0 0 0 10px rgba(126,211,33,0)}100%{box-shadow:0 0 0 0 rgba(126,211,33,0)}}
 @keyframes tbring{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(16deg)}72%{transform:rotate(-14deg)}78%{transform:rotate(10deg)}84%{transform:rotate(-6deg)}90%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){.tools .tb.alert,.tools .tb.alert .ti{animation:none}}
+.modal.bday{max-width:440px;background:radial-gradient(120% 90% at 50% 0%,rgba(126,211,33,.22),transparent 60%),var(--card,#0b1d12);border:1px solid rgba(126,211,33,.45)}.bd-cake{font-size:4rem;line-height:1;animation:bdjump 1.6s ease-in-out infinite}
+@keyframes bdjump{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.bd-cake{animation:none}}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
