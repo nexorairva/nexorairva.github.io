@@ -258,15 +258,15 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .modal.bday{max-width:440px;background:radial-gradient(120% 90% at 50% 0%,rgba(126,211,33,.22),transparent 60%),var(--card,#0b1d12);border:1px solid rgba(126,211,33,.45)}.bd-cake{font-size:4rem;line-height:1;animation:bdjump 1.6s ease-in-out infinite}
 @keyframes bdjump{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.bd-cake{animation:none}}
-.hito{display:block;padding:0;margin:18px 0;overflow:hidden;border:1px solid rgba(126,211,33,.45);background:linear-gradient(135deg,rgba(126,211,33,.13),rgba(126,211,33,.03) 55%,transparent);box-shadow:0 0 0 1px rgba(126,211,33,.08),0 10px 34px -14px rgba(126,211,33,.5)}
-.hito-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 20px;background:rgba(126,211,33,.14);border-bottom:1px solid rgba(126,211,33,.28)}
-.hito-k{font-weight:800;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}.hito-k i{font-style:normal;display:inline-block;animation:hitoFly 3.2s ease-in-out infinite}
-.hito-f{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:1.05rem}.hito-n{margin-left:auto;font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--lime);color:#06100a}
-.hito-b{padding:6px 20px 8px}.hito-r{display:flex;gap:18px;align-items:baseline;padding:11px 0;border-top:1px dashed rgba(126,211,33,.22)}.hito-r:first-child{border-top:0}
-.hito-y{flex:none;min-width:4.4ch;font-family:'Space Grotesk',Inter,sans-serif;font-weight:800;font-size:1.7rem;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}.hito-t{min-width:0;font-size:1.02rem;line-height:1.45}
-.hito.cur{border-color:rgba(126,211,33,.28);box-shadow:none;background:rgba(126,211,33,.05)}.hito.cur .hito-h{background:transparent;border:0;padding-bottom:0}.hito.cur .hito-t{color:var(--mut,inherit)}
-@keyframes hitoFly{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.hito-k i{animation:none}}
-@media(max-width:700px){.hito-h,.hito-b{padding-left:14px;padding-right:14px}.hito-r{gap:12px}.hito-y{font-size:1.35rem;min-width:4ch}.hito-n{margin-left:0}}
+.hito{display:flex;align-items:stretch;padding:0;margin:18px 0;overflow:hidden;border:0;border-radius:14px;background:linear-gradient(100deg,#8be12a,#6cc21a);color:#06140a;box-shadow:0 8px 28px -10px rgba(126,211,33,.65)}
+.hito-k{flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;background:#06140a;color:var(--lime);font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;position:relative;z-index:1;box-shadow:6px 0 14px -4px rgba(0,0,0,.45)}
+.hito-k i{font-style:normal}.hito-w{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;padding:14px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+.hito-m{display:flex;flex:none;white-space:nowrap;animation:hitoMq var(--hd,40s) linear infinite}.hito:hover .hito-m{animation-play-state:paused}
+.hito-m span{flex:none;padding-right:64px;font-size:1.05rem;font-weight:600}.hito-m b{font-family:'Space Grotesk',Inter,sans-serif;font-weight:800;font-size:1.2rem;margin-right:8px}.hito-m u{text-decoration:none;font-weight:800;opacity:.55;margin:0 4px 0 -30px}
+@keyframes hitoMq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.hito.cur{background:#0c2214;color:#e9f5e3;border:1px solid rgba(126,211,33,.5);box-shadow:none}.hito.cur .hito-k{background:rgba(126,211,33,.16)}
+@media(prefers-reduced-motion:reduce){.hito-w{display:block;-webkit-mask-image:none;mask-image:none;padding:12px 16px}.hito-m{animation:none;flex-wrap:wrap;white-space:normal}.hito-m span{padding:0 18px 0 0}.hito-m [aria-hidden]{display:none}}
+@media(max-width:700px){.hito-k{padding:0 12px;font-size:.7rem;letter-spacing:.06em}.hito-k em{display:none}.hito-m span{font-size:1rem}}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
@@ -3614,9 +3614,11 @@ function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate
   if(L.length)return{tipo:'hito',L};const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return{tipo:'cur',L:[CURIOS[doy%CURIOS.length]]}}
 function hitoFecha(y,now){now=now||new Date();const n=now.toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{day:'numeric',month:'long'});return n+(y?' '+(S.lang==='en'?'':'de ')+y:'')}
 /* franja pequeña «Tal día como hoy» */
-function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en',f=hitoFecha();
-  if(h.tipo==='hito')return `<div class="hito card"><div class="hito-h"><span class="hito-k"><i>✈</i> ${t('Tal día como hoy','On this day')}</span><span class="hito-f">${esc(f)}</span>${h.L.length>1?`<span class="hito-n">${h.L.length} ${t('hitos','milestones')}</span>`:''}</div><div class="hito-b">${h.L.map(x=>`<div class="hito-r"><span class="hito-y">${x[2]||'★'}</span><span class="hito-t">${esc(en?x[4]:x[3])}</span></div>`).join('')}</div></div>`;
-  const c=h.L[0];return `<div class="hito cur card"><div class="hito-h"><span class="hito-k"><i>✈</i> ${t('¿Sabías que…?','Did you know…?')}</span></div><div class="hito-b"><div class="hito-r"><span class="hito-t">${esc(en?c[1]:c[0])}</span></div></div></div>`}catch(e){return ''}}
+/* banda «Tal día como hoy»: texto que se desplaza de lado a lado (se pausa con el ratón; sin animación si el usuario la reduce) */
+function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en',hit=h.tipo==='hito';
+  const L=hit?h.L.map(x=>`<span>${x[2]?`<b>${x[2]}</b>`:'★ '}${esc(en?x[4]:x[3])}</span>`):[`<span>${esc(en?h.L[0][1]:h.L[0][0])}</span>`];
+  const one=L.join(''),n=one.replace(/<[^>]+>/g,'').length,dur=Math.max(30,Math.round(n*.32+12)),half=one+one;   /* cada mitad se repite para que cubra el ancho aunque el texto sea corto */
+  return `<div class="hito${hit?'':' cur'}" role="note"><div class="hito-k"><i>✈</i> ${hit?t('Tal día como hoy','On this day'):t('¿Sabías que…?','Did you know…?')}${hit?` <em>· ${esc(hitoFecha())}</em>`:''}</div><div class="hito-w"><div class="hito-m" style="--hd:${dur}s">${half}<span aria-hidden="true" style="display:contents">${half}</span></div></div></div>`}catch(e){return ''}}
 /* ----- Staff → Noticias → Hitos: la aerolínea añade sus propios «tal día como hoy» y puede ocultar los de serie -----
    Colección «hitos» (nx_docs): {id,m,d,y,es,en,ts} = hito propio; {id,off:1,k:'m-d-y'} = hito de serie oculto. */
 const htD=()=>(ui.htE=ui.htE||null);
