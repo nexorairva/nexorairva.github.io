@@ -6,7 +6,7 @@ const HITOS=[
 [1,7,1785,'Blanchard y Jeffries realizan la primera travesía del Canal de la Mancha en globo.','Blanchard and Jeffries make the first crossing of the English Channel by balloon.'],
 [1,9,1793,'Jean-Pierre Blanchard realiza el primer vuelo en globo en Estados Unidos, en Filadelfia.','Jean-Pierre Blanchard makes the first balloon flight in the United States, in Philadelphia.'],
 [1,15,2009,'El vuelo 1549 de US Airways amara en el río Hudson con el comandante Sullenberger a los mandos: los 155 ocupantes sobreviven.','US Airways Flight 1549 ditches in the Hudson River with Captain Sullenberger at the controls: all 155 on board survive.'],
-[1,17,1923,'Juan de la Cierva realiza el primer vuelo con éxito de su autogiro, en Madrid.','Juan de la Cierva makes the first successful flight of his autogyro, in Madrid.'],
+[1,17,1923,'Primer vuelo oficial del autogiro C.4 de Juan de la Cierva, en Getafe (Madrid).','First official flight of Juan de la Cierva\'s C.4 autogyro, at Getafe (Madrid).'],
 [1,18,1911,'Eugene Ely logra el primer aterrizaje de un avión sobre un buque, el USS Pennsylvania.','Eugene Ely makes the first landing of an aircraft on a ship, the USS Pennsylvania.'],
 [1,21,1976,'El Concorde inicia su servicio comercial: British Airways a Baréin y Air France a Río de Janeiro.','Concorde enters commercial service: British Airways to Bahrain and Air France to Rio de Janeiro.'],
 [1,22,1926,'El hidroavión Plus Ultra, con Ramón Franco, despega de Palos de la Frontera rumbo a Buenos Aires.','The seaplane Plus Ultra, with Ramón Franco, takes off from Palos de la Frontera bound for Buenos Aires.'],
@@ -110,10 +110,14 @@ const CURIOS=[
 ['Los aviones de línea modernos suelen cruzar a entre Mach 0,78 y 0,85.','Modern airliners typically cruise between Mach 0.78 and 0.85.'],
 ['El alfabeto fonético de la OACI evita confusiones por radio: Alfa, Bravo, Charlie, Delta…','The ICAO phonetic alphabet avoids radio confusion: Alfa, Bravo, Charlie, Delta…']
 ];
-function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate(),L=HITOS.filter(x=>x[0]===m&&x[1]===d).sort((a,b)=>a[2]-b[2]);
+const hitoKey=x=>x[0]+'-'+x[1]+'-'+x[2];
+/* hitos de la aerolínea (S.hitos, editables desde Staff → Noticias → Hitos) + los de serie, menos los que el staff haya ocultado */
+function hitoAll(){const L=S.hitos||[],off=new Set(L.filter(o=>o.off).map(o=>o.k));
+  return HITOS.filter(x=>!off.has(hitoKey(x))).concat(L.filter(o=>!o.off&&o.m&&o.d).map(o=>[o.m,o.d,o.y||'',o.es,o.en||o.es]))}
+function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate(),L=hitoAll().filter(x=>x[0]===m&&x[1]===d).sort((a,b)=>(+a[2]||0)-(+b[2]||0));
   if(L.length)return{tipo:'hito',L};const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return{tipo:'cur',L:[CURIOS[doy%CURIOS.length]]}}
 function hitoFecha(y,now){now=now||new Date();const n=now.toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{day:'numeric',month:'long'});return n+(y?' '+(S.lang==='en'?'':'de ')+y:'')}
 /* franja pequeña «Tal día como hoy» */
 function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en';
-  if(h.tipo==='hito')return `<div class="hito card"><span class="hito-k">✈ ${t('Tal día como hoy','On this day')}</span><div class="hito-b">${h.L.map(x=>`<p><b>${x[2]}</b> · ${esc(en?x[4]:x[3])}</p>`).join('')}</div></div>`;
+  if(h.tipo==='hito')return `<div class="hito card"><span class="hito-k">✈ ${t('Tal día como hoy','On this day')}</span><div class="hito-b">${h.L.map(x=>`<p>${x[2]?`<b>${x[2]}</b> · `:''}${esc(en?x[4]:x[3])}</p>`).join('')}</div></div>`;
   const c=h.L[0];return `<div class="hito card"><span class="hito-k">✈ ${t('¿Sabías que…?','Did you know…?')}</span><div class="hito-b"><p>${esc(en?c[1]:c[0])}</p></div></div>`}catch(e){return ''}}

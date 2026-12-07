@@ -639,7 +639,7 @@ var NXH=(function(){try{return location.hash||''}catch(e){return ''}})();
 var NX_REC=/type=recovery/.test(NXH),NX_ERR=/error_code=|error=access_denied/.test(NXH)?((NXH.match(/error_code=([a-z_]+)/)||[])[1]||'error'):'';
 if(NX_REC||NX_ERR){try{sessionStorage.setItem('nx-intro','1')}catch(e){}}
 const CL={on:false,sb:null,uid:null,snap:new Map(),psnap:{},busy:false,dirty:false,timer:null,cat:null,loaded:false,sig:''};
-const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],types:['k']};
+const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],hitos:['id'],types:['k']};
 const COBJ=['brand','docs','remarks','ap','routeCodes','apo','rankCfg','secCfg','audCfg'];
 const CATS=['flights','fleet','tours','social','roles','intg','news','events','cal','chall','partners','dl','notam','rew','guide','acal','tut','lnk','types'];
 const loadSB=()=>new Promise((ok,ko)=>{if(window.supabase)return ok();const add=u=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();u.startsWith('vendor/')?add('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'):ko(new Error('supabase-js'))};document.head.appendChild(s)};add('vendor/supabase.min.js')});   /* primero la copia propia (public/vendor/supabase.min.js); si no está, la CDN */
@@ -1278,7 +1278,7 @@ function ensure(){let ch=0;
   if(!S.partners)S.partners=[];
   if(!S.apo)S.apo={};
   if(!S.dl)S.dl=[];S.intg=(S.intg||[]).filter(x=>x.id);
-  ['notam','rew','redeem','guide','acal','tut','lnk','types'].forEach(k=>{if(!S[k])S[k]=[]});
+  ['notam','rew','redeem','guide','acal','tut','lnk','hitos','types'].forEach(k=>{if(!S[k])S[k]=[]});
   TOURS=S.tours;syncCh();
   if(ch&&!CL.on)save()}
 /* ----- marca ----- */
@@ -3495,7 +3495,7 @@ const HITOS=[
 [1,7,1785,'Blanchard y Jeffries realizan la primera travesía del Canal de la Mancha en globo.','Blanchard and Jeffries make the first crossing of the English Channel by balloon.'],
 [1,9,1793,'Jean-Pierre Blanchard realiza el primer vuelo en globo en Estados Unidos, en Filadelfia.','Jean-Pierre Blanchard makes the first balloon flight in the United States, in Philadelphia.'],
 [1,15,2009,'El vuelo 1549 de US Airways amara en el río Hudson con el comandante Sullenberger a los mandos: los 155 ocupantes sobreviven.','US Airways Flight 1549 ditches in the Hudson River with Captain Sullenberger at the controls: all 155 on board survive.'],
-[1,17,1923,'Juan de la Cierva realiza el primer vuelo con éxito de su autogiro, en Madrid.','Juan de la Cierva makes the first successful flight of his autogyro, in Madrid.'],
+[1,17,1923,'Primer vuelo oficial del autogiro C.4 de Juan de la Cierva, en Getafe (Madrid).','First official flight of Juan de la Cierva\'s C.4 autogyro, at Getafe (Madrid).'],
 [1,18,1911,'Eugene Ely logra el primer aterrizaje de un avión sobre un buque, el USS Pennsylvania.','Eugene Ely makes the first landing of an aircraft on a ship, the USS Pennsylvania.'],
 [1,21,1976,'El Concorde inicia su servicio comercial: British Airways a Baréin y Air France a Río de Janeiro.','Concorde enters commercial service: British Airways to Bahrain and Air France to Rio de Janeiro.'],
 [1,22,1926,'El hidroavión Plus Ultra, con Ramón Franco, despega de Palos de la Frontera rumbo a Buenos Aires.','The seaplane Plus Ultra, with Ramón Franco, takes off from Palos de la Frontera bound for Buenos Aires.'],
@@ -3599,13 +3599,47 @@ const CURIOS=[
 ['Los aviones de línea modernos suelen cruzar a entre Mach 0,78 y 0,85.','Modern airliners typically cruise between Mach 0.78 and 0.85.'],
 ['El alfabeto fonético de la OACI evita confusiones por radio: Alfa, Bravo, Charlie, Delta…','The ICAO phonetic alphabet avoids radio confusion: Alfa, Bravo, Charlie, Delta…']
 ];
-function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate(),L=HITOS.filter(x=>x[0]===m&&x[1]===d).sort((a,b)=>a[2]-b[2]);
+const hitoKey=x=>x[0]+'-'+x[1]+'-'+x[2];
+/* hitos de la aerolínea (S.hitos, editables desde Staff → Noticias → Hitos) + los de serie, menos los que el staff haya ocultado */
+function hitoAll(){const L=S.hitos||[],off=new Set(L.filter(o=>o.off).map(o=>o.k));
+  return HITOS.filter(x=>!off.has(hitoKey(x))).concat(L.filter(o=>!o.off&&o.m&&o.d).map(o=>[o.m,o.d,o.y||'',o.es,o.en||o.es]))}
+function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate(),L=hitoAll().filter(x=>x[0]===m&&x[1]===d).sort((a,b)=>(+a[2]||0)-(+b[2]||0));
   if(L.length)return{tipo:'hito',L};const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return{tipo:'cur',L:[CURIOS[doy%CURIOS.length]]}}
 function hitoFecha(y,now){now=now||new Date();const n=now.toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{day:'numeric',month:'long'});return n+(y?' '+(S.lang==='en'?'':'de ')+y:'')}
 /* franja pequeña «Tal día como hoy» */
 function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en';
-  if(h.tipo==='hito')return `<div class="hito card"><span class="hito-k">✈ ${t('Tal día como hoy','On this day')}</span><div class="hito-b">${h.L.map(x=>`<p><b>${x[2]}</b> · ${esc(en?x[4]:x[3])}</p>`).join('')}</div></div>`;
+  if(h.tipo==='hito')return `<div class="hito card"><span class="hito-k">✈ ${t('Tal día como hoy','On this day')}</span><div class="hito-b">${h.L.map(x=>`<p>${x[2]?`<b>${x[2]}</b> · `:''}${esc(en?x[4]:x[3])}</p>`).join('')}</div></div>`;
   const c=h.L[0];return `<div class="hito card"><span class="hito-k">✈ ${t('¿Sabías que…?','Did you know…?')}</span><div class="hito-b"><p>${esc(en?c[1]:c[0])}</p></div></div>`}catch(e){return ''}}
+/* ----- Staff → Noticias → Hitos: la aerolínea añade sus propios «tal día como hoy» y puede ocultar los de serie -----
+   Colección «hitos» (nx_docs): {id,m,d,y,es,en,ts} = hito propio; {id,off:1,k:'m-d-y'} = hito de serie oculto. */
+const htD=()=>(ui.htE=ui.htE||null);
+function htOne(m,d,y,es,en,extra){const mes=new Date(2024,m-1,1).toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{month:'short'});return `${d} ${mes}${y?' '+y:''}`}
+function vSHitos(){const e=ui.htE||null,own=(S.hitos||[]).filter(o=>!o.off).sort((a,b)=>a.m-b.m||a.d-b.d),off=new Set((S.hitos||[]).filter(o=>o.off).map(o=>o.k)),
+  bi=HITOS.map((x,i)=>[i,x]).sort((a,b)=>a[1][0]-b[1][0]||a[1][1]-b[1][1]),h=hitoHoy();
+  const val=e&&e.m?`${e.y||2000}-${String(e.m).padStart(2,'0')}-${String(e.d).padStart(2,'0')}`:'';
+  return head(t('Hitos «Tal día como hoy»','«On this day» milestones'),t('Aparecen en la portada pública y en el panel del piloto el día que corresponda. Añade los de la aerolínea (aniversario, vuelo número mil…) y oculta los de serie que no encajen.','They show on the public home and the pilot dashboard on the matching day. Add the airline\'s own (anniversary, 1,000th flight…) and hide built-in ones that don\'t fit.'))+
+  card(own.length+' '+t('hitos propios','own milestones'),tbl([t('Fecha','Date'),t('Texto','Text'),''],own.map(o=>[`<span class="nw">${htOne(o.m,o.d,o.y)}</span>`,esc(o.es),`<span class="nw">${ico2('htedit',o.id,t('Editar','Edit'),'✎')} ${ico2('htdel',o.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]),t('Aún no hay hitos propios.','No own milestones yet.')))+
+  `<form data-f="ht" class="card form pad"><h2 class="full">${e?t('Editar hito','Edit milestone'):t('Nuevo hito','New milestone')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}
+  ${fld('ht','f',t('Fecha (el año es el del suceso; se repite cada año)','Date (the year is the event\'s; repeats every year)'),'date','required',val)}
+  ${fld('ht','es',t('Texto en español','Text in Spanish'),'text','required maxlength="220"',e?e.es:'')}
+  ${fld('ht','en',t('Texto en inglés (opcional)','Text in English (optional)'),'text','maxlength="220"',e?e.en||'':'')}
+  <div class="full err" id="ht-err" hidden></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Añadir','Add')}</button>${e?btn(t('Cancelar','Cancel'),'htcancel','','sm'):''}</div></form>`+
+  card(t('Hitos de serie','Built-in milestones')+' · '+(HITOS.length-off.size)+'/'+HITOS.length+' '+t('visibles','visible'),tbl([t('Fecha','Date'),t('Texto','Text'),''],bi.map(([i,x])=>{const k=hitoKey(x),o=off.has(k);return [`<span class="nw">${htOne(x[0],x[1],x[2])}</span>`,`<span style="${o?'opacity:.45;text-decoration:line-through':''}">${esc(S.lang==='en'?x[4]:x[3])}</span>`,btn(o?t('Mostrar','Show'):t('Ocultar','Hide'),'htoff',k,'sm')]}),''))}
+Object.assign(A,{
+ htedit:id=>{const x=(S.hitos||[]).find(y=>y.id===id);if(!x)return;ui.htE=Object.assign({},x);render();scrollEnd()},htcancel:()=>{ui.htE=null;render()},
+ htdel:id=>{const x=(S.hitos||[]).find(y=>y.id===id);if(x)confirmModal(t('Eliminar hito','Delete milestone'),t('Se eliminará «','«')+esc(x.es.slice(0,80))+t('».','».'),'htdel',id)},
+ htoff:k=>{if(!S.hitos)S.hitos=[];const o=S.hitos.find(y=>y.off&&y.k===k);if(o)delFrom('hitos',o.id);else S.hitos.push({id:uid('HO'),off:1,k,ts:Date.now()});aud('Cambió la visibilidad de un hito','');done('',1)}
+});
+Object.assign(F,{
+ ht:d=>{const id=d.get('id'),f=(d.get('f')||'').trim(),es=(d.get('es')||'').trim(),en=(d.get('en')||'').trim(),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f);
+   if(!m||!es)return err('ht-err',t('Indica la fecha y el texto.','Enter the date and the text.'));
+   const y=+m[1],mo=+m[2],da=+m[3],c=new Date(y,mo-1,da);if(c.getMonth()!==mo-1||c.getDate()!==da)return err('ht-err',t('La fecha no es válida.','The date is not valid.'));
+   if(!S.hitos)S.hitos=[];const old=S.hitos.find(x=>x.id===id);
+   if(old)Object.assign(old,{m:mo,d:da,y,es,en});else S.hitos.push({id:uid('HT'),m:mo,d:da,y,es,en,ts:Date.now()});
+   ui.htE=null;aud('Guardó un hito',es.slice(0,60));done(t('Hito guardado','Milestone saved'),1)},
+ htdel:d=>{delFrom('hitos',d.get('id'));aud('Eliminó un hito','');done(t('Hito eliminado','Milestone deleted'))}
+});
+STF['s-hitos']=vSHitos;SPERM['s-hitos']='noticias';TABL['s-hitos']=['Hitos','Milestones'];sgAdd('s-noticias','s-hitos');
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
