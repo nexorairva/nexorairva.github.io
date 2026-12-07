@@ -518,3 +518,7 @@ cd public && python3 -m http.server 8000
 - Aniversario del alta (`p.joined`, desde el primer año): misma felicitación (`anSince`, `localStorage nx-an-<id>`) y también en la tarjeta del staff.
 - Desde el día del cumpleaños (29-feb → 28-feb en años no bisiestos) y hasta 30 días después (`BD_KEEP`) se muestra la felicitación en cuanto el piloto abre la web, una vez por cumpleaños y dispositivo (`localStorage nx-bd-<id>` = año).
 - El staff con permiso `pilotos` ve la tarjeta «Cumpleaños» (hoy y próximos 7 días) en su panel y la fecha en la ficha del piloto.
+
+### 5.17 «Tal día como hoy» (`src/11zc-hitos.js`)
+- `HITOS` (`[mes, día, año, ES, EN]`) y `CURIOS` (días sin hito, rotan por día del año) están en el código, sin servicios externos. `hitoStrip()` pinta la franja en la portada pública y en el panel del piloto.
+- Para añadir o corregir un hito basta editar el array y reconstruir. Revisar siempre fecha y dato con una fuente fiable antes de publicar.

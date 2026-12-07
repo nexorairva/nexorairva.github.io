@@ -26,6 +26,7 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   <form data-f="hero" class="search">${sel('hero','from',t('Origen','From'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}${sel('hero','to',t('Destino','To'),[['',t('Cualquiera','Any')],...ops.map(k=>[k,k+' · '+S.ap[k][1]])])}<button class="btn lime" type="submit">${t('Buscar vuelo','Search flight')}</button>${S.session?'':`<a class="btn join" href="#registro">${t('Únete','Join')} →</a>`}</form></div>
   ${heroPass()}<nav class="h2-acc" aria-label="${t('Descubre NEXORA AIR','Discover NEXORA AIR')}"><div class="accs">${ACC().map(a=>`<a class="accl" href="#${a[0]}"><b>${a[1]}</b><span class="muted">${a[2]}</span><i aria-hidden="true">→</i></a>`).join('')}</div></nav><div class="h2-map">${liveMap({})}</div></div>
   <div class="h2-stats"><div><b data-count="${g.pil}">${g.pil}</b><span>${t('pilotos','pilots')}</span></div><div><b data-count="${Math.round(g.h)}">${nf(g.h)}</b><span>${t('horas','hours')}</span></div><div><b data-count="${g.fl}">${g.fl}</b><span>${t('vuelos','flights')}</span></div><div><b data-count="${Math.round(g.nm)}">${nf(g.nm)}</b><span>${t('millas','miles')}</span></div><div><b data-count="${fl.length}">${fl.length}</b><span>${t('en vuelo ahora','airborne now')}</span></div></div></section>
+  ${hitoStrip()}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   ${comoFunciona()}
   ${bienv()}

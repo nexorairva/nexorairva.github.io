@@ -37,6 +37,7 @@ function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx
   return opsBar('portal')+head(t('Centro de operaciones','Operations Center'),t('Hola, ','Hello, ')+esc(p.name.split(' ')[0])+'. '+t('Lo que vuelas, lo que falta por hacer y todo para preparar tu próximo vuelo. Cancelación libre hasta la salida, incluso tras el check-in.','What you are flying, what is left to do and everything to prepare your next flight. Free cancellation until departure, even after check-in.'),`<button class="btn sm" data-a="edit">${ui.edit?t('Terminar','Done'):t('Personalizar','Customize')}</button>`)+
   `<div class="tiles card"><div><b>${rs.length}</b><span>${t('reservas activas','active bookings')}</span></div><div><b style="font-size:1.3rem">${nx?fdt(nx.depTs):'—'}</b><span>${t('próxima salida','next departure')}</span></div><div><b>${rev}</b><span>${t('vuelos en revisión','flights under review')}</span></div><div><b>${mo.length}</b><span>${t('vuelos este mes','flights this month')}</span></div></div>
   ${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2"><div class="stack">${a?W.live:''}${card(t('Mis reservas','My bookings'),rs.length?`<div class="pad stack">${rs.map(bpass).join('')}</div>`:`<div class="empty">${t('Sin vuelos reservados.','No booked flights.')}</div>`)}${recCard(p)}</div><div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
+  ${hitoStrip()}
   ${notamCard()}
   ${bienv()}
   <div class="cols"><div class="stack">${card(t('Acciones pendientes','Pending actions'),pendList(p))}
