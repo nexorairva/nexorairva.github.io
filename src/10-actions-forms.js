@@ -92,6 +92,7 @@ const F={
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
   if(!ids.vatsim&&!ids.ivao)return toast(t('Indica al menos un ID de red de vuelo (VATSIM o IVAO).','Enter at least one flight network ID (VATSIM or IVAO).'));
+  const bn=(d.get('born')||'').trim();if(!bdOk(bn))return toast(t('Indica tu fecha de nacimiento (debes tener '+BD_MIN_AGE+' años o más).','Enter your date of birth (you must be '+BD_MIN_AGE+' or older).'));p.born=bn;
   const use=['VATSIM','IVAO'].filter(k=>ids[k.toLowerCase()]);
   p.platform=use.includes(p.platform)?p.platform:(use[0]||'');
   p.vatsim=ids.vatsim;p.ivao=ids.ivao;

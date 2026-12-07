@@ -17,12 +17,12 @@ function docsOf(){const m=new Map(),add=(coll,id,owner,data)=>m.set(coll+'|'+id,
   Object.keys(S.enroll||{}).forEach(c=>add('enroll',c,pidUid(c),S.enroll[c]));
   (S.delReq||[]).forEach(c=>add('delReq',c,pidUid(c),{v:c}));(S.revReq||[]).forEach(c=>add('revReq',c,CL.uid,{v:c}));
   add('site','main',CL.uid,{maint:!!S.maint,incSeq:S.incSeq||{}});return m}
-const PSTRIP=['_pn','id','uid','pass','email','vatsim','ivao','simbrief','photo','status','rol','netOk','joined','hAdj'];
+const PSTRIP=['_pn','id','uid','pass','email','vatsim','ivao','simbrief','photo','status','rol','netOk','joined','hAdj','born'];
 const netPub=p=>{const v=(p.vatsim||'').trim(),i=(p.ivao||'').trim();return v||i?{v,i}:undefined};   /* IDs de red visibles en la plantilla pública: copia en los datos del perfil (que es público si está Activo); los originales siguen privados */
 /* instantánea de un perfil; en la carga (init) se parte de lo guardado en la base para que la copia pública de los IDs se rellene sola una vez */
 function psnapOf(p,init){const row=pilotRows(p);if(init&&(p.vatsim!==undefined||p.ivao!==undefined)){if(p._pn)row.data.pubnet=p._pn;else delete row.data.pubnet}return JSON.stringify(row)}
 function pilotRows(p){const data={};Object.keys(p).forEach(k=>{if(!PSTRIP.includes(k))data[k]=p[k]});
-  const pn=(p.vatsim!==undefined||p.ivao!==undefined)?netPub(p):p.pubnet;if(pn)data.pubnet=pn;else delete data.pubnet;return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||''}}}
+  const pn=(p.vatsim!==undefined||p.ivao!==undefined)?netPub(p):p.pubnet;if(pn)data.pubnet=pn;else delete data.pubnet;return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||'',born:p.born||''}}}
 const sortTs=a=>{if(a.length&&a.every(x=>typeof x.ts==='number'))a.sort((x,y)=>x.ts-y.ts);else if(a.length&&a.every(x=>typeof x.created==='number'))a.sort((x,y)=>x.created-y.created)};
 async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
 async function cloudPull(){const sb=CL.sb;
