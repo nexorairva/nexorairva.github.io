@@ -59,9 +59,12 @@ const MBX={
 };
 /* ---- estado de interfaz ---- */
 const mbU=()=>ui.mb||(ui.mb={tab:'in',sel:'',nw:null,rep:'',rsn:'spam',img:'',draft:'',mod:'',modMsgs:null});
-const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;try{const n=await MBX.unread();if(n!==MB.unread){MB.unread=n;render0nav()}
+const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;try{const n=await MBX.unread();if(n!==MB.unread){const up=n>MB.unread&&MB.seen;MB.unread=n;render0nav();if(up&&location.hash!=='#p-mensajes')toast(t('✉ Tienes un mensaje nuevo','✉ You have a new message'))}MB.seen=1
   if(location.hash==='#p-mensajes'&&!mbU().rep){const a=document.activeElement;if(!(a&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)))await mbRefresh(true)}}catch(e){}};
-function render0nav(){document.querySelectorAll('nav a[href="#p-mensajes"]').forEach(a=>{let b=a.querySelector('.nbdg');if(MB.unread>0){if(!b){b=document.createElement('span');b.className='nbdg';a.appendChild(b)}b.textContent=MB.unread>99?'99+':MB.unread}else if(b)b.remove()})}
+/* botón de mensajes en la barra superior (visible, con contador) */
+function mbTopBtn(){if(!mbOk())return '';const n=MB.unread|0;return `<a class="btn sm tb${n?' alert':''}" id="mbtop" href="#p-mensajes" title="${t('Mensajes','Messages')}"><span class="ti">✉</span>${n?`<span class="tcn">${n>99?'99+':n}</span>`:''}</a>`}
+function mbTabT(){const n=(MB.unread|0)+(typeof S!=='undefined'&&me()?S.notes.filter(x=>x.to===me().id&&!x.read).length:0);const b=document.title.replace(/^\(\d+\+?\)\s*/,'');document.title=(n?'('+n+') ':'')+b}
+function render0nav(){const tb=document.getElementById('mbtop');if(tb){const n=MB.unread|0;tb.classList.toggle('alert',n>0);let c=tb.querySelector('.tcn');if(n>0){if(!c){c=document.createElement('span');c.className='tcn';tb.appendChild(c)}c.textContent=n>99?'99+':n}else if(c)c.remove()}mbTabT();document.querySelectorAll('nav a[href="#p-mensajes"]').forEach(a=>{let b=a.querySelector('.nbdg');if(MB.unread>0){if(!b){b=document.createElement('span');b.className='nbdg';a.appendChild(b)}b.textContent=MB.unread>99?'99+':MB.unread}else if(b)b.remove()})}
 setInterval(mbPoll,20000);setTimeout(mbPoll,2500);
 async function mbRefresh(soft){const u=mbU();try{MB.th=await MBX.inbox(u.tab==='arch');MB.blocks=await MBX.blocks()}catch(e){if(!soft)toast(mbErr(e))}
   MB.unread=await MBX.unread().catch(()=>MB.unread);mbPaintList();render0nav();if(u.sel&&!u.nw)await mbLoadThread(u.sel,true);else mbPaintMain();if(can('soporte'))mbLoadMod()}

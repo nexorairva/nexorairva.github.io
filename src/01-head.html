@@ -249,6 +249,11 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .bnr{width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:10px;display:block;background:#06100a}.bnr.sm{width:190px;flex:none;align-self:flex-start}.bnr.xs{width:84px;flex:none;border-radius:6px}.nws{display:flex;gap:16px;align-items:flex-start}@media(max-width:560px){.nws{gap:12px}.bnr.sm{width:104px}}/* Mensajería interna */
 .plk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--lime-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}.plk:hover{color:var(--fg)}
 .ivl{color:var(--lime);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.ivl:hover{color:#fff}
+.tools .tb{position:relative;display:inline-flex;align-items:center;gap:6px}.tb .ti{font-size:1.05rem;line-height:1}.tb .tcn{min-width:20px;padding:0 6px;border-radius:99px;background:#FF4D5E;color:#fff;font-size:.78rem;font-weight:800;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--bg,#06140a)}
+.tools .tb.alert{background:var(--lime);color:#06140a;border-color:var(--lime);box-shadow:0 0 0 0 rgba(126,211,33,.6);animation:tbpulse 2s infinite}.tools .tb.alert .ti{display:inline-block;animation:tbring 2.4s ease-in-out infinite;transform-origin:50% 10%}
+@keyframes tbpulse{0%{box-shadow:0 0 0 0 rgba(126,211,33,.55)}70%{box-shadow:0 0 0 10px rgba(126,211,33,0)}100%{box-shadow:0 0 0 0 rgba(126,211,33,0)}}
+@keyframes tbring{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(16deg)}72%{transform:rotate(-14deg)}78%{transform:rotate(10deg)}84%{transform:rotate(-6deg)}90%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.tools .tb.alert,.tools .tb.alert .ti{animation:none}}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}

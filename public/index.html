@@ -250,6 +250,11 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .bnr{width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:10px;display:block;background:#06100a}.bnr.sm{width:190px;flex:none;align-self:flex-start}.bnr.xs{width:84px;flex:none;border-radius:6px}.nws{display:flex;gap:16px;align-items:flex-start}@media(max-width:560px){.nws{gap:12px}.bnr.sm{width:104px}}/* Mensajería interna */
 .plk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--lime-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}.plk:hover{color:var(--fg)}
 .ivl{color:var(--lime);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.ivl:hover{color:#fff}
+.tools .tb{position:relative;display:inline-flex;align-items:center;gap:6px}.tb .ti{font-size:1.05rem;line-height:1}.tb .tcn{min-width:20px;padding:0 6px;border-radius:99px;background:#FF4D5E;color:#fff;font-size:.78rem;font-weight:800;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--bg,#06140a)}
+.tools .tb.alert{background:var(--lime);color:#06140a;border-color:var(--lime);box-shadow:0 0 0 0 rgba(126,211,33,.6);animation:tbpulse 2s infinite}.tools .tb.alert .ti{display:inline-block;animation:tbring 2.4s ease-in-out infinite;transform-origin:50% 10%}
+@keyframes tbpulse{0%{box-shadow:0 0 0 0 rgba(126,211,33,.55)}70%{box-shadow:0 0 0 10px rgba(126,211,33,0)}100%{box-shadow:0 0 0 0 rgba(126,211,33,0)}}
+@keyframes tbring{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(16deg)}72%{transform:rotate(-14deg)}78%{transform:rotate(10deg)}84%{transform:rotate(-6deg)}90%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.tools .tb.alert,.tools .tb.alert .ti{animation:none}}
 .nbdg{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--lime);color:#06140a;font-size:.72rem;font-weight:800;line-height:18px;text-align:center}
 .mb{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:520px;overflow:hidden;padding:0}
 .mb-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
@@ -1568,9 +1573,9 @@ function render(){tick();themeRule();const n=location.hash.slice(1)||'inicio',se
       else if(p.status==='Pending')body=gateCard(t('Solicitud pendiente','Request pending'),t('El staff está revisando tu alta y la plataforma de vuelo (VATSIM/IVAO).','Staff is reviewing your sign-up and flight network (VATSIM/IVAO).'));
       else if(!accepted(p)&&n!=='p-normativa')body=gateCard(t('Aceptación requerida','Acceptance required'),t('Hay una versión nueva de la normativa, los términos o la privacidad. Acéptala para volver a operar.','A new version of the rules, terms or privacy policy is out. Accept it to resume operations.')+` <a class="btn pri sm" href="#p-normativa">${t('Revisar y aceptar','Review and accept')}</a>`);
       else body=tabsBar(PTG,n,()=>true)+POR[n]()+(p.status==='Suspended'?`<div class="legal">${t('Cuenta suspendida: ','Account suspended: ')}${esc(p.susp?p.susp.reason:'')} ${S.revReq.includes(p.id)?'':btn(t('Solicitar revisión','Request review'),'revreq','','sm')}</div>`:'')}
-    out=`<div class="wrap"><div class="top"><a class="brand" href="#${st?'s-dash':'portal'}">${logoImg(58)}<small>${st?'STAFF':'PORTAL'}</small></a><div class="tools">${isStaff(p)?`<a class="btn sm" href="#${st?'portal':'s-dash'}">${st?t('Ir al portal de piloto','Pilot portal'):t('Ir a staff','Staff')}</a>`:''}<a class="btn sm" href="#inicio">${t('Web pública','Public site')}</a><button class="btn sm" data-a="bell">🔔 ${un||''}</button>${langBtn()}<button class="btn sm" data-a="logout">${t('Salir','Log out')}</button></div></div><div class="shell"><nav class="side" aria-label="${st?'Staff':'Portal'}">${nav}</nav><main style="padding-top:0">${body}</main></div>${foot(n==='portal')}</div>`}
+    out=`<div class="wrap"><div class="top"><a class="brand" href="#${st?'s-dash':'portal'}">${logoImg(58)}<small>${st?'STAFF':'PORTAL'}</small></a><div class="tools">${isStaff(p)?`<a class="btn sm" href="#${st?'portal':'s-dash'}">${st?t('Ir al portal de piloto','Pilot portal'):t('Ir a staff','Staff')}</a>`:''}<a class="btn sm" href="#inicio">${t('Web pública','Public site')}</a>${typeof mbTopBtn==='function'?mbTopBtn():''}<button class="btn sm tb${un?' alert':''}" data-a="bell" title="${t('Notificaciones','Notifications')}"><span class="ti">🔔</span>${un?`<span class="tcn">${un>99?'99+':un}</span>`:''}</button>${langBtn()}<button class="btn sm" data-a="logout">${t('Salir','Log out')}</button></div></div><div class="shell"><nav class="side" aria-label="${st?'Staff':'Portal'}">${nav}</nav><main style="padding-top:0">${body}</main></div>${foot(n==='portal')}</div>`}
   else{location.hash=se?'portal':'inicio';return}
-  $('#app').innerHTML=out;document.documentElement.lang=S.lang;setFav();countUp();netRail(!STF[n]);clockMount()}
+  $('#app').innerHTML=out;document.documentElement.lang=S.lang;setFav();countUp();netRail(!STF[n]);clockMount();if(typeof mbTabT==='function')mbTabT()}
 window.addEventListener('hashchange',()=>{modal();render();window.scrollTo(0,0)});
 
 /* ===== actions ===== */
@@ -3317,9 +3322,12 @@ const MBX={
 };
 /* ---- estado de interfaz ---- */
 const mbU=()=>ui.mb||(ui.mb={tab:'in',sel:'',nw:null,rep:'',rsn:'spam',img:'',draft:'',mod:'',modMsgs:null});
-const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;try{const n=await MBX.unread();if(n!==MB.unread){MB.unread=n;render0nav()}
+const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;try{const n=await MBX.unread();if(n!==MB.unread){const up=n>MB.unread&&MB.seen;MB.unread=n;render0nav();if(up&&location.hash!=='#p-mensajes')toast(t('✉ Tienes un mensaje nuevo','✉ You have a new message'))}MB.seen=1
   if(location.hash==='#p-mensajes'&&!mbU().rep){const a=document.activeElement;if(!(a&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)))await mbRefresh(true)}}catch(e){}};
-function render0nav(){document.querySelectorAll('nav a[href="#p-mensajes"]').forEach(a=>{let b=a.querySelector('.nbdg');if(MB.unread>0){if(!b){b=document.createElement('span');b.className='nbdg';a.appendChild(b)}b.textContent=MB.unread>99?'99+':MB.unread}else if(b)b.remove()})}
+/* botón de mensajes en la barra superior (visible, con contador) */
+function mbTopBtn(){if(!mbOk())return '';const n=MB.unread|0;return `<a class="btn sm tb${n?' alert':''}" id="mbtop" href="#p-mensajes" title="${t('Mensajes','Messages')}"><span class="ti">✉</span>${n?`<span class="tcn">${n>99?'99+':n}</span>`:''}</a>`}
+function mbTabT(){const n=(MB.unread|0)+(typeof S!=='undefined'&&me()?S.notes.filter(x=>x.to===me().id&&!x.read).length:0);const b=document.title.replace(/^\(\d+\+?\)\s*/,'');document.title=(n?'('+n+') ':'')+b}
+function render0nav(){const tb=document.getElementById('mbtop');if(tb){const n=MB.unread|0;tb.classList.toggle('alert',n>0);let c=tb.querySelector('.tcn');if(n>0){if(!c){c=document.createElement('span');c.className='tcn';tb.appendChild(c)}c.textContent=n>99?'99+':n}else if(c)c.remove()}mbTabT();document.querySelectorAll('nav a[href="#p-mensajes"]').forEach(a=>{let b=a.querySelector('.nbdg');if(MB.unread>0){if(!b){b=document.createElement('span');b.className='nbdg';a.appendChild(b)}b.textContent=MB.unread>99?'99+':MB.unread}else if(b)b.remove()})}
 setInterval(mbPoll,20000);setTimeout(mbPoll,2500);
 async function mbRefresh(soft){const u=mbU();try{MB.th=await MBX.inbox(u.tab==='arch');MB.blocks=await MBX.blocks()}catch(e){if(!soft)toast(mbErr(e))}
   MB.unread=await MBX.unread().catch(()=>MB.unread);mbPaintList();render0nav();if(u.sel&&!u.nw)await mbLoadThread(u.sel,true);else mbPaintMain();if(can('soporte'))mbLoadMod()}
