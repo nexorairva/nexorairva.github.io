@@ -118,6 +118,8 @@ function hitoHoy(now){now=now||new Date();const m=now.getMonth()+1,d=now.getDate
   if(L.length)return{tipo:'hito',L};const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return{tipo:'cur',L:[CURIOS[doy%CURIOS.length]]}}
 function hitoFecha(y,now){now=now||new Date();const n=now.toLocaleDateString(S.lang==='en'?'en-GB':'es-ES',{day:'numeric',month:'long'});return n+(y?' '+(S.lang==='en'?'':'de ')+y:'')}
 /* franja pequeña «Tal día como hoy» */
-function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en',f=hitoFecha();
-  if(h.tipo==='hito')return `<div class="hito card"><div class="hito-h"><span class="hito-k"><i>✈</i> ${t('Tal día como hoy','On this day')}</span><span class="hito-f">${esc(f)}</span>${h.L.length>1?`<span class="hito-n">${h.L.length} ${t('hitos','milestones')}</span>`:''}</div><div class="hito-b">${h.L.map(x=>`<div class="hito-r"><span class="hito-y">${x[2]||'★'}</span><span class="hito-t">${esc(en?x[4]:x[3])}</span></div>`).join('')}</div></div>`;
-  const c=h.L[0];return `<div class="hito cur card"><div class="hito-h"><span class="hito-k"><i>✈</i> ${t('¿Sabías que…?','Did you know…?')}</span></div><div class="hito-b"><div class="hito-r"><span class="hito-t">${esc(en?c[1]:c[0])}</span></div></div></div>`}catch(e){return ''}}
+/* banda «Tal día como hoy»: texto que se desplaza de lado a lado (se pausa con el ratón; sin animación si el usuario la reduce) */
+function hitoStrip(){try{const h=hitoHoy(),en=S.lang==='en',hit=h.tipo==='hito';
+  const L=hit?h.L.map(x=>`<span>${x[2]?`<b>${x[2]}</b>`:'★ '}${esc(en?x[4]:x[3])}</span>`):[`<span>${esc(en?h.L[0][1]:h.L[0][0])}</span>`];
+  const one=L.join(''),n=one.replace(/<[^>]+>/g,'').length,dur=Math.max(30,Math.round(n*.32+12)),half=one+one;   /* cada mitad se repite para que cubra el ancho aunque el texto sea corto */
+  return `<div class="hito${hit?'':' cur'}" role="note"><div class="hito-k"><i>✈</i> ${hit?t('Tal día como hoy','On this day'):t('¿Sabías que…?','Did you know…?')}${hit?` <em>· ${esc(hitoFecha())}</em>`:''}</div><div class="hito-w"><div class="hito-m" style="--hd:${dur}s">${half}<span aria-hidden="true" style="display:contents">${half}</span></div></div></div>`}catch(e){return ''}}
