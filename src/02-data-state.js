@@ -170,7 +170,8 @@ function seed(){
   S.audit=[{ts:D(4),who:'Admin NEXORA',a:'Publicó la normativa v1.0',tg:''},{ts:D(2),who:'Admin NEXORA',a:'Aprobó la plataforma IVAO',tg:'NXR108'}];
   settle(true);save()}
 function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot===S.session.id&&['reserved','checkedin','flying'].includes(r.status)){r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)}});   /* reservas anteriores: se completa el OACI para que el servidor las compare bien */
-  S.pilots.forEach(p=>{const L=lE(p.id),want={};
+  S.pilots.forEach(p=>{if(S.session&&p.id!==S.session.id&&!can('revision'))return;   /* sin permiso de revisión solo se recalculan los puntos propios: los de otros pilotos los escribe quien tiene ese permiso (si no, el guardado entero falla en la base de datos) */
+  const L=lE(p.id),want={};
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
   [...BASE,...CHALL].forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw,leg:c.leg}});
   MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
