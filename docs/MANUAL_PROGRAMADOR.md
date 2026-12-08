@@ -612,3 +612,6 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 ### 5.32 Guardar tours con staff sin permiso de revisión
 - `settle()` recalcula los puntos (colección `tx`) y avisos (`notes`) de **todos** los pilotos al guardar un tour, evento o reto. Esas colecciones exigen el permiso «revision» en la base de datos; un nivel como «Operaciones» (operaciones + flota) no lo tiene y todo el guardado fallaba con «No se pudo guardar en la base de datos» + código 42501 (RLS). Ahora, sin ese permiso, `settle()` solo recalcula al propio usuario; el resto lo recalcula quien tenga revisión (o el propio piloto al entrar).
 - La noticia automática de un tour nuevo solo se crea si quien lo crea tiene el permiso «noticias» (misma razón).
+
+### 5.33 Mapa en directo sin sesión
+`liveFlights()` (src/08b-core.js) solo veía las reservas (`S.res`), que un visitante sin sesión no puede leer (RLS), así que el mapa público salía vacío. Ahora, además, usa `S.pubfl` (RPC `nx_public_flights`: indicativo, ruta, avión, red y posición/velocidad; sin datos personales ni plan de SimBrief) para los vuelos que no están ya en `S.res` (se deduplica por piloto+ruta e indicativo). Sin migración.

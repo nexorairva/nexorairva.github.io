@@ -88,6 +88,12 @@ function liveFlights(){const out=[];
     const own=!!(S.session&&r.pilot===S.session.id);   /* condición de SimBrief: el plan solo lo ve quien lo generó, nunca se muestra en público ni a otros */
     const gs=r.trk.gs,eta=!parked&&gs>=60?Math.round(b/gs*60):null,etaZ=eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'';
     out.push({id:r.id,pid:r.pilot,cs:r.trk.cs||r.no,from:r.from,to:r.to,pl:r.platform,ty:r.type,pr,pos:[r.trk.lat,r.trk.lon],alt:r.trk.alt,gs:r.trk.gs,eta,etaZ,plan:own?r.sbPlan||null:null,wp:own&&r.sbPlan&&r.sbPlan.wp||null})});
+  /* Sin sesión (o sin acceso a las reservas de los demás) el mapa se alimenta de la lista pública de la red (nx_public_flights: indicativo, ruta, avión y posición; sin datos personales ni planes) */
+  const seen=new Set(out.map(f=>f.pid+'|'+f.from+'|'+f.to)),seenCs=new Set(out.map(f=>String(f.cs).toUpperCase()));
+  (S.pubfl||[]).forEach(x=>{if(x.st!=='live'||x.lat==null||x.lon==null)return;const from=apFix(x.from),to=apFix(x.to),cs=String(x.cs||x.pilot||'');
+    if(seen.has(x.pilot+'|'+from+'|'+to)||seenCs.has(cs.toUpperCase()))return;const A=geo(from),B=geo(to);if(!A||!B)return;
+    const a=kmNm(A[0],A[1],x.lat,x.lon),b=kmNm(x.lat,x.lon,B[0],B[1]),parked=b<=15&&(x.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0)),gs=x.gs,eta=!parked&&gs>=60?Math.round(b/gs*60):null;
+    out.push({id:'pf'+x.id,pid:x.pilot,cs,from,to,pl:x.plat,ty:x.type,pr,pos:[x.lat,x.lon],alt:null,gs,eta,etaZ:eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'',plan:null,wp:null})});
   return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
 const LM={};
