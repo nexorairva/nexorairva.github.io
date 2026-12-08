@@ -648,7 +648,7 @@ var NXH=(function(){try{return location.hash||''}catch(e){return ''}})();
 var NX_REC=/type=recovery/.test(NXH),NX_ERR=/error_code=|error=access_denied/.test(NXH)?((NXH.match(/error_code=([a-z_]+)/)||[])[1]||'error'):'';
 if(NX_REC||NX_ERR){try{sessionStorage.setItem('nx-intro','1')}catch(e){}}
 const CL={on:false,sb:null,uid:null,snap:new Map(),psnap:{},busy:false,dirty:false,timer:null,cat:null,loaded:false,sig:''};
-const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],hitos:['id'],types:['k']};
+const CAR={flights:['no'],fleet:['reg'],tours:['id'],log:['id','pilot'],tx:['id','pilot'],res:['id','pilot'],accept:[a=>a.pid+'-'+a.doc,'pid'],notes:['id','to'],tickets:['id','pilot'],inc:['id','pilot'],news:['id'],events:['id'],cal:['id'],audit:[a=>a.ts+'-'+hs(a.a+a.who),null],sec:[a=>a.ts+'-'+hs(a.txt),null],intg:['n'],roles:['id'],social:['id'],chall:['id'],partners:['id'],dl:['id'],notam:['id'],rew:['id'],redeem:['id','pilot'],guide:['id'],acal:['id'],tut:['id'],lnk:['id'],hitos:['id'],apmiss:['id'],types:['k']};
 const COBJ=['brand','docs','remarks','ap','routeCodes','apo','rankCfg','secCfg','audCfg'];
 const CATS=['flights','fleet','tours','social','roles','intg','news','events','cal','chall','partners','dl','notam','rew','guide','acal','tut','lnk','types'];
 /* Repintado tras sincronizar: no interrumpe al usuario (modal abierto, algo escrito sin guardar, o actividad en los últimos 8 s) y conserva el scroll.
@@ -1294,7 +1294,7 @@ function ensure(){let ch=0;
   if(!S.partners)S.partners=[];
   if(!S.apo)S.apo={};
   if(!S.dl)S.dl=[];S.intg=(S.intg||[]).filter(x=>x.id);
-  ['notam','rew','redeem','guide','acal','tut','lnk','hitos','types'].forEach(k=>{if(!S[k])S[k]=[]});
+  ['notam','rew','redeem','guide','acal','tut','lnk','hitos','apmiss','types'].forEach(k=>{if(!S[k])S[k]=[]});
   TOURS=S.tours;syncCh();
   if(ch&&!CL.on)save()}
 /* ----- marca ----- */
@@ -1457,7 +1457,7 @@ function vSDash(){const now=Date.now(),T=[],g=gstats(),fl=liveFlights(),L=S.log.
   const add=(n,txt,sev,to)=>n&&can(SPERM[to])&&T.push([txt+': '+n,sev,to]);
   add(rv,t('Vuelos en revisión','Flights under review'),'warn','s-revision');add(pend,t('Altas pendientes de aprobar','Sign-ups to approve'),'warn','s-pilotos');add(tk,t('Tickets abiertos','Open tickets'),'warn','s-tickets');
   add(inc,t('Incidentes abiertos','Open incidents'),'bad','s-incidentes');add(sus,t('Suspensiones finalizadas a reactivar','Suspensions to reactivate'),'warn','s-pilotos');add(ina,t('Pilotos inactivos','Inactive pilots'),'','s-pilotos');
-  add(dl,t('Solicitudes de eliminación','Deletion requests'),'bad','s-pilotos');add(deg,t('Integraciones con alertas','Integrations with alerts'),'bad','s-integraciones');add(S.sec.length,t('Eventos de seguridad','Security events'),'','s-roles');
+  add(dl,t('Solicitudes de eliminación','Deletion requests'),'bad','s-pilotos');add(deg,t('Integraciones con alertas','Integrations with alerts'),'bad','s-integraciones');add((S.apmiss||[]).length,t('Aeropuertos sin coordenadas','Airports without coordinates'),'warn','s-aeropuertos');add(S.sec.length,t('Eventos de seguridad','Security events'),'','s-roles');
   if(typeof audAlerts==='function')audAlerts().forEach(a=>T.push(a));
   const holds=S.res.filter(r=>r.kind==='route'&&['reserved','checkedin','flying'].includes(r.status)).length,cht=S.res.filter(r=>r.kind==='free'&&ACTIVE.includes(r.status)).length,evn=S.events.filter(e=>e.e>now).length;
   const row=(a,b,h)=>`<div><span>${a}</span><span style="display:flex;gap:8px;align-items:center"><b>${b}</b>${h&&can(SPERM[h])?`<a class="btn sm" href="#${h}">${t('Abrir','Open')}</a>`:''}</span></div>`;
@@ -1970,7 +1970,7 @@ function vSAeropuertos(){const tab=ui.apTab||'cat',tb=(k,l)=>`<button class="btn
     `<form data-f="nap" class="card form pad"><h2 class="full">${t('Añadir aeropuerto nuevo','Add new airport')}</h2>${fld('nap','icao','ICAO','text','required pattern="[A-Za-z]{4}"')}${fld('nap','iata','IATA','text','required pattern="[A-Za-z]{3}"')}${fld('nap','city',t('Ciudad','City'),'text','required')}${fld('nap','k',t('País','Country'),'text','required maxlength="2"')}${fld('nap','lat',t('Latitud','Latitude'),'number','step="any" required min="-90" max="90"')}${fld('nap','lon',t('Longitud','Longitude'),'number','step="any" required min="-180" max="180"')}${fld('nap','tz',t('Zona horaria','Time zone'),'text','required','Europe/Madrid')}<div class="full err" id="nap-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Añadir','Add')}</button></div></form>`+
     card(t('Reiniciar catálogo','Reset catalogue'),`<div class="pad stack"><p class="muted">${t('Borra las ediciones y las importaciones y recarga aeropuertos y rutas desde los archivos de OpenFlights del sitio.','Deletes edits and imports and reloads airports and routes from the site OpenFlights files.')}</p>${btn(t('Reiniciar aeropuertos y rutas','Reset airports and routes'),'catreset','','pri')}</div>`)+
     card(t('Importar desde OpenFlights','Import from OpenFlights'),`<div class="pad stack"><p class="muted">${t('Opcional: sube un airports.dat de OpenFlights para sobrescribir coordenadas en este navegador.','Optional: upload an OpenFlights airports.dat to override coordinates in this browser.')}</p><label>airports.dat<input id="apimp" type="file" accept=".dat,.csv,.txt"></label></div>`)}
-  return head(t('Aeropuertos','Airports'),nf(tot)+' '+t('aeropuertos con coordenadas · ','airports with coordinates · ')+nets+' '+t('en la red · ','in the network · ')+Object.keys(S.ap).filter(k=>S.ap[k][6]).length+' hubs')+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tb('cat',t('Catálogo','Catalogue'))}${tb('red',t('Red y hubs','Network and hubs'))}${tb('add',t('Añadir / importar','Add / import'))}</div>`+body}
+  return head(t('Aeropuertos','Airports'),nf(tot)+' '+t('aeropuertos con coordenadas · ','airports with coordinates · ')+nets+' '+t('en la red · ','in the network · ')+Object.keys(S.ap).filter(k=>S.ap[k][6]).length+' hubs')+apMissCard()+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tb('cat',t('Catálogo','Catalogue'))}${tb('red',t('Red y hubs','Network and hubs'))}${tb('add',t('Añadir / importar','Add / import'))}</div>`+body}
 function apRemapRT(from,to){RT=RT.map(r=>[r[0]===from?to:r[0],r[1]===from?to:r[1],r[2]])}
 Object.assign(A,{
  catreset:()=>modal(t('Reiniciar aeropuertos y rutas','Reset airports and routes'),`<div class="pad stack"><p>${t('Se borran todas las ediciones del catálogo (aeropuertos editados) y las importaciones de rutas o aeropuertos guardadas en este navegador. El catálogo vuelve a cargarse desde los archivos de OpenFlights del sitio (airports.csv y routes.csv).','All catalogue edits (edited airports) and route/airport imports saved in this browser are deleted. The catalogue is reloaded from the site OpenFlights files (airports.csv and routes.csv).')}</p><p class="muted">${t('Los aeropuertos de la red y los hubs, los vuelos y las reservas no se tocan.','Network airports and hubs, flights and bookings are not touched.')}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Sí, reiniciar','Yes, reset'),'catreset2','','pri')}${btn(t('Cancelar','Cancel'),'xm','','')}</div></div>`),
@@ -3751,6 +3751,27 @@ Object.assign(A,{
 });
 Object.assign(F,{rw:d=>rwRun(d.get('i'))});
 const toolsBlock=()=>sqCard()+rwCard();
+/* ----- Staff → Aeropuertos: aviso de aeropuertos sin coordenadas (comprobación del destino de los vuelos en red) -----
+   Colección «apmiss» (nx_docs, la escribe el servidor): {id:ICAO, icao, cs, n, ts}. Al guardar las coordenadas, el RPC nx_airport_pos_set las añade y borra el aviso. */
+function apDeg(s,lat){s=String(s||'').trim().replace(',','.');if(!s)return NaN;
+  if(/^-?\d+(\.\d+)?$/.test(s))return Math.abs(+s)<=(lat?90:180)?+s:NaN;
+  const m=s.replace(/[°º'′"″’”]/g,' ').replace(/\s+/g,' ').trim().match(/^(-?\d+(?:\.\d+)?)(?: (\d+(?:\.\d+)?))?(?: (\d+(?:\.\d+)?))?\s*([NSEWnsew])?$/);
+  if(!m)return NaN;const h=(m[4]||'').toUpperCase();if(h&&(lat?!/[NS]/.test(h):!/[EW]/.test(h)))return NaN;
+  const d=Math.abs(+m[1])+(m[2]?+m[2]/60:0)+(m[3]?+m[3]/3600:0),v=(+m[1]<0||h==='S'||h==='W')?-d:d;return Math.abs(v)<=(lat?90:180)?v:NaN}
+function apMissCard(){const L=(S.apmiss||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));if(!L.length||!can('flota'))return '';
+  return card('⚠ '+L.length+' '+(L.length===1?t('aeropuerto sin coordenadas','airport without coordinates'):t('aeropuertos sin coordenadas','airports without coordinates')),`<div class="pad stack"><p class="muted">${t('Son aeropuertos de planes de vuelo de la red cuyas coordenadas no tenemos. Mientras falten, no se puede comprobar que el vuelo acabe en su destino (y no se acusa al piloto). Escribe latitud y longitud en decimales (59.2783 / 38.0225) o tal como las da la Wikipedia (59°16′42″N 38°1′21″E).','These are airports from network flight plans whose coordinates we do not have. While missing, we cannot check that the flight ended at its destination (and the pilot is not flagged). Enter latitude and longitude as decimals (59.2783 / 38.0225) or as Wikipedia gives them (59°16′42″N 38°1′21″E).')}</p>`+
+    tbl(['ICAO',t('Último vuelo','Last flight'),t('Veces','Times'),t('Coordenadas','Coordinates')],L.map(x=>[`<b class="mono">${esc(x.icao||x.id)}</b>`,esc(x.cs||'—')+(x.ts?`<div class="muted">${fd(x.ts)}</div>`:''),x.n||1,
+      `<form data-f="apos" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="hidden" name="icao" value="${esc(x.icao||x.id)}"><input name="lat" placeholder="${t('Latitud','Latitude')}" required style="width:130px"><input name="lon" placeholder="${t('Longitud','Longitude')}" style="width:130px"><button class="btn pri sm" type="submit">${t('Guardar','Save')}</button></form>`]))+`</div>`)}
+Object.assign(F,{
+ apos:d=>{const icao=String(d.get('icao')||'').toUpperCase();let a=String(d.get('lat')||'').trim(),b=String(d.get('lon')||'').trim();
+   if(!b){const m=/^(.*?[NSns])[\s,;]+(.*[EWew])$/.exec(a);if(m){a=m[1];b=m[2]}}
+   const la=apDeg(a,1),lo=apDeg(b,0);
+   if(isNaN(la)||isNaN(lo))return toast(t('Coordenadas no válidas. Usa decimales (59.2783) o grados (59°16′42″N); la latitud va con N/S y la longitud con E/W.','Invalid coordinates. Use decimals (59.2783) or degrees (59°16′42″N); latitude takes N/S and longitude E/W.'));
+   if(!CL.on||!CL.sb)return toast(t('Esta función solo está disponible con la nube activada.','This feature is only available with the cloud enabled.'));
+   (async()=>{try{const r=await CL.sb.rpc('nx_airport_pos_set',{p_icao:icao,p_lat:Math.round(la*1e4)/1e4,p_lon:Math.round(lo*1e4)/1e4});if(r.error)throw r.error;
+     S.apmiss=(S.apmiss||[]).filter(x=>(x.icao||x.id)!==icao);aud('Añadió las coordenadas de un aeropuerto',icao);done(t('Coordenadas guardadas: ','Coordinates saved: ')+icao,1)}
+    catch(e){const m=String((e&&e.message)||e||'');toast(/no_perm/.test(m)?t('No tienes permiso para esto.','You do not have permission for this.'):/bad_data/.test(m)?t('Datos no válidos.','Invalid data.'):/nx_airport_pos_set|schema cache/.test(m)?t('Falta ejecutar la migración 037 en Supabase.','Migration 037 must be run in Supabase.'):t('No se pudieron guardar las coordenadas.','Could not save the coordinates.'))}})()}
+});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
