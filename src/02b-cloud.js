@@ -57,7 +57,8 @@ function boardRefresh(){const b=document.querySelector('.board');if(!b)return;co
 /* Espejo en el cliente de las reglas de escritura de la base (coll_kind / coll_perm del schema). Solo se usa como último recurso: si la base rechaza un guardado por permisos, se reintenta sin los datos derivados que este usuario no puede escribir (puntos o avisos de otros pilotos, etc.), para que no bloqueen lo que sí puede guardar. */
 const NX_KIND={public:['fleet','tours','events','cal','chall','flights','news','social','partners','dl','notam','rew','brand','docs','ap','apo','routeCodes','remarks','site','types','rankCfg','secCfg','hitos'],shared:['roles','res','log','tx','tut','lnk'],own:['notes','tickets','inc','enroll','accept','delReq','revReq','redeem']};
 const NX_PERM=[['flota',['fleet','ap','apo','types','apmiss']],['operaciones',['tours','events','cal','chall','flights','routeCodes','remarks','dl','rew','redeem','acal']],['noticias',['news','notam','guide','tut','lnk','hitos']],['redes',['social']],['admin',['brand','roles','secCfg','docs']],['revision',['res','log','tx','inc','notes']],['soporte',['tickets']],['pilotos',['accept','enroll','delReq','revReq','rankCfg']]];
-function nxMayWrite(coll,owner,op){const k=Object.keys(NX_KIND).find(x=>NX_KIND[x].includes(coll))||'secure',pm=(NX_PERM.find(x=>x[1].includes(coll))||['sistema'])[0],has=pm==='sistema'?isAdmin(me()):can(pm),mine=!!owner&&owner===CL.uid;
+function nxMayWrite(coll,owner,op){if(coll==='audit')return op==='w'&&isStaff(me());   /* el staff puede añadir al registro de auditoría */
+  const k=Object.keys(NX_KIND).find(x=>NX_KIND[x].includes(coll))||'secure',pm=(NX_PERM.find(x=>x[1].includes(coll))||['sistema'])[0],has=pm==='sistema'?isAdmin(me()):can(pm),mine=!!owner&&owner===CL.uid;
   if(k==='public'||k==='secure')return has;
   if(k==='shared')return op==='w'?((mine&&['res','log','tx'].includes(coll))||has):((mine&&coll==='res')||has);
   return mine||has}
@@ -67,7 +68,7 @@ async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.
     CL.snap.forEach((_,k)=>{if(!cur.has(k)){const i=k.indexOf('|');(del[k.slice(0,i)]=del[k.slice(0,i)]||[]).push(k.slice(i+1))}});
     const rls=r=>r&&r.error&&/row-level security/i.test(r.error.message||'');
     for(let i=0;i<up.length;i+=200){let ch=up.slice(i,i+200),r=await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'});
-      if(rls(r)){ch=ch.filter(x=>nxMayWrite(x.coll,x.owner,'w'));console.warn('RLS: se omiten datos derivados sin permiso',up.length-ch.length);r=ch.length?await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'}):{}}
+      if(rls(r)){ch=ch.filter(x=>nxMayWrite(x.coll,x.owner,'w'));console.warn('RLS: se omiten datos sin permiso:',[...new Set(up.filter(x=>!ch.includes(x)).map(x=>x.coll))].join(', '));r=ch.length?await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'}):{}}
       if(r.error)throw r.error}
     for(const c of Object.keys(del)){let ids=del[c],r=await sb.from('nx_docs').delete().eq('coll',c).in('id',ids);
       if(rls(r)){ids=nxMayWrite(c,null,'d')?ids:[];r=ids.length?await sb.from('nx_docs').delete().eq('coll',c).in('id',ids):{}}
