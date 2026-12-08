@@ -32,8 +32,17 @@ function pilotRows(p){const data={};Object.keys(p).forEach(k=>{if(!PSTRIP.includ
   const pn=(p.vatsim!==undefined||p.ivao!==undefined)?netPub(p):p.pubnet;if(pn)data.pubnet=pn;else delete data.pubnet;return{cols:Object.assign({status:p.status,rol:p.rol||null,net_ok:!!p.netOk},isAdmin(me())&&CL.hcol?{h_adj:+p.hAdj||0}:{}),data,priv:{vatsim:p.vatsim||'',ivao:p.ivao||'',simbrief:p.simbrief||'',photo:p.photo||'',born:p.born||''}}}
 const sortTs=a=>{if(a.length&&a.every(x=>typeof x.ts==='number'))a.sort((x,y)=>x.ts-y.ts);else if(a.length&&a.every(x=>typeof x.created==='number'))a.sort((x,y)=>x.created-y.created)};
 async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
+/* Sincronización incremental: cada 30 s solo se pide la lista ligera (coll, id, updated_at); el contenido (data, que lleva fotos y logos) se descarga únicamente de los documentos que cambiaron. Antes se bajaba TODO cada vez (~1,8 MB por pestaña). */
+async function pullRows(sb){
+  const meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').order('updated_at',{ascending:true}));
+  const C=CL.rc=CL.rc||new Map(),seen=new Set(),need={};
+  meta.forEach(m=>{const k=m.coll+'|'+m.id;seen.add(k);const c=C.get(k);if(!c||c.updated_at!==m.updated_at)(need[m.coll]=need[m.coll]||[]).push(m.id)});
+  [...C.keys()].forEach(k=>{if(!seen.has(k))C.delete(k)});
+  for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x))}
+  /* copia profunda: la app modifica los datos en memoria y cada sincronización debe partir de lo que hay en la base, no de lo editado en local */
+  return meta.map(m=>C.get(m.coll+'|'+m.id)).filter(Boolean).map(r=>({coll:r.coll,id:r.id,owner:r.owner,data:structuredClone(r.data)}))}
 async function cloudPull(){const sb=CL.sb;
-  const rows=await fetchAll(()=>sb.from('nx_docs').select('coll,id,owner,data').order('updated_at',{ascending:true}));
+  const rows=await pullRows(sb);
   const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
