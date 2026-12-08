@@ -2995,11 +2995,16 @@ Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilo
       add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
       document.body.appendChild(f);f.submit();f.remove();
       toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
+      /* El plan se lee del servicio en cuanto existe, sin esperar a que se cierre la ventana: antes, si SimBrief tardaba o la ventana no se cerraba sola, había que pulsar el botón otra vez */
+      let fin=0;const done=x=>{if(fin)return;fin=1;clearInterval(window.__sbIv);clearInterval(window.__sbPoll);free();sbReadOk(r,x)};
       const read=n=>sbJsonp('ofp='+s.ofp_id,9000).then(x=>{
-          if(!x||!x.ok){if(n<4){setTimeout(()=>read(n+1),2500);return}free();sbReadFail(r,s.ofp_id,x);return}
-          free();sbReadOk(r,x)
-        }).catch(e=>{if(n<4){setTimeout(()=>read(n+1),2500);return}free();sbReadFail(r,s.ofp_id,null,e)});
-      window.__sbIv=setInterval(()=>{if(!w.closed)return;clearInterval(window.__sbIv);toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));read(0)},500)
+          if(fin)return;
+          if(!x||!x.ok){if(n<6){setTimeout(()=>read(n+1),2500);return}fin=1;free();sbReadFail(r,s.ofp_id,x);return}
+          done(x)
+        }).catch(e=>{if(fin)return;if(n<6){setTimeout(()=>read(n+1),2500);return}fin=1;free();sbReadFail(r,s.ofp_id,null,e)});
+      clearInterval(window.__sbPoll);let busy=0;
+      window.__sbPoll=setInterval(()=>{if(fin||busy||w.closed)return;busy=1;sbJsonp('ofp='+s.ofp_id,6000).then(x=>{if(x&&x.ok)done(x)}).catch(()=>{}).then(()=>{busy=0})},4000);
+      window.__sbIv=setInterval(()=>{if(!w.closed)return;clearInterval(window.__sbIv);clearInterval(window.__sbPoll);if(fin)return;toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));read(0)},500)
     }).catch(fb)}})();
 /* ----- Auditorías de red (VATSIM / IVAO): datos que piden las redes, con descarga en PDF y CSV -----
    Solo lee datos existentes (pilotos y vuelos completados). Sin cambios de esquema. Permiso: admin. */
