@@ -113,7 +113,7 @@ const CALLSIGN='NEXO';
 /* fecha UTC de hoy AAMMDD (campo DOF del plan de vuelo) */
 const remDay=()=>{const d=new Date();return String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0')};
 /* resuelve la plantilla del remark: {DOF} con el día de hoy (en el momento de mostrar/copiar); sin matrícula se omite REG/; si el texto no trae DOF/ se añade */
-const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\{REG\}/.test(o))o=o.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(o))o+=' DOF/'+remDay();return o};
+const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\{REG\}/.test(o))o=o.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(o))o+=' DOF/'+remDay();for(const k of ['IVAOVA/NXR','RADIO/NEXO'])if(!new RegExp('(^|[\\s/])'+k+'(?=[\\s/]|$)').test(o)){const i=o.search(/\sRMK\//);o=i<0?o+' '+k:o.slice(0,i)+' '+k+o.slice(i)}return o};
 /* evento en el que el piloto está inscrito y cuya ventana incluye la salida de este vuelo */
 const evOf=r=>(S.events||[]).find(ev=>ev.part&&ev.part[r.pilot]&&r.depTs>=(ev.rng?ev.s:ev.s-DAY)&&r.depTs<=(ev.rng?ev.e:ev.e+DAY)&&acReqOk(ev.ac,r.type));
 const regOf=r=>String((r&&r.reg)||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
