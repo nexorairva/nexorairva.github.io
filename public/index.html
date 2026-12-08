@@ -931,8 +931,7 @@ function sbOptQ(r){const o=r.sbOpt||{},q=['units=KGS'],seats=(TYPES[r.type]||{})
    («RMK/CHARTER IVAOVA/NXR RADIO/NEXO» → SimBrief los coloca como indicadores propios: «… IVAOVA/NXR RADIO/NEXO RMK/CHARTER»); si empieza por la barra («RMK/IVAOVA/NXR RADIO/NEXO CHARTER») descarta todo.
    DOF/, REG/ y OPR/ los genera SimBrief, así que se quitan. Si no hay texto de RMK (vuelos oficiales) se pone NEXORA delante. El texto completo sigue yendo también a «Dispatcher Remarks» (manualrmk) */
 const sbRmk=r=>{const x=remD(remOf(r)).replace(/\bDOF\/\S+/g,'').replace(/\bREG\/\S+/g,'').replace(/\bOPR\/NEXORA AIR\b/g,'').replace(/\s+/g,' ').trim(),m=x.match(/\bRMK\/(.*)$/),pre=x.replace(/\bRMK\/.*$/,'').trim();return 'RMK/'+[m&&m[1].trim()||'NEXORA',pre].filter(Boolean).join(' ')};
-/* acdata.extrarmk; el staff puede probar variantes (ui.sbTest) para ver qué acepta SimBrief en el campo 18: 'nobar' sin barras, 'one' solo IVAOVA/NXR, 'none' sin acdata */
-const sbAcd=r=>{const v=(isStaff(me())&&ui.sbTest)||'';if(v==='none')return '';const x=({nobar:'RMK/CHARTER NEXORA',one:'RMK/IVAOVA/NXR',radio:'RMK/RADIO/NEXO'})[v]||sbRmk(r);return '&acdata='+encodeURIComponent(JSON.stringify({extrarmk:x}))};
+const sbAcd=r=>'&acdata='+encodeURIComponent(JSON.stringify({extrarmk:sbRmk(r)}));   /* extrarmk: ver sbRmk */
 const sbLink=r=>{const o=r.fromI||icaoOf(r.from),d=r.toI||icaoOf(r.to);return`${SB_BASE}?orig=${o}&dest=${d}&type=${r.type}&airline=NXR&fltnum=${String(r.no).replace(/\D/g,'').slice(0,4)}${r.reg?'&reg='+r.reg.replace('-',''):''}&callsign=NXR${String(r.no).replace(/\D/g,"").slice(0,4)}&pid=${encodeURIComponent(r.pilot)}&cpt=${encodeURIComponent((((pilot(r.pilot)||{}).name)||'').toUpperCase())}&manualrmk=${encodeURIComponent(remD(remOf(r)))}${sbAcd(r)}${sbOptQ(r)}`};
 
 /* ===== public views ===== */
@@ -1059,9 +1058,7 @@ function hofRows(){const cur=new Date().getUTCFullYear(),by={};S.log.filter(e=>e
   return Object.keys(by).sort((a,b)=>b-a).flatMap(y=>{const L=by[y],h={};L.forEach(e=>{h[e.pilot]=(h[e.pilot]||0)+e.mins});const top=Object.entries(h).sort((a,b)=>b[1]-a[1])[0],lg=L.slice().sort((a,b)=>b.nm-a.nm)[0],nm=id=>pilot(id)?esc(pilot(id).name):'—';
     return[[y,t('Más horas','Most hours'),nm(top[0])+' · '+fh(top[1])],[y,t('Vuelo más largo','Longest flight'),nm(lg.pilot)+' · '+nf(lg.nm)+' nm']]})}
 /* remark del plan de vuelo con botón de copiar: red de seguridad por si SimBrief no lo incluye al enviar el plan a IVAO/VATSIM */
-const sbTestBox=r=>{if(!isStaff(me()))return '';const c=ui.sbTest||'',b=(l,k)=>btn(l,'sbtest',k,'sm'+(c===k?' pri':''));
-  return `<div class="stack" style="gap:6px;border-top:1px dashed var(--line);padding-top:8px"><b>${t('Prueba del staff: remark hacia SimBrief','Staff test: remark sent to SimBrief')}</b><p class="muted" style="margin:0;font-size:.85em">${t('Elige una variante, genera el briefing y mira la línea «ATC Flight Plan» del PDF de SimBrief (campo 18). Solo afecta a tus briefings.','Pick a variant, generate the briefing and check the “ATC Flight Plan” line in the SimBrief PDF (field 18). It only affects your own briefings.')}</p><div style="display:flex;gap:6px;flex-wrap:wrap">${b(t('Normal','Normal'),'')}${b(t('Sin barras (RMK/CHARTER NEXORA)','No slashes (RMK/CHARTER NEXORA)'),'nobar')}${b('RMK/IVAOVA/NXR','one')}${b('RMK/RADIO/NEXO','radio')}${b(t('Sin acdata','No acdata'),'none')}</div>${r&&r.sbDbg&&r.sbDbg.length?`<p class="muted mono" style="margin:0;font-size:.8em;word-break:break-word">${r.sbDbg.map(x=>esc(new Date(x[0]).toISOString().slice(11,19))+' '+esc(x[1])).join('<br>')}</p>`:''}${r&&r.sbSent?`<p class="muted mono" style="margin:0;font-size:.8em;word-break:break-all">${t('Último envío a SimBrief','Last sent to SimBrief')} (${esc(r.sbSent.via)}, ${fdt(r.sbSent.at)}): ${esc(r.sbSent.acdata||t('sin acdata','no acdata'))}</p>`:''}</div>`};
-const remBox=r=>{const x=sbRmk(r).replace(/^RMK\//,'');return `<div class="pad stack" style="padding-bottom:0"><b>${t('Remark obligatorio para el campo 18','Required remark for field 18')}</b><p class="mono" style="margin:0;word-break:break-word">${esc(x)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Copiar remark','Copy remark'),'copy',x,'sm')}<a class="btn sm" href="${r.platform==='IVAO'?'https://fpl.ivao.aero':'https://my.vatsim.net/pilots/flightplan'}" target="_blank" rel="noopener">${r.platform==='IVAO'?t('Abrir el plan en IVAO','Open the IVAO flight plan'):t('Abrir el plan en VATSIM','Open the VATSIM flight plan')} ↗</a></div><p class="muted" style="margin:0;font-size:.85em">${t('SimBrief lo incluye solo en el plan. Antes de presentarlo en IVAO o VATSIM, comprueba que el campo 18 (Other Information) lleva IVAOVA/NXR y RADIO/NEXO; si falta alguno, pégalo al final sin borrar lo que ya haya. ','SimBrief includes it in the plan by itself. Before filing it on IVAO or VATSIM, check that field 18 (Other Information) has IVAOVA/NXR and RADIO/NEXO; if either is missing, paste it at the end without deleting what is already there. ')}${r.platform==='IVAO'?t('Si falta, el vuelo pasará a revisión.','If it is missing, the flight goes to review.'):''}</p>${sbTestBox(r)}</div>`};
+const remBox=r=>{const x='DOF/'+remDay()+' IVAOVA/NXR RADIO/NEXO';return `<div class="pad stack" style="padding-bottom:0"><b>${t('Remark obligatorio para el campo 18','Required remark for field 18')}</b><p class="mono" style="margin:0;word-break:break-word">${esc(x)}</p><div>${btn(t('Copiar remark','Copy remark'),'copy',x,'sm')}</div><p class="muted" style="margin:0;font-size:.85em">${t('SimBrief lo incluye solo en el plan. Antes de presentarlo en IVAO o VATSIM, comprueba que el campo 18 (Other Information) lleva DOF, IVAOVA/NXR y RADIO/NEXO; si falta alguno, pégalo al final sin borrar lo que ya haya. ','SimBrief includes it in the plan by itself. Before filing it on IVAO or VATSIM, check that field 18 (Other Information) has DOF, IVAOVA/NXR and RADIO/NEXO; if any is missing, paste it at the end without deleting what is already there. ')}${r.platform==='IVAO'?t('Si falta, el vuelo pasará a revisión.','If it is missing, the flight goes to review.'):''}</p></div>`};
 const SBSEL=['units','contpct','resvrule','maps','navlog','stepclimbs','tlr','etops','notams','firnot'];
 const sbSel=(n,l,L,o)=>`<label>${l}<select name="${n}"><option value="">Auto</option>${L.map(x=>`<option value="${x[0]}"${String(o[n]||'')===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></label>`;
 function sbOptForm(r){if(r.sbGen&&!r.checkin)return '';const o=r.sbOpt||{},seats=(TYPES[r.type]||{}).seats||'',set=Object.values(o).some(Boolean),I=(n,l,ph,at='')=>`<label>${l}<input name="${n}" value="${esc(o[n]||'')}" placeholder="${ph}" ${at}></label>`;
@@ -1626,7 +1623,7 @@ const R_=id=>{const me_=S.session&&S.session.id;return S.res.find(r=>r.id===id&&
 const done=(m,keep)=>{save();if(!keep)modal();render();if(m)toast(m)};
 async function hp(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nexora:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'x:'+s.length}}
 const A={
- xm:(id,el,ev)=>{if(ev.target.closest('.modal')&&!ev.target.closest('button[data-a="xm"]'))return;modal()},
+ xm:(id,el,ev)=>{if(ev.target.closest('.modal')&&!ev.target.closest('button[data-a="xm"],a[data-a="xm"]'))return;modal()},
  theme:()=>{const n=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('nexora-theme',n)}catch(e){}render()},
  findfl:()=>{ui.opsSearch=true;ui.fl.off=0;go('p-vuelos')},
  more5:()=>{const n=instances().filter(i=>!i.blocked&&i.free>0).length;ui.fl.off=((ui.fl.off|0)+5)%Math.max(5,n);render()},
@@ -2990,40 +2987,35 @@ function sbReadFail(r,ofp,x,e){r.sbPend=ofp;save();const det=x?JSON.stringify(x)
   modal(t('No hemos podido leer el plan de SimBrief','We could not read the SimBrief plan'),`<div class="pad stack"><p>${t('SimBrief ha generado tu plan, pero el servicio de NEXORA AIR no ha podido leerlo, así que el briefing no queda registrado en la reserva. Puedes reintentar la lectura (sin volver a generar el plan) o, si sigue fallando, generarlo de nuevo.','SimBrief generated your plan, but the NEXORA AIR service could not read it, so the briefing is not recorded on the booking. You can retry reading it (without generating the plan again) or, if it keeps failing, generate it again.')}</p><p class="muted mono" style="word-break:break-word;font-size:.85em">${t('Detalle técnico: ','Technical detail: ')}${esc(det)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Reintentar leer el plan','Retry reading the plan'),'sbretry',r.id,'pri')}<button class="btn" data-a="xm">${t('Cerrar','Close')}</button></div></div>`)}
 Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);if(!r||!r.sbPend)return modal();modal();toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));
   sbJsonp('ofp='+r.sbPend,9000).then(x=>{if(x&&x.ok)sbReadOk(r,x);else sbReadFail(r,r.sbPend,x)}).catch(e=>sbReadFail(r,r.sbPend,null,e))}});
-/* registro de pasos del último intento (solo lo ve el staff en la prueba de la reserva): sirve para saber dónde se queda un intento que falla */
-function sbStep(r,m){try{r.sbDbg=(r.sbDbg||[]).concat([[Date.now(),m]]).slice(-12)}catch(e){}}
 (function(){const old=A.sbgen;
   A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
     if(!r||(r.sbGen&&!r.sbPlan))return old(id);   /* sin reserva, o briefing hecho sin plan leído (método anterior): comportamiento de siempre. Con plan leído, «Volver a recargar» genera un plan nuevo (si no, IVAO importaría el viejo) */
     const u=new URL(sbLink(r)),q=u.searchParams,o=q.get('orig'),d=q.get('dest'),ty=q.get('type'),ts=Math.round(Date.now()/1000);
     if(window.__sbBusy&&Date.now()-window.__sbBusy<90000){toast(t('Ya se está generando el plan. Espera unos segundos.','The plan is already being generated. Wait a few seconds.'));return}   /* evita doble clic: dos ventanas y dos planes */
-    window.__sbBusy=Date.now();clearInterval(window.__sbIv);clearInterval(window.__sbPoll);r.sbDbg=[];sbStep(r,'clic');
+    window.__sbBusy=Date.now();clearInterval(window.__sbIv);clearInterval(window.__sbPoll);
     const free=()=>{window.__sbBusy=0};
     const w=window.open('about:blank','SBworker','width=600,height=315');   /* se abre ya, dentro del clic, para que no lo bloquee el navegador */
     /* Si el servicio de firma no responde: se abre SimBrief con los datos rellenados en esa misma ventana y se da el briefing por generado (antes había que pulsar dos veces) */
-    const fb=()=>{free();r.sbSent={via:'enlace',acdata:q.get('acdata')||'',at:Date.now()};r.sbGen=r.sbGen||Date.now();sbAutoCheckin(r);r.sbOpened=1;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();try{w.resizeTo(1000,800);w.location.href=sbLink(r)}catch(e){window.open(sbLink(r),'_blank','noopener')}toast(t('Abriendo SimBrief con los datos de tu vuelo…','Opening SimBrief with your flight data…'))};
-    sbStep(r,w?'ventana abierta':'ventana bloqueada');
+    const fb=()=>{free();r.sbGen=r.sbGen||Date.now();sbAutoCheckin(r);r.sbOpened=1;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();try{w.resizeTo(1000,800);w.location.href=sbLink(r)}catch(e){window.open(sbLink(r),'_blank','noopener')}toast(t('Abriendo SimBrief con los datos de tu vuelo…','Opening SimBrief with your flight data…'))};
     if(!w){free();toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
     sbJsonp('o='+o+'&d='+d+'&ty='+ty+'&ts='+ts+'&op='+encodeURIComponent(SB_OUT)).then(s=>{
-      if(!s||!s.ok){sbStep(r,'firma fallida: '+JSON.stringify(s).slice(0,100));fb();return}
+      if(!s||!s.ok){fb();return}
       const f=document.createElement('form');f.method='get';f.action='https://www.simbrief.com/ofp/ofp.loader.api.php';f.target='SBworker';f.style.display='none';
       const add=(n,v)=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)};
       q.forEach((v,k)=>{if(k==='orig'||k==='dest'||k==='type'||k==='pid')add(k==='pid'?'pid':k,v)});
       const so=r.sbOpt||{};['airline','fltnum','reg','callsign','cpt','manualrmk','acdata','pax','fl','altn','route','civalue'].forEach(k=>{if(q.get(k)!==null)add(k,q.get(k))});add('units',so.units||q.get('units')||'KGS');SBSEL.forEach(k=>{if(k!=='units'&&so[k])add(k,so[k])});
       add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
-      r.sbSent={via:'api',acdata:q.get('acdata')||'',at:Date.now()};save();document.body.appendChild(f);f.submit();f.remove();
+      save();document.body.appendChild(f);f.submit();f.remove();
       toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
       /* El plan se lee del servicio en cuanto existe, sin depender de la ventana (SimBrief puede tardar más de 30 s y, según el navegador, la ventana puede figurar como cerrada nada más abrirse). Se consulta cada 3 s; solo se da por fallido tras ~15 lecturas fallidas con la ventana ya cerrada o a los 3 minutos */
       let fin=0,fails=0;const t0=Date.now();
-      const done=x=>{if(fin)return;fin=1;sbStep(r,'plan leído');free();sbReadOk(r,x)};
-      const bad=(x,e)=>{if(fin)return;fin=1;sbStep(r,'lectura fallida: '+(x?JSON.stringify(x).slice(0,120):(e&&e.message)||'sin respuesta'));free();sbReadFail(r,s.ofp_id,x,e)};
-      sbStep(r,'firma OK, formulario enviado a SimBrief (ventana '+(w.closed?'ya cerrada':'abierta')+')');
+      const done=x=>{if(fin)return;fin=1;free();sbReadOk(r,x)};
+      const bad=(x,e)=>{if(fin)return;fin=1;free();sbReadFail(r,s.ofp_id,x,e)};
       const tick=()=>{if(fin)return;let last=null,err=null;
         sbJsonp('ofp='+s.ofp_id,8000).then(x=>{if(x&&x.ok)return done(x);last=x;throw new Error('no listo')}).catch(e=>{err=e;if(fin)return;if(w.closed)fails++;
           if(fails>=15||Date.now()-t0>180000)return bad(last,err)}).then(()=>{if(!fin)setTimeout(tick,3000)})};
       setTimeout(tick,3000);setTimeout(()=>{if(!fin)toast(t('SimBrief sigue generando el plan… puede tardar un poco.','SimBrief is still generating the plan… it may take a moment.'))},25000)
-    }).catch(e=>{sbStep(r,'servicio de firma sin respuesta: '+(e&&e.message));fb()})}})();
-Object.assign(A,{sbtest:k=>{ui.sbTest=k||'';render()}});
+    }).catch(e=>{fb()})}})();
 /* ----- Auditorías de red (VATSIM / IVAO): datos que piden las redes, con descarga en PDF y CSV -----
    Solo lee datos existentes (pilotos y vuelos completados). Sin cambios de esquema. Permiso: admin. */
 const AUD_NETS=['VATSIM','IVAO'],AUD_DAYS=90;
