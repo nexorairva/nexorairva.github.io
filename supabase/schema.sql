@@ -438,7 +438,7 @@ $$;
 create or replace function public.nx_net_finish(p_sid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.net_sessions; res jsonb; v_uid uuid; mins int; an text[] := '{}'; v_type text; v_lid text;
-        v_status text; e jsonb; types text[]; v_exact boolean := false; v_open text;
+        v_status text; e jsonb; types text[]; v_exact boolean := false;
 begin
   select * into s from public.net_sessions where id = p_sid and state = 'live';
   if not found then return; end if;
@@ -465,12 +465,6 @@ begin
   else v_type := coalesce(types[1], 'A20N'); an := array_append(an, 'Aeronave fuera de la flota: ' || coalesce(nullif(s.ac,''),'sin dato'));
   end if;
   v_exact := res is not null and upper(coalesce(res->>'fromI', res->>'from')) = upper(coalesce(s.dep,'')) and upper(coalesce(res->>'toI', res->>'to')) = upper(coalesce(s.arr,''));
-  if res is null then   -- ninguna reserva con esta ruta: si el piloto tiene otras abiertas en la red, que lo mire una persona
-    select string_agg(distinct upper(coalesce(data->>'fromI', data->>'from')) || '→' || upper(coalesce(data->>'toI', data->>'to')), ', ') into v_open
-      from public.nx_docs where coll = 'res' and data->>'pilot' = s.pilot and data->>'status' in ('reserved','checkedin','flying')
-       and upper(coalesce(data->>'platform','')) = upper(coalesce(s.plat,''));
-    if v_open is not null then an := array_append(an, ('Sin reserva para esta ruta (' || coalesce(nullif(s.dep,''),'—') || '→' || coalesce(nullif(s.arr,''),'—') || '); reservas abiertas: ' || v_open)::text); end if;
-  end if;
   if coalesce(s.gs,0) >= 80 then an := array_append(an, 'Desconexión en vuelo: no se detectó el aterrizaje'::text); end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
   if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;

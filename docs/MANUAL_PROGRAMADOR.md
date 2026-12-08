@@ -561,5 +561,5 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 ### 5.23 Vuelos en red: tramos, millas y reservas (migración 034)
 - **Tramos:** una conexión (`plat:cid:logon`) puede cubrir varios vuelos. Si, tras haber volado (`max_gs ≥ 100`), el piloto presenta en tierra (`gs < 40`) un plan con otra ruta, `nx_net_ingest` cierra el tramo con `nx_net_finish` usando SU ruta y abre otra sesión (`…#2`, `#3`). Un cambio de destino en pleno vuelo (desvío) no divide. Una conexión ya cerrada no se reabre.
 - **Millas:** se copian de la reserva solo si salida y llegada coinciden exactas; si no, se acreditan las reales (`net_sessions.nm`).
-- **Reserva:** `nx_find_res` enlaza solo por ruta exacta y red, sin coger «la más reciente». Si no hay reserva para la ruta y el piloto tiene otras abiertas en esa red, el vuelo queda «En revisión» con el aviso «Sin reserva para esta ruta…». Nunca se rechaza automáticamente.
+- **Reserva:** `nx_find_res` enlaza solo por ruta exacta y red, sin coger «la más reciente». Si no hay reserva para la ruta, el vuelo se trata como libre: se valida solo si no tiene otras anomalías (aeronave fuera de flota, sin plan, duración corta…), y la reserva abierta queda intacta. Nunca se rechaza automáticamente.
 - **Diagnóstico de lo ya registrado:** `supabase/diagnosticos/vuelos_red_afectados.sql` (solo lectura).
