@@ -585,3 +585,9 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - `ensureType(k)` incorpora el tipo a `TYPES` al elegirlo, y `rebuildTypes()` lo mantiene mientras haya reservas, registros o vuelos que lo usen. `acInfo(k)` da la ficha de un tipo del catálogo vivo o del OACI.
 - Ayuda al piloto: bajo el recuadro, «¿No sabes el código de tu avión? Ver la lista» (`acCodes`) agrupa por fabricante; al pulsar un código, `A.acpick` rellena el recuadro y deja vacía la aeronave de la flota.
 - Para añadir más tipos: una línea en `ACAT` (`[OACI, fabricante, modelo, alcance nm, crucero kt, asientos]`).
+
+### 5.28 SimBrief → IVAO/VATSIM: dónde llega el remark (migración 039)
+- SimBrief recibe el remark por **dos** parámetros distintos: `manualrmk` (solo «Dispatcher Remarks» del briefing; **no** viaja a la red) y `acdata.extrarmk` (campo 18 del plan que se presenta a IVAO/VATSIM).
+- `extrarmk` solo lo acepta SimBrief si empieza por un indicador válido del campo 18; si no, lo descarta y pone `RMK/TCAS SIMBRIEF` y `OPR/NXR` por defecto. Por eso `sbRmk(r)` (src/03-engine.js) devuelve todo dentro de `RMK/`: `RMK/IVAOVA/NXR RADIO/NEXO CHARTER` (DOF/REG/OPR los genera SimBrief).
+- La migración 039 hace que el servidor acepte `IVAOVA/NXR` y `RADIO/NEXO` también cuando van precedidos de `/` (p. ej. `RMK/IVAOVA/NXR`); antes solo tras un espacio. Siguen sin valer pegados a otras letras (`XIVAOVA/NXR`).
+- Comprobación manual: generar un briefing y mirar el campo 18 en IVAO/VATSIM: debe salir `… RMK/IVAOVA/NXR RADIO/NEXO CHARTER`.

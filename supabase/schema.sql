@@ -506,7 +506,7 @@ begin
   end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
   if s.plat = 'IVAO' then   -- remark obligatorio de la VA en IVAO
-    v_miss := concat_ws(' ', case when coalesce(s.rmk,'') !~* '(^|[[:space:]])IVAOVA/NXR([[:space:]]|$)' then 'IVAOVA/NXR' end, case when coalesce(s.rmk,'') !~* '(^|[[:space:]])RADIO/NEXO([[:space:]]|$)' then 'RADIO/NEXO' end);
+    v_miss := concat_ws(' ', case when coalesce(s.rmk,'') !~* '(^|[[:space:]/])IVAOVA/NXR([[:space:]/]|$)' then 'IVAOVA/NXR' end, case when coalesce(s.rmk,'') !~* '(^|[[:space:]/])RADIO/NEXO([[:space:]/]|$)' then 'RADIO/NEXO' end);
     if v_miss <> '' then an := array_append(an, ('Falta en las Observaciones del plan de IVAO: ' || v_miss)::text); end if;
   end if;
   if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;
@@ -604,7 +604,7 @@ begin
     end if;
     -- IVAO: el plan debe llevar IVAOVA/NXR y RADIO/NEXO en Observaciones; se avisa al piloto una sola vez por tramo, mientras puede corregirlo
     if p_plat = 'IVAO' and coalesce(r.dep,'') <> '' and coalesce(r.arr,'') <> '' then
-      v_miss := concat_ws(' ', case when coalesce(r.rmk,'') !~* '(^|[[:space:]])IVAOVA/NXR([[:space:]]|$)' then 'IVAOVA/NXR' end, case when coalesce(r.rmk,'') !~* '(^|[[:space:]])RADIO/NEXO([[:space:]]|$)' then 'RADIO/NEXO' end);
+      v_miss := concat_ws(' ', case when coalesce(r.rmk,'') !~* '(^|[[:space:]/])IVAOVA/NXR([[:space:]/]|$)' then 'IVAOVA/NXR' end, case when coalesce(r.rmk,'') !~* '(^|[[:space:]/])RADIO/NEXO([[:space:]/]|$)' then 'RADIO/NEXO' end);
       if v_miss <> '' and exists (select 1 from public.net_sessions where id = v_sid and state = 'live' and not rmk_warn) then
         update public.net_sessions set rmk_warn = true where id = v_sid;
         perform public.nx_note(v_code, 'Tu plan de vuelo de IVAO (' || r.cs || ') no lleva en Observaciones: ' || v_miss || '. Añádelo (por ejemplo: IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR); en tu reserva tienes el remark completo.');

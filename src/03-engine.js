@@ -135,6 +135,7 @@ function sbOptQ(r){const o=r.sbOpt||{},q=['units=KGS'],seats=(TYPES[r.type]||{})
   const rt=sbRoute(o.route);if(rt)q.push('route='+encodeURIComponent(rt));
   const ci=String(o.ci||'').toUpperCase().trim();if(ci==='AUTO'||(/^\d{1,3}$/.test(ci)))q.push('civalue='+ci);
   return q.length?'&'+q.join('&'):''}
-/* Remark ICAO (campo 18) que SimBrief envía a IVAO/VATSIM: va en acdata.extrarmk. SimBrief ya genera por su cuenta DOF/, REG/ y OPR/, así que se quitan para no duplicarlos */
-const sbRmk=r=>remD(remOf(r)).replace(/\bDOF\/\S+/g,'').replace(/\bREG\/\S+/g,'').replace(/\bOPR\/NEXORA AIR\b/g,'').replace(/\s+/g,' ').trim();
+/* Remark ICAO (campo 18) que SimBrief envía a IVAO/VATSIM: va en acdata.extrarmk y SimBrief solo lo acepta si empieza por un indicador válido del campo 18, así que todo va dentro de RMK/
+   (p. ej. «RMK/IVAOVA/NXR RADIO/NEXO CHARTER»). SimBrief ya genera por su cuenta DOF/, REG/ y OPR/, así que se quitan para no duplicarlos. El texto completo sigue yendo también a «Dispatcher Remarks» (manualrmk) */
+const sbRmk=r=>{const x=remD(remOf(r)).replace(/\bDOF\/\S+/g,'').replace(/\bREG\/\S+/g,'').replace(/\bOPR\/NEXORA AIR\b/g,'').replace(/\s+/g,' ').trim(),m=x.match(/\bRMK\/(.*)$/),pre=x.replace(/\bRMK\/.*$/,'').trim();return 'RMK/'+[pre,m?m[1].trim():''].filter(Boolean).join(' ')};
 const sbLink=r=>{const o=r.fromI||icaoOf(r.from),d=r.toI||icaoOf(r.to);return`${SB_BASE}?orig=${o}&dest=${d}&type=${r.type}&airline=NXR&fltnum=${String(r.no).replace(/\D/g,'').slice(0,4)}${r.reg?'&reg='+r.reg.replace('-',''):''}&callsign=NXR${String(r.no).replace(/\D/g,"").slice(0,4)}&pid=${encodeURIComponent(r.pilot)}&cpt=${encodeURIComponent((((pilot(r.pilot)||{}).name)||'').toUpperCase())}&manualrmk=${encodeURIComponent(remD(remOf(r)))}&acdata=${encodeURIComponent(JSON.stringify({extrarmk:sbRmk(r)}))}${sbOptQ(r)}`};
