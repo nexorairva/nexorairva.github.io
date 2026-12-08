@@ -51,3 +51,4 @@ Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilo
       window.__sbPoll=setInterval(()=>{if(fin||busy||w.closed)return;busy=1;sbJsonp('ofp='+s.ofp_id,6000).then(x=>{if(x&&x.ok)done(x)}).catch(()=>{}).then(()=>{busy=0})},4000);
       window.__sbIv=setInterval(()=>{if(!w.closed)return;clearInterval(window.__sbIv);clearInterval(window.__sbPoll);if(fin)return;toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));read(0)},500)
     }).catch(fb)}})();
+Object.assign(A,{sbtest:k=>{ui.sbTest=k||'';render()}});
