@@ -4,7 +4,7 @@ const R_=id=>{const me_=S.session&&S.session.id;return S.res.find(r=>r.id===id&&
 const done=(m,keep)=>{save();if(!keep)modal();render();if(m)toast(m)};
 async function hp(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nexora:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'x:'+s.length}}
 const A={
- xm:(id,el,ev)=>{if(ev.target.closest('.modal')&&!ev.target.closest('button[data-a="xm"]'))return;modal()},
+ xm:(id,el,ev)=>{if(ev.target.closest('.modal')&&!ev.target.closest('button[data-a="xm"],a[data-a="xm"]'))return;modal()},
  theme:()=>{const n=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('nexora-theme',n)}catch(e){}render()},
  findfl:()=>{ui.opsSearch=true;ui.fl.off=0;go('p-vuelos')},
  more5:()=>{const n=instances().filter(i=>!i.blocked&&i.free>0).length;ui.fl.off=((ui.fl.off|0)+5)%Math.max(5,n);render()},
