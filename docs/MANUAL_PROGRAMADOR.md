@@ -540,3 +540,5 @@ Botón «Pedir explicación» en el modal del reporte (`A.vrep`). Abre un mensaj
 
 ### 5.20 Enlace al tracker de la red en el reporte (`trk`, `src/11za-revision.js`)
 El modal del reporte (`A.vrep`) muestra «Revisar en el tracker»: botón a `tracker.ivao.aero` o `stats.vatsim.net` según `e.platform`, más los datos para buscar la conexión (ID de la red del piloto, indicativo, fecha/hora, ruta). IVAO: si el piloto tiene VID, el botón abre `tracker.ivao.aero/?userId=<VID>` (sus conexiones). **No hay enlace directo al vuelo concreto**: no se ha podido confirmar un formato público de URL por sesión en ninguna de las dos redes, y la web no guarda el id de sesión de IVAO (solo `plat:cid:logon` en `net_sessions`). Si se confirma un formato, habría que guardar ese id al ingerir y construir la URL.
+
+Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del propio piloto, así que **no hay botón para IVAO**: el bloque indica los datos del vuelo y remite a «Pedir explicación», cuyo borrador pide al piloto una captura de su conexión. VATSIM mantiene el botón a `stats.vatsim.net` (sin verificar si exige sesión).
