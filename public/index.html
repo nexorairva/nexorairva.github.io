@@ -2375,7 +2375,7 @@ Object.assign(F,{
   ui.intg=null;done(t('Integración guardada','Integration saved'))}
 });
 /* ----- Mapa de vuelos en directo: zoom, desplazamiento y ficha del avión ----- */
-/* Zoom: botones +/−/⌂, Ctrl + rueda (o pellizco del trackpad), pellizco en pantalla táctil y doble toque/clic. Arrastrar mueve el mapa.
+/* Zoom: botones +/−/⌂, rueda del ratón (o pellizco del trackpad), pellizco en pantalla táctil y doble toque/clic. Arrastrar mueve el mapa.
    Tocar un avión abre su ficha; tocar el fondo la cierra. Las filas de la tabla también seleccionan el avión. */
 let lmD=null,lmHintT=0;
 function lmApply(el){const V=lmv(el.dataset.o),s=el.querySelector('svg');if(!s)return;s.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+lmH(V.w));s.style.setProperty('--k',V.w/360);s.classList.toggle('zm',V.w<359);lmTileSync(s,V)}
@@ -2394,9 +2394,11 @@ document.addEventListener('pointermove',e=>{if(!lmD||!lmD.pts.has(e.pointerId))r
 const lmEnd=e=>{if(!lmD||!lmD.pts.has(e.pointerId))return;const el=lmD.el;lmD.pts.delete(e.pointerId);
   if(lmD.pts.size===0){const tap=e.type==='pointerup'&&!lmD.moved,hit=lmD.hit;el.classList.remove('drag');lmD=null;if(tap)lmSelect(el,hit)}};
 document.addEventListener('pointerup',lmEnd);document.addEventListener('pointercancel',lmEnd);
-document.addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el)return;
-  if(e.ctrlKey||e.metaKey){e.preventDefault();lmZoom(el,Math.exp(e.deltaY*.0025),e.clientX,e.clientY)}
-  else if(Date.now()-lmHintT>6000){lmHintT=Date.now();toast(t('Usa Ctrl + rueda para hacer zoom en el mapa, o los botones + y −.','Use Ctrl + scroll to zoom the map, or the + and − buttons.'))}},{passive:false});
+document.addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||e.target.closest('.lm-info'))return;
+  /* Rueda sobre el mapa = zoom (como en cualquier mapa). Con el mapa entero a la vista y la rueda hacia abajo no se captura, para poder seguir bajando por la página. */
+  const V=lmv(el.dataset.o),dy=e.deltaY*(e.deltaMode===1?16:1);if(!dy||(!e.ctrlKey&&!e.metaKey&&dy>0&&V.w>=359.9))return;
+  e.preventDefault();lmZoom(el,Math.exp(dy*(e.ctrlKey?.0025:.0016)),e.clientX,e.clientY)},{passive:false});
+/* Arrastrar mueve el mapa (ya funcionaba); se avisa una vez para quien no lo sepa */
 document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||e.target.closest('.lm-leg,.lm-ctl,.lm-info,.lm-att'))return;lmZoom(el,.5,e.clientX,e.clientY)});
 document.addEventListener('keydown',e=>{const pl=e.target.closest&&e.target.closest('.lmap .pl');
   if(pl&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lmSelect(pl.closest('.lmap'),pl.dataset.id,true)}
