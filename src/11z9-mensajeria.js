@@ -16,13 +16,13 @@ const MBX={
  async inbox(arch){
   if(mbCloud())return await mbRpc('nx_msg_inbox',{p_archived:!!arch})||[];
   const me0=me().id;return mbD().th.filter(x=>x.m[me0]&&!!x.m[me0].arch===!!arch).sort((a,b)=>b.last_at-a.last_at).map(x=>{const l=x.msgs[x.msgs.length-1];
-   return{id:x.id,subject:x.subject,kind:x.kind,last_at:x.last_at,by:x.by===me0,members:Object.keys(x.m).map(c=>({code:c,name:mbName(c)})),last:l?{code:l.code,body:l.body.slice(0,140),img:!!l.img,ts:l.ts}:null,unread:x.msgs.filter(g=>g.ts>x.m[me0].read&&g.code!==me0).length}})},
+   return{id:x.id,subject:x.subject,kind:x.kind,last_at:x.last_at,by:x.by===me0,members:Object.keys(x.m).map(c=>({code:c,name:mbName(c)})),last:l?{code:l.code,body:l.body.slice(0,140),img:!!l.img,ts:l.ts,del:!!l.del}:null,unread:x.msgs.filter(g=>!g.del&&g.ts>x.m[me0].read&&g.code!==me0).length}})},
  async thread(id){
   if(mbCloud())return await mbRpc('nx_msg_thread',{p_id:id})||[];
   const x=mbD().th.find(z=>z.id===id),c=me().id;if(!x||!x.m[c])return[];x.m[c].read=Date.now();save();return x.msgs.slice(-300)},
  async unread(){
   if(mbCloud()){const n=await mbRpc('nx_msg_unread');return +n||0}
-  const c=me().id;return mbD().th.reduce((a,x)=>a+(x.m[c]&&!x.m[c].arch?x.msgs.filter(g=>g.ts>x.m[c].read&&g.code!==c).length:0),0)},
+  const c=me().id;return mbD().th.reduce((a,x)=>a+(x.m[c]&&!x.m[c].arch?x.msgs.filter(g=>!g.del&&g.ts>x.m[c].read&&g.code!==c).length:0),0)},
  async send(to,subject,body,img){
   if(mbCloud())return await mbRpc('nx_msg_send',{p_to:to,p_subject:subject||'',p_body:body||'',p_img:img||''});
   mbClean(body,img);const c=me().id,st=isStaff(me()),d=mbD(),now=Date.now();
@@ -45,6 +45,7 @@ const MBX={
   if(!can('noticias'))throw new Error('no_perm');mbClean(body,img);const c=me().id,now=Date.now();
   const rc=S.pilots.filter(p=>p.status==='Active'&&p.id!==c&&!p.sys&&(scope==='all'||(scope==='hub'&&p.hub===val)||(scope==='staff'&&isStaff(p)))).map(p=>p.id);if(!rc.length)throw new Error('no_recipient');
   const th={id:uid('T'),subject:String(subject||'').trim().slice(0,120)||'Aviso del staff',kind:'broadcast',by:c,last_at:now,m:{},msgs:[{id:uid('M'),code:c,body:String(body||'').trim(),img:img||'',ts:now}]};th.m[c]={read:now,arch:false};rc.forEach(r=>th.m[r]={read:0,arch:false});mbD().th.push(th);save();return rc.length},
+ async del(id){if(mbCloud())return void await mbRpc('nx_msg_delete',{p_id:id});const c=me().id;for(const th of mbD().th){const g=th.msgs.find(z=>z.id===id);if(g){if(g.code!==c)throw new Error('no_msg');g.body='';g.img='';g.del=true;save();return}}throw new Error('no_msg')},
  async archive(id,on){if(mbCloud())return void await mbRpc('nx_msg_archive',{p_id:id,p_on:!!on});const x=mbD().th.find(z=>z.id===id);if(x&&x.m[me().id]){x.m[me().id].arch=!!on;save()}},
  async block(code,on){if(mbCloud())return void await mbRpc('nx_msg_block',{p_code:code,p_on:!!on});const p=S.pilots.find(x=>x.id===code);if(!p||isStaff(p)||code===me().id)return;const b=mbD().blocks,c=me().id;b[c]=(b[c]||[]).filter(x=>x!==code);if(on)b[c].push(code);save()},
  async blocks(){if(mbCloud())return await mbRpc('nx_msg_blocks')||[];return mbD().blocks[me().id]||[]},
@@ -68,16 +69,18 @@ function render0nav(){const tb=document.getElementById('mbtop');if(tb){const n=M
 setInterval(mbPoll,20000);setTimeout(mbPoll,2500);
 async function mbRefresh(soft){const u=mbU();try{MB.th=await MBX.inbox(u.tab==='arch');MB.blocks=await MBX.blocks()}catch(e){if(!soft)toast(mbErr(e))}
   MB.unread=await MBX.unread().catch(()=>MB.unread);mbPaintList();render0nav();if(u.sel&&!u.nw)await mbLoadThread(u.sel,true);else mbPaintMain();if(can('soporte'))mbLoadMod()}
-async function mbLoadThread(id,keep){const u=mbU();try{const m=await MBX.thread(id);MB.msgs=m;const sig=m.length+':'+(m[m.length-1]?m[m.length-1].id:'');const ch=sig!==MB.sig||!keep;MB.sig=sig;
+async function mbLoadThread(id,keep){const u=mbU();try{const m=await MBX.thread(id);MB.msgs=m;const sig=m.length+':'+(m[m.length-1]?m[m.length-1].id:'')+':'+m.filter(g=>g.del).length;const ch=sig!==MB.sig||!keep;MB.sig=sig;
   if(!keep||u.sel!==id)u.sel=id;if(ch)mbPaintMain();else mbPaintHead();const x=MB.th.find(z=>z.id===id);if(x&&x.unread){x.unread=0;mbPaintList()}MB.unread=await MBX.unread().catch(()=>MB.unread);render0nav()}catch(e){toast(mbErr(e))}}
 /* ---- vistas ---- */
 const mbTitle=x=>{const me0=me().id;if(x.kind==='dm'){const o=(x.members||[]).find(m=>m.code!==me0);return o?o.name:x.subject||t('Conversación','Conversation')}return x.subject||(x.kind==='broadcast'?t('Aviso del staff','Staff notice'):t('Grupo','Group'))};
 const mbStaffPill=c=>isStaff(S.pilots.find(p=>p.id===c))?` <span class="pill acc">${t('Staff','Staff')}</span>`:'';
 function mbListHtml(){const u=mbU();if(!MB.th.length)return`<p class="muted pad" style="margin:0">${u.tab==='arch'?t('No hay conversaciones archivadas.','No archived conversations.'):t('Todavía no tienes mensajes. Pulsa «Nuevo mensaje» para escribir a otro piloto o al staff.','No messages yet. Press “New message” to write to another pilot or to the staff.')}</p>`;
- return MB.th.map(x=>`<button class="mbi${x.id===u.sel&&!u.nw?' on':''}${x.unread?' un':''}" data-a="mbopen" data-id="${esc(x.id)}"><span class="mbi-t"><b>${esc(mbTitle(x))}</b>${x.kind==='broadcast'?` <span class="pill acc">${t('Aviso','Notice')}</span>`:x.kind==='group'?` <span class="pill">${t('Grupo','Group')}</span>`:''}<span class="muted mbi-d">${x.last?mbTime(x.last.ts):''}</span></span><span class="mbi-s muted">${x.kind==='dm'&&x.subject?esc(x.subject)+' · ':''}${x.last?(x.last.code===me().id?t('Tú: ','You: '):'')+(x.last.img&&!x.last.body?'📷 '+t('Imagen','Image'):esc(x.last.body)):''}</span>${x.unread?`<span class="nbdg">${x.unread}</span>`:''}</button>`).join('')}
+ return MB.th.map(x=>`<button class="mbi${x.id===u.sel&&!u.nw?' on':''}${x.unread?' un':''}" data-a="mbopen" data-id="${esc(x.id)}"><span class="mbi-t"><b>${esc(mbTitle(x))}</b>${x.kind==='broadcast'?` <span class="pill acc">${t('Aviso','Notice')}</span>`:x.kind==='group'?` <span class="pill">${t('Grupo','Group')}</span>`:''}<span class="muted mbi-d">${x.last?mbTime(x.last.ts):''}</span></span><span class="mbi-s muted">${x.kind==='dm'&&x.subject?esc(x.subject)+' · ':''}${x.last?(x.last.code===me().id?t('Tú: ','You: '):'')+(x.last.del?'🚫 '+t('Mensaje eliminado','Message deleted'):x.last.img&&!x.last.body?'📷 '+t('Imagen','Image'):esc(x.last.body)):''}</span>${x.unread?`<span class="nbdg">${x.unread}</span>`:''}</button>`).join('')}
 function mbPaintList(){const e=document.getElementById('mb-list');if(e)e.innerHTML=mbListHtml()}
 function mbBubble(g,th){const me0=me().id,mine=g.code===me0,u=mbU();
- return`<div class="mbm${mine?' me':''}"><div class="mbm-h"><b>${mine?t('Tú','You'):esc(mbName(g.code))}</b>${mine?'':mbStaffPill(g.code)} <span class="muted">${mbTime(g.ts)}</span>${mine?'':` <button class="mbm-r" data-a="mbrep" data-id="${esc(g.id)}" title="${t('Denunciar mensaje','Report message')}">⚑</button>`}</div>${g.body?`<p>${esc(g.body).replace(/\n/g,'<br>')}</p>`:''}${mbImgOk(g.img)?`<img class="mbm-i" src="${g.img}" alt="${t('Imagen adjunta','Attached image')}" loading="lazy">`:''}
+ if(g.del)return`<div class="mbm${mine?' me':''} mbm-del"><div class="mbm-h"><b>${mine?t('Tú','You'):esc(mbName(g.code))}</b> <span class="muted">${mbTime(g.ts)}</span></div><p class="muted"><i>🚫 ${t('Mensaje eliminado','Message deleted')}</i></p></div>`;
+ return`<div class="mbm${mine?' me':''}"><div class="mbm-h"><b>${mine?t('Tú','You'):esc(mbName(g.code))}</b>${mine?'':mbStaffPill(g.code)} <span class="muted">${mbTime(g.ts)}</span>${mine?` <button class="mbm-r" data-a="mbdel" data-id="${esc(g.id)}" title="${t('Eliminar mensaje','Delete message')}">🗑</button>`:''}${mine?'':` <button class="mbm-r" data-a="mbrep" data-id="${esc(g.id)}" title="${t('Denunciar mensaje','Report message')}">⚑</button>`}</div>${g.body?`<p>${esc(g.body).replace(/\n/g,'<br>')}</p>`:''}${mbImgOk(g.img)?`<img class="mbm-i" src="${g.img}" alt="${t('Imagen adjunta','Attached image')}" loading="lazy">`:''}
+  ${u.del===g.id?`<div class="mbm-rep"><span>${t('¿Eliminar este mensaje para todos? No se puede deshacer.','Delete this message for everyone? This cannot be undone.')}</span><button class="btn bad sm" data-a="mbdelok" data-id="${esc(g.id)}">${t('Eliminar','Delete')}</button><button class="btn ghost sm" data-a="mbdelx">${t('Cancelar','Cancel')}</button></div>`:''}
   ${u.rep===g.id?`<div class="mbm-rep"><label>${t('Motivo','Reason')}<select data-mbf="rsn">${[['spam','Spam'],['acoso',t('Acoso o insultos','Harassment or insults')],['inapropiado',t('Contenido inapropiado','Inappropriate content')],['otro',t('Otro','Other')]].map(o=>`<option value="${o[0]}" ${u.rsn===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><button class="btn bad sm" data-a="mbrepsend" data-id="${esc(g.id)}">${t('Enviar denuncia','Send report')}</button><button class="btn ghost sm" data-a="mbrepx">${t('Cancelar','Cancel')}</button></div>`:''}</div>`}
 function mbMsgsHtml(){return MB.msgs.length?MB.msgs.map(g=>mbBubble(g)).join(''):`<p class="muted">${t('Sin mensajes.','No messages.')}</p>`}
 function mbHeadHtml(){const u=mbU(),x=MB.th.find(z=>z.id===u.sel);if(!x)return'';const me0=me().id,o=x.kind==='dm'?(x.members||[]).find(m=>m.code!==me0):null,blk=o&&MB.blocks.includes(o.code),op=o&&S.pilots.find(p=>p.id===o.code);
@@ -144,6 +147,9 @@ Object.assign(A,{
   const id=await MBX.send(n.to,n.subject,u.draft,u.img);u.nw=null;u.draft='';u.img='';u.tab='in';u.sel=id;MB.sig='';toast(t('Mensaje enviado.','Message sent.'));render()}),
  mbarch:id=>mbBusy(async()=>{const u=mbU();await MBX.archive(id,u.tab!=='arch');u.sel='';toast(u.tab==='arch'?t('Conversación devuelta a Recibidos.','Conversation moved back to Inbox.'):t('Conversación archivada.','Conversation archived.'));await mbRefresh(true)}),
  mbblk:code=>mbBusy(async()=>{const on=!MB.blocks.includes(code);await MBX.block(code,on);MB.blocks=await MBX.blocks();toast(on?t('Piloto bloqueado: ya no podrá escribirte.','Pilot blocked: they can no longer write to you.'):t('Piloto desbloqueado.','Pilot unblocked.'));mbPaintHead();const b=document.getElementById('mb-blk');if(b)b.innerHTML=mbBlkHtml()}),
+ mbdel:id=>{const u=mbU();u.del=u.del===id?'':id;u.rep='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
+ mbdelx:()=>{mbU().del='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
+ mbdelok:id=>mbBusy(async()=>{const u=mbU();await MBX.del(id);u.del='';MB.th=await MBX.inbox(u.tab==='arch');await mbLoadThread(u.sel);mbPaintList();toast(t('Mensaje eliminado.','Message deleted.'))}),
  mbrep:id=>{const u=mbU();u.rep=u.rep===id?'':id;const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
  mbrepx:()=>{mbU().rep='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
  mbrepsend:id=>mbBusy(async()=>{const u=mbU();await MBX.report(id,u.rsn);u.rep='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml();toast(t('Denuncia enviada al staff. Gracias.','Report sent to the staff. Thank you.'))}),
