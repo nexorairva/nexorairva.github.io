@@ -22,19 +22,22 @@ function sbReadFail(r,ofp,x,e){r.sbPend=ofp;save();const det=x?JSON.stringify(x)
   modal(t('No hemos podido leer el plan de SimBrief','We could not read the SimBrief plan'),`<div class="pad stack"><p>${t('SimBrief ha generado tu plan, pero el servicio de NEXORA AIR no ha podido leerlo, así que el briefing no queda registrado en la reserva. Puedes reintentar la lectura (sin volver a generar el plan) o, si sigue fallando, generarlo de nuevo.','SimBrief generated your plan, but the NEXORA AIR service could not read it, so the briefing is not recorded on the booking. You can retry reading it (without generating the plan again) or, if it keeps failing, generate it again.')}</p><p class="muted mono" style="word-break:break-word;font-size:.85em">${t('Detalle técnico: ','Technical detail: ')}${esc(det)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Reintentar leer el plan','Retry reading the plan'),'sbretry',r.id,'pri')}<button class="btn" data-a="xm">${t('Cerrar','Close')}</button></div></div>`)}
 Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);if(!r||!r.sbPend)return modal();modal();toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));
   sbJsonp('ofp='+r.sbPend,9000).then(x=>{if(x&&x.ok)sbReadOk(r,x);else sbReadFail(r,r.sbPend,x)}).catch(e=>sbReadFail(r,r.sbPend,null,e))}});
+/* registro de pasos del último intento (solo lo ve el staff en la prueba de la reserva): sirve para saber dónde se queda un intento que falla */
+function sbStep(r,m){try{r.sbDbg=(r.sbDbg||[]).concat([[Date.now(),m]]).slice(-12)}catch(e){}}
 (function(){const old=A.sbgen;
   A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
     if(!r||(r.sbGen&&!r.sbPlan))return old(id);   /* sin reserva, o briefing hecho sin plan leído (método anterior): comportamiento de siempre. Con plan leído, «Volver a recargar» genera un plan nuevo (si no, IVAO importaría el viejo) */
     const u=new URL(sbLink(r)),q=u.searchParams,o=q.get('orig'),d=q.get('dest'),ty=q.get('type'),ts=Math.round(Date.now()/1000);
     if(window.__sbBusy&&Date.now()-window.__sbBusy<90000){toast(t('Ya se está generando el plan. Espera unos segundos.','The plan is already being generated. Wait a few seconds.'));return}   /* evita doble clic: dos ventanas y dos planes */
-    window.__sbBusy=Date.now();clearInterval(window.__sbIv);
+    window.__sbBusy=Date.now();clearInterval(window.__sbIv);clearInterval(window.__sbPoll);r.sbDbg=[];sbStep(r,'clic');
     const free=()=>{window.__sbBusy=0};
     const w=window.open('about:blank','SBworker','width=600,height=315');   /* se abre ya, dentro del clic, para que no lo bloquee el navegador */
     /* Si el servicio de firma no responde: se abre SimBrief con los datos rellenados en esa misma ventana y se da el briefing por generado (antes había que pulsar dos veces) */
     const fb=()=>{free();r.sbSent={via:'enlace',acdata:q.get('acdata')||'',at:Date.now()};r.sbGen=r.sbGen||Date.now();sbAutoCheckin(r);r.sbOpened=1;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();try{w.resizeTo(1000,800);w.location.href=sbLink(r)}catch(e){window.open(sbLink(r),'_blank','noopener')}toast(t('Abriendo SimBrief con los datos de tu vuelo…','Opening SimBrief with your flight data…'))};
+    sbStep(r,w?'ventana abierta':'ventana bloqueada');
     if(!w){free();toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
     sbJsonp('o='+o+'&d='+d+'&ty='+ty+'&ts='+ts+'&op='+encodeURIComponent(SB_OUT)).then(s=>{
-      if(!s||!s.ok){fb();return}
+      if(!s||!s.ok){sbStep(r,'firma fallida: '+JSON.stringify(s).slice(0,100));fb();return}
       const f=document.createElement('form');f.method='get';f.action='https://www.simbrief.com/ofp/ofp.loader.api.php';f.target='SBworker';f.style.display='none';
       const add=(n,v)=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)};
       q.forEach((v,k)=>{if(k==='orig'||k==='dest'||k==='type'||k==='pid')add(k==='pid'?'pid':k,v)});
@@ -42,15 +45,14 @@ Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilo
       add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
       r.sbSent={via:'api',acdata:q.get('acdata')||'',at:Date.now()};save();document.body.appendChild(f);f.submit();f.remove();
       toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
-      /* El plan se lee del servicio en cuanto existe, sin esperar a que se cierre la ventana: antes, si SimBrief tardaba o la ventana no se cerraba sola, había que pulsar el botón otra vez */
-      let fin=0;const done=x=>{if(fin)return;fin=1;clearInterval(window.__sbIv);clearInterval(window.__sbPoll);free();sbReadOk(r,x)};
-      const read=n=>sbJsonp('ofp='+s.ofp_id,9000).then(x=>{
-          if(fin)return;
-          if(!x||!x.ok){if(n<6){setTimeout(()=>read(n+1),2500);return}fin=1;free();sbReadFail(r,s.ofp_id,x);return}
-          done(x)
-        }).catch(e=>{if(fin)return;if(n<6){setTimeout(()=>read(n+1),2500);return}fin=1;free();sbReadFail(r,s.ofp_id,null,e)});
-      clearInterval(window.__sbPoll);let busy=0;
-      window.__sbPoll=setInterval(()=>{if(fin||busy||w.closed)return;busy=1;sbJsonp('ofp='+s.ofp_id,6000).then(x=>{if(x&&x.ok)done(x)}).catch(()=>{}).then(()=>{busy=0})},4000);
-      window.__sbIv=setInterval(()=>{if(!w.closed)return;clearInterval(window.__sbIv);clearInterval(window.__sbPoll);if(fin)return;toast(t('Leyendo el plan de SimBrief…','Reading the SimBrief plan…'));read(0)},500)
-    }).catch(fb)}})();
+      /* El plan se lee del servicio en cuanto existe, sin depender de la ventana (SimBrief puede tardar más de 30 s y, según el navegador, la ventana puede figurar como cerrada nada más abrirse). Se consulta cada 3 s; solo se da por fallido tras ~15 lecturas fallidas con la ventana ya cerrada o a los 3 minutos */
+      let fin=0,fails=0;const t0=Date.now();
+      const done=x=>{if(fin)return;fin=1;sbStep(r,'plan leído');free();sbReadOk(r,x)};
+      const bad=(x,e)=>{if(fin)return;fin=1;sbStep(r,'lectura fallida: '+(x?JSON.stringify(x).slice(0,120):(e&&e.message)||'sin respuesta'));free();sbReadFail(r,s.ofp_id,x,e)};
+      sbStep(r,'firma OK, formulario enviado a SimBrief (ventana '+(w.closed?'ya cerrada':'abierta')+')');
+      const tick=()=>{if(fin)return;let last=null,err=null;
+        sbJsonp('ofp='+s.ofp_id,8000).then(x=>{if(x&&x.ok)return done(x);last=x;throw new Error('no listo')}).catch(e=>{err=e;if(fin)return;if(w.closed)fails++;
+          if(fails>=15||Date.now()-t0>180000)return bad(last,err)}).then(()=>{if(!fin)setTimeout(tick,3000)})};
+      setTimeout(tick,3000);setTimeout(()=>{if(!fin)toast(t('SimBrief sigue generando el plan… puede tardar un poco.','SimBrief is still generating the plan… it may take a moment.'))},25000)
+    }).catch(e=>{sbStep(r,'servicio de firma sin respuesta: '+(e&&e.message));fb()})}})();
 Object.assign(A,{sbtest:k=>{ui.sbTest=k||'';render()}});
