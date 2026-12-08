@@ -37,7 +37,7 @@ function rwCard(){const s=rwS(),I=s.i,info=APINFO&&APINFO[I],c=WXC[I];apInfoLoad
         ${tbl([t('Pista','Runway'),t('Rumbo','Heading'),t('Viento de cara','Headwind'),t('Cruzado','Crosswind'),t('Longitud','Length')],R.rows.map(r=>{const tail=r.hw<0,xw=Math.abs(r.cw);return [`<b class="mono">${esc(r.d)}</b>`,r.h+'°',tail?`<span style="color:#FB7185">${t('cola','tail')} ${-r.hw} kt</span>`:r.hw+' kt',xw>=15?`<span style="color:#FBBF24">${xw} kt</span>`:xw+' kt',nf(Math.round(r.len*.3048))+' m']}))}`+raw}
     }}
   return card(t('Pista en uso','Active runway'),`<div class="pad stack"><p class="muted" style="margin:0">${t('Indica un aeropuerto (código OACI) y calcula qué pista da más viento de cara con el METAR actual. Es orientativo: el ATIS o el controlador mandan.','Enter an airport (ICAO code) to see which runway gives the most headwind with the current METAR. Indicative only: the ATIS or the controller decides.')}</p>
-  <form data-f="rw" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rw-i" name="i" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="LEMD" value="${esc(I)}" style="width:7.5em;text-transform:uppercase" aria-label="ICAO"><button class="btn pri" type="submit">${t('Ver pista','Get runway')}</button>${quick.map(q=>btn(q,'rwgo',q,'sm')).join('')}</form>
+  <form data-f="rwy" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rw-i" name="i" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="LEMD" value="${esc(I)}" style="width:7.5em;text-transform:uppercase" aria-label="ICAO"><button class="btn pri" type="submit">${t('Ver pista','Get runway')}</button>${quick.map(q=>btn(q,'rwgo',q,'sm')).join('')}</form>
   ${out}<p class="muted" style="margin:0;font-size:.78rem">${t('Pistas: OurAirports (dominio público). Meteorología: NOAA. Rumbo = número de pista × 10 (magnético aproximado); el viento del METAR es respecto al norte verdadero. Solo para simulación.','Runways: OurAirports (public domain). Weather: NOAA. Heading = runway number × 10 (approx. magnetic); METAR wind is relative to true north. Simulation only.')}</p></div>`)}
 function rwRun(i){i=String(i||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);const s=rwS();s.i=i;if(i.length!==4){render();return}
   apInfoLoad();const c=WXC[i];if(c&&!c.busy&&!c.err&&Date.now()-c.ts<WXT.m){render();return}
@@ -48,5 +48,5 @@ Object.assign(A,{
  sqcopy:()=>{const c=sqS().c;if(!c)return;const ok=()=>toast(t('Squawk copiado: ','Squawk copied: ')+c);try{navigator.clipboard.writeText(c).then(ok,()=>toast(c))}catch(e){toast(c)}},
  rwgo:i=>rwRun(i)
 });
-Object.assign(F,{rw:d=>rwRun(d.get('i'))});
+Object.assign(F,{rwy:d=>rwRun(d.get('i'))});   /* «rwy» y no «rw»: «rw» es el formulario de insignias y lo pisaba */
 const toolsBlock=()=>sqCard()+rwCard();
