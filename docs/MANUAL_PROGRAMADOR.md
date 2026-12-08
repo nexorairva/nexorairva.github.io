@@ -588,6 +588,6 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 
 ### 5.28 SimBrief → IVAO/VATSIM: dónde llega el remark (migración 039)
 - SimBrief recibe el remark por **dos** parámetros distintos: `manualrmk` (solo «Dispatcher Remarks» del briefing; **no** viaja a la red) y `acdata.extrarmk` (campo 18 del plan que se presenta a IVAO/VATSIM).
-- `extrarmk` solo lo acepta SimBrief si empieza por un indicador válido del campo 18; si no, lo descarta y pone `RMK/TCAS SIMBRIEF` y `OPR/NXR` por defecto. Por eso `sbRmk(r)` (src/03-engine.js) devuelve todo dentro de `RMK/`: `RMK/IVAOVA/NXR RADIO/NEXO CHARTER` (DOF/REG/OPR los genera SimBrief).
+- `extrarmk` (comprobado con SimBrief real mediante la «Prueba del staff» de la reserva): `RMK/CHARTER IVAOVA/NXR RADIO/NEXO` **sí** se acepta (SimBrief deja `… IVAOVA/NXR RADIO/NEXO RMK/CHARTER`), pero `RMK/IVAOVA/NXR RADIO/NEXO CHARTER` (empezando por la barra) se descarta entero y SimBrief pone `RMK/TCAS`. Por eso `sbRmk(r)` (src/03-engine.js) pone siempre una palabra tras `RMK/` (el texto de RMK del remark, o `NEXORA` si no hay) y detrás los tokens. DOF/REG/OPR los genera SimBrief.
 - La migración 039 hace que el servidor acepte `IVAOVA/NXR` y `RADIO/NEXO` también cuando van precedidos de `/` (p. ej. `RMK/IVAOVA/NXR`); antes solo tras un espacio. Siguen sin valer pegados a otras letras (`XIVAOVA/NXR`).
 - Comprobación manual: generar un briefing y mirar el campo 18 en IVAO/VATSIM: debe salir `… RMK/IVAOVA/NXR RADIO/NEXO CHARTER`.
