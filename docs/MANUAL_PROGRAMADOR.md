@@ -542,3 +542,9 @@ Botón «Pedir explicación» en el modal del reporte (`A.vrep`). Abre un mensaj
 El modal del reporte (`A.vrep`) muestra «Revisar en el tracker»: botón a `tracker.ivao.aero` o `stats.vatsim.net` según `e.platform`, más los datos para buscar la conexión (ID de la red del piloto, indicativo, fecha/hora, ruta). IVAO: si el piloto tiene VID, el botón abre `tracker.ivao.aero/?userId=<VID>` (sus conexiones). **No hay enlace directo al vuelo concreto**: no se ha podido confirmar un formato público de URL por sesión en ninguna de las dos redes, y la web no guarda el id de sesión de IVAO (solo `plat:cid:logon` en `net_sessions`). Si se confirma un formato, habría que guardar ese id al ingerir y construir la URL.
 
 Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del propio piloto, así que **no hay botón para IVAO**: el bloque indica los datos del vuelo y remite a «Pedir explicación», cuyo borrador pide al piloto una captura de su conexión. VATSIM mantiene el botón a `stats.vatsim.net` (sin verificar si exige sesión).
+
+### 5.21 Contexto del piloto y cautelas en la revisión (`src/11za-revision.js`)
+- Bloque **«Contexto del piloto»** en el reporte: reserva a la que quedó enlazado, aviso de *posible tramo encadenado* (el vuelo sale donde terminaba la reserva), si el tramo reservado consta volado (±3 días), reservas del piloto con la ruta realmente volada, otras reservas abiertas y vuelos suyos cercanos. Solo informa; nada se rechaza automáticamente (toda anomalía deja el vuelo «En revisión»).
+- **Rechazar** pide confirmación (`A.vrj` → `F.vrjc`).
+- Borrador de «Pedir explicación» en tono neutro («no es ninguna reclamación»), con el indicativo real (`e.cs`, no `e.no`, que en vuelos de red es el código de piloto).
+- Pendiente conocido: `nx_net_finish` copia `nm` de la reserva aunque la ruta volada sea distinta.
