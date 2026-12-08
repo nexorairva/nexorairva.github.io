@@ -14,12 +14,19 @@ Object.assign(A,{
  tbdel:id=>{S.tours=S.tours.filter(x=>x.id!==id);TOURS=S.tours;if(ui.tb&&ui.tb.id===id)ui.tb=null;settle();aud('Eliminó tour',id);done(t('Tour eliminado','Tour deleted'))},
  tbst:()=>{ui.tb.stages.push([]);render()},
  tbrev:()=>{const l=ui.tb.stages[ui.tb.stages.length-1]||[];ui.tb.stages.push(l.map(r=>[r[1],r[0]]));render()},
- tbsr:id=>{ui.tb.stages.splice(+id,1);render()},
- tbrm:id=>{const[i,j]=id.split(':');ui.tb.stages[+i].splice(+j,1);render()},
+ tbsr:id=>{const D=ui.tb,i=+id;D.stages.splice(i,1);
+   if(D.edit){if(D.edit.i===i)D.edit=null;else if(D.edit.i>i)D.edit={i:D.edit.i-1,j:D.edit.j}}
+   const o=D.draft||{},n={};Object.keys(o).forEach(k=>{const m=/^(tb[ft]-)(\d+)$/.exec(k);if(!m)return;const q=+m[2];if(q<i)n[k]=o[k];else if(q>i)n[m[1]+(q-1)]=o[k]});D.draft=n;render()},
+ tbrm:id=>{const[i,j]=id.split(':').map(Number),D=ui.tb;D.stages[i].splice(j,1);if(D.edit&&D.edit.i===i){if(D.edit.j===j){D.edit=null;if(D.draft){delete D.draft['tbf-'+i];delete D.draft['tbt-'+i]}}else if(D.edit.j>j)D.edit={i,j:D.edit.j-1}}render()},
  tbrt:id=>{const a=norm($('#tbf-'+id).value),b=norm($('#tbt-'+id).value);
   if(!/^[A-Z]{3,4}$/.test(a)||!/^[A-Z]{3,4}$/.test(b)||a===b){toast(t('Indica dos aeropuertos distintos (código OACI).','Enter two different airports (ICAO code).'));return}
   if(!apKnown(a)||!apKnown(b))toast(t('Aviso: sin coordenadas para ','Note: no coordinates for ')+(!apKnown(a)?a:b)+t('. La ruta se guarda igualmente.','. The route is saved anyway.'));
-  ui.tb.stages[+id].push([a,b]);render()}});
+  const D=ui.tb,e=D.edit;if(e&&e.i===+id&&D.stages[e.i]&&D.stages[e.i][e.j])D.stages[e.i][e.j]=[a,b];else D.stages[+id].push([a,b]);
+  D.edit=null;if(D.draft){delete D.draft['tbf-'+id];delete D.draft['tbt-'+id]}render()},
+ tbre:id=>{const[i,j]=id.split(':').map(Number),r=ui.tb.stages[i]&&ui.tb.stages[i][j];if(!r)return;ui.tb.edit={i,j};ui.tb.draft=ui.tb.draft||{};ui.tb.draft['tbf-'+i]=r[0];ui.tb.draft['tbt-'+i]=r[1];render()},
+ tbrc:id=>{const D=ui.tb;D.edit=null;if(D.draft){delete D.draft['tbf-'+id];delete D.draft['tbt-'+id]}render()}});
+/* lo escrito en los cuadros de ruta no se pierde al añadir etapas o rutas en otra etapa */
+document.addEventListener('input',e=>{const x=e.target;if(ui.tb&&x&&/^tb[ft]-\d+$/.test(x.id||'')){ui.tb.draft=ui.tb.draft||{};ui.tb.draft[x.id]=x.value}});
 Object.assign(F,{
  rtf:d=>{['a','b','type','hub','max','tm','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
