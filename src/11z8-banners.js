@@ -86,4 +86,4 @@ Object.assign(A,{
 
 /* Banner de un tour para los listados: el subido por el staff; si no tiene, uno generado con su nombre (así nunca queda hueco) */
 const tourBnO=x=>Object.assign({},BN_DEF,{t:x.n,s:x.type==='permanent'?'':(x.from||x.to?dRange(x.from,x.to):''),tag:'TOUR',img:''});
-const tourBnImg=x=>bnOk(x.banner)?bnImg(x.banner,x.n):`<img class="bnr" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(bnSvg(tourBnO(x)))}" alt="${esc(x.n)}" loading="lazy">`;
+const tourBnImg=(x,c='')=>bnOk(x.banner)?bnImg(x.banner,x.n,c):`<img class="bnr${c?' '+c:''}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(bnSvg(tourBnO(x)))}" alt="${esc(x.n)}" loading="lazy">`;
