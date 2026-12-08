@@ -422,19 +422,23 @@ end $$;
 -- Reserva activa del piloto EN LA MISMA RED en la que vuela. Si hay varias, gana la que coincide con la salida y la llegada
 -- del plan de vuelo; si ninguna coincide, la más reciente (el cierre la pasará a revisión por ruta distinta).
 drop function if exists public.nx_find_res(text,text,text);
+-- Enlace con la reserva: solo si coincide la ruta exacta (salida y llegada) en la misma red; nunca «la más reciente».
 create or replace function public.nx_find_res(p_pilot text, p_dep text, p_arr text, p_plat text) returns text
 language sql stable security definer set search_path = public as $$
-  select id from public.nx_docs
-  where coll = 'res' and data->>'pilot' = p_pilot and data->>'status' in ('reserved','checkedin','flying')
-    and upper(coalesce(data->>'platform','')) = upper(coalesce(p_plat,''))
-  order by (upper(coalesce(data->>'fromI', data->>'from')) = upper(coalesce(p_dep,'')) and upper(coalesce(data->>'toI', data->>'to')) = upper(coalesce(p_arr,''))) desc,
-           coalesce((data->>'created')::bigint, 0) desc limit 1
+  select d.id from public.nx_docs d
+  where d.coll = 'res' and d.data->>'pilot' = p_pilot and d.data->>'status' in ('reserved','checkedin','flying')
+    and upper(coalesce(d.data->>'platform','')) = upper(coalesce(p_plat,''))
+    and upper(coalesce(d.data->>'fromI', d.data->>'from')) = upper(coalesce(p_dep,''))
+    and upper(coalesce(d.data->>'toI', d.data->>'to')) = upper(coalesce(p_arr,''))
+    and coalesce(p_dep,'') <> '' and coalesce(p_arr,'') <> ''
+    and not exists (select 1 from public.net_sessions x where x.res_id = d.id and x.state = 'live')
+  order by (d.data->>'status' = 'flying') desc, coalesce((d.data->>'created')::bigint, 0) desc limit 1
 $$;
 
 create or replace function public.nx_net_finish(p_sid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.net_sessions; res jsonb; v_uid uuid; mins int; an text[] := '{}'; v_type text; v_lid text;
-        v_status text; e jsonb; types text[];
+        v_status text; e jsonb; types text[]; v_exact boolean := false; v_open text;
 begin
   select * into s from public.net_sessions where id = p_sid and state = 'live';
   if not found then return; end if;
@@ -460,6 +464,13 @@ begin
   elsif s.ac is not null and s.ac = any(coalesce(types,'{}')) then v_type := s.ac;
   else v_type := coalesce(types[1], 'A20N'); an := array_append(an, 'Aeronave fuera de la flota: ' || coalesce(nullif(s.ac,''),'sin dato'));
   end if;
+  v_exact := res is not null and upper(coalesce(res->>'fromI', res->>'from')) = upper(coalesce(s.dep,'')) and upper(coalesce(res->>'toI', res->>'to')) = upper(coalesce(s.arr,''));
+  if res is null then   -- ninguna reserva con esta ruta: si el piloto tiene otras abiertas en la red, que lo mire una persona
+    select string_agg(distinct upper(coalesce(data->>'fromI', data->>'from')) || '→' || upper(coalesce(data->>'toI', data->>'to')), ', ') into v_open
+      from public.nx_docs where coll = 'res' and data->>'pilot' = s.pilot and data->>'status' in ('reserved','checkedin','flying')
+       and upper(coalesce(data->>'platform','')) = upper(coalesce(s.plat,''));
+    if v_open is not null then an := array_append(an, ('Sin reserva para esta ruta (' || coalesce(nullif(s.dep,''),'—') || '→' || coalesce(nullif(s.arr,''),'—') || '); reservas abiertas: ' || v_open)::text); end if;
+  end if;
   if coalesce(s.gs,0) >= 80 then an := array_append(an, 'Desconexión en vuelo: no se detectó el aterrizaje'::text); end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
   if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;
@@ -470,7 +481,7 @@ begin
   e := jsonb_build_object('id', v_lid, 'pilot', s.pilot, 'no', s.pilot, 'kind', coalesce(res->>'kind', 'official'),
         'from', upper(coalesce(nullif(s.dep,''), res->>'from', '----')), 'to', upper(coalesce(nullif(s.arr,''), res->>'to', '----')),
         'type', v_type, 'platform', s.plat, 'depTs', public.nx_ms(coalesce(s.dep_ts, s.first_seen)), 'arrTs', public.nx_ms(s.last_seen),
-        'mins', mins, 'nm', case when res is not null then coalesce((res->>'nm')::numeric, round(s.nm)) else round(s.nm) end,
+        'mins', mins, 'nm', case when v_exact then coalesce((res->>'nm')::numeric, round(s.nm)) else round(s.nm) end,
         'status', v_status, 'session', 'S-' || upper(substr(md5(p_sid), 1, 6)),
         'sb', case when res is not null and (res->>'sbGen') is not null then 'ok' else 'none' end,
         'an', to_jsonb(an), 'pn', '', 'src', 'net', 'cs', s.cs, 'rmk', coalesce(s.rmk,''));
@@ -485,10 +496,9 @@ begin
   update public.net_sessions set state = 'done', log_id = v_lid, res_id = s.res_id where id = p_sid;
 end $$;
 
--- Procesa un listado completo de la red (jsonb tal como lo devuelve VATSIM o IVAO).
 create or replace function public.nx_net_ingest(p_plat text, p_feed jsonb) returns int
 language plpgsql security definer set search_path = public as $$
-declare pl jsonb; r record; v_now timestamptz := now(); v_sid text; v_ins boolean; n int := 0; v_code text; v_rid text; s record;
+declare pl jsonb; r record; v_now timestamptz := now(); v_sid text; v_base text; v_ins boolean; n int := 0; v_code text; v_rid text; s record; ns0 record; v_legs int;
         v_tot int := 0; v_nxr int := 0; v_ok int := 0; v_un text := '';
 begin
   pl := case when p_plat = 'VATSIM' then p_feed->'pilots' else coalesce(p_feed->'clients'->'pilots', p_feed->'pilots') end;
@@ -523,7 +533,23 @@ begin
       continue;
     end if;
     v_ok := v_ok + 1;
-    v_sid := p_plat || ':' || r.cid || ':' || coalesce(extract(epoch from r.logon)::bigint::text, 'x');
+    v_base := p_plat || ':' || r.cid || ':' || coalesce(extract(epoch from r.logon)::bigint::text, 'x');
+    -- una conexión puede cubrir varios tramos: se trabaja con el tramo vivo de esta conexión
+    select * into ns0 from public.net_sessions where state = 'live' and (id = v_base or left(id, length(v_base) + 1) = v_base || '#') order by first_seen desc, id desc limit 1;
+    if found then
+      v_sid := ns0.id;
+      -- plan distinto, en tierra y tras haber volado = empieza otro tramo: se cierra el anterior con SU ruta y se abre uno nuevo
+      if ns0.max_gs >= 100 and coalesce(r.gs,0) < 40 and coalesce(r.dep,'') <> '' and coalesce(r.arr,'') <> ''
+         and coalesce(ns0.dep,'') <> '' and coalesce(ns0.arr,'') <> '' and (r.dep <> ns0.dep or r.arr <> ns0.arr) then
+        perform public.nx_net_finish(ns0.id);
+        select count(*) into v_legs from public.net_sessions where id = v_base or left(id, length(v_base) + 1) = v_base || '#';
+        v_sid := v_base || '#' || (v_legs + 1);
+      end if;
+    elsif exists (select 1 from public.net_sessions where id = v_base or left(id, length(v_base) + 1) = v_base || '#') then
+      continue;   -- esa conexión ya se cerró (cortes largos de la red): no se reabre
+    else
+      v_sid := v_base;
+    end if;
     insert into public.net_sessions as ns(id,plat,cid,pilot,cs,dep,arr,ac,logon,first_seen,last_seen,dep_ts,lat,lon,alt,gs,max_gs,rmk)
       values (v_sid,p_plat,r.cid,v_code,r.cs,r.dep,r.arr,r.ac,r.logon,v_now,v_now, case when coalesce(r.gs,0) >= 40 then v_now end, r.lat,r.lon,r.alt,r.gs,coalesce(r.gs,0),r.rmk)
     on conflict (id) do update set
