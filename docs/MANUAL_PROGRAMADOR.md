@@ -534,3 +534,6 @@ Sección «Herramientas» arriba de la página **Enlaces de interés** (`vPEnlac
 - **Generador de squawk**: aleatorio con `crypto.getRandomValues`, 4 dígitos octales; descarta 0000, 1000, 1200, 2000, 7000, 7400, 7500–7777 y los terminados en 00. No usa API (no existe una pública que dé códigos libres: los asigna cada ATC o red).
 - **Pista en uso**: pistas de `airport-info.json` (`APINFO`) + METAR de la función Edge `wx` (`wxFetch`/`WXC`, la misma del caso operacional). Rumbo = número de pista × 10; componente de cara y cruzado con `wspd`/`wdir` (y ráfagas en el cruzado). Viento ≤ 3 kt o VRB → sugiere la pista más larga. Orientativo: manda el ATIS/ATC.
 - Sin migración. Requiere la función `wx` desplegada (ya usada por el caso operacional).
+
+### 5.19 Pedir explicación de un reporte en revisión (`A.vask`, `src/11za-revision.js`)
+Botón «Pedir explicación» en el modal del reporte (`A.vrep`). Abre un mensaje directo (mensajería) al piloto con asunto y texto prellenados: vuelo, ruta, fecha y motivos de la revisión (`why`: faltan tokens del remark, discrepancia SimBrief, duración ±15 min). El staff añade lo que quiera y envía; el reporte sigue «En revisión». Registra la acción en auditoría. Sin migración.
