@@ -554,3 +554,6 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - Solo el autor (`sender = auth.uid()`); RPC `nx_msg_delete`. No hay borrado por parte del staff.
 - `nx_msg_inbox`, `nx_msg_thread`, `nx_msg_unread` y `nx_msg_thread_mod` devuelven `del` y no cuentan los borrados como no leídos. Las denuncias ya hechas conservan su `excerpt`. El botón de denunciar no aparece en mensajes borrados.
 - La firma de sondeo de hilo incluye el nº de borrados, para que el otro participante vea el cambio.
+
+
+> **Actualización (migración 032):** el borrado de mensajes ya no deja «Mensaje eliminado»: `nx_msg_delete` elimina la fila y, si la conversación queda vacía, también la conversación. La 032 limpia además los mensajes marcados como borrados por la 031. Las denuncias conservan su extracto.
