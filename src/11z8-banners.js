@@ -8,7 +8,7 @@ const bnX=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const bnOk=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,/i.test(u)||/^https:\/\/[^\s"'<>]+$/i.test(u));
 const bnImg=(u,alt='',c='')=>bnOk(u)?`<img class="bnr${c?' '+c:''}" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`:'';
 function bnWrap(txt,max,n){const w=String(txt||'').split(/\s+/).filter(Boolean),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>max&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L.slice(0,n)}
-function bnSvg(){const o=bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'];
+function bnSvg(o0){const o=o0||bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'];
   const tl=bnWrap(o.t,o.t.length>26?22:16,3),fs=tl.length>2?84:tl.length>1?100:118,y0=330-(tl.length-1)*fs*.5+fs*.3;
   const tt=tl.map((l,i)=>`<text x="80" y="${Math.round(y0+i*fs*1.05)}" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${bnX(l)}</text>`).join('');
   const tag=(o.tag||'').toUpperCase().slice(0,24),tw=Math.max(120,tag.length*19+44);
@@ -18,7 +18,7 @@ function bnSvg(){const o=bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],
 ${tag?`<rect x="80" y="70" width="${tw}" height="46" rx="23" fill="#7ED321"/><text x="${80+tw/2}" y="102" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="24" letter-spacing="3" fill="#06140a">${bnX(tag)}</text>`:''}
 ${tt}${o.s?`<text x="82" y="${Math.round(y0+(tl.length-1)*fs*1.05+64)}" font-family="Arial,Helvetica,sans-serif" font-weight="500" font-size="40" fill="#fff" fill-opacity=".88">${bnX(o.s.slice(0,60))}</text>`:''}
 ${o.logo==='1'?`<text x="80" y="570" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="34" letter-spacing="6" fill="#fff">NEXORA <tspan fill="#7ED321">AIR</tspan></text><text x="1120" y="570" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-weight="600" font-size="26" letter-spacing="3" fill="#fff" fill-opacity=".7">NXR · ND · NEXO</text>`:''}</svg>`}
-const bnCanvas=()=>new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=BN_W;c.height=BN_H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,BN_W,BN_H);x.drawImage(im,0,0,BN_W,BN_H);ok(c)};im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bnSvg())});
+const bnCanvas=o=>new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=BN_W;c.height=BN_H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,BN_W,BN_H);x.drawImage(im,0,0,BN_W,BN_H);ok(c)};im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bnSvg(o))});
 const bnBlob=c=>new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',.88));
 /* Reduce una imagen subida (PNG/JPG/WebP) a ≤1200 px de ancho y la devuelve como Blob JPEG */
 function bnShrink(file,maxW=BN_W){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,maxW/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.85)};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
@@ -76,3 +76,7 @@ Object.assign(A,{
  bnnoimg:()=>{bnS().img='';render()},bnreset:()=>{ui.bn=Object.assign({},BN_DEF);render()},
  bnrm:k=>{bnSet(k,'')}
 });
+
+/* Banner de un tour para los listados: el subido por el staff; si no tiene, uno generado con su nombre (así nunca queda hueco) */
+const tourBnO=x=>Object.assign({},BN_DEF,{t:x.n,s:x.type==='permanent'?'':(x.from||x.to?dRange(x.from,x.to):''),tag:'TOUR',img:''});
+const tourBnImg=x=>bnOk(x.banner)?bnImg(x.banner,x.n):`<img class="bnr" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(bnSvg(tourBnO(x)))}" alt="${esc(x.n)}" loading="lazy">`;

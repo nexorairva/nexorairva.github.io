@@ -1077,7 +1077,7 @@ function vCompania(){const fl=[[t('Vuelo de ruta','Route flight'),[t('Buscar','S
 function vDestinos(){return head(t('Destinos','Destinations'),t('Base propia de aeropuertos con hubs primario y secundario.','Own airport database with primary and secondary hubs.'))+card(t('Aeropuertos','Airports'),tbl(['ICAO','IATA',t('Ciudad','City'),t('País','Country'),t('Zona horaria','Time zone'),t('Hub','Hub'),'Stands'],Object.keys(S.ap).map(k=>{const a=S.ap[k];return[`<b class="mono">${k}</b>`,a[0],esc(a[1]),a[2],a[5],a[6]?pill(a[6]==='primary'?t('Principal','Primary'):t('Secundario','Secondary'),'acc'):'',a[8]?pill(t('Sí','Yes'),'good')+(a[9]?` <span class="muted">${esc(a[9])}</span>`:''):'<span class="muted">—</span>']})))}
 const rcode=(a,b)=>S.routeCodes[a+b]||'NX-'+S.ap[a][0]+S.ap[b][0];
 function routeList(){const m={};S.flights.forEach(f=>{const k=f.from+f.to;(m[k]=m[k]||{from:f.from,to:f.to,n:[]}).n.push(f.no)});return Object.values(m)}
-function vTours(){return head('Tours',t('Catálogo de tours. Cada etapa admite varias rutas válidas.','Tour catalog. Each stage accepts several valid routes.'))+`<div class="grid">${TOURS.map(x=>`<div class="card pad stack">${bnImg(x.banner,x.n)}<div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(x.n)}</h3>${pill({permanent:t('Permanente','Permanent'),seasonal:t('Estacional','Seasonal'),recurring:t('Recurrente','Recurring'),temporary:t('Temporal','Temporary')}[x.type],'acc')}</div>${x.from||x.to?`<p class="mono">${dRange(x.from,x.to)}</p>`:''}
+function vTours(){return head('Tours',t('Catálogo de tours. Cada etapa admite varias rutas válidas.','Tour catalog. Each stage accepts several valid routes.'))+`<div class="grid">${TOURS.map(x=>`<div class="card pad stack">${tourBnImg(x)}<div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(x.n)}</h3>${pill({permanent:t('Permanente','Permanent'),seasonal:t('Estacional','Seasonal'),recurring:t('Recurrente','Recurring'),temporary:t('Temporal','Temporary')}[x.type],'acc')}</div>${x.from||x.to?`<p class="mono">${dRange(x.from,x.to)}</p>`:''}
    <p class="muted">${x.stages.length} ${t('etapas','stages')}${x.ac?' · '+esc(acReqLab(x.ac)):''}</p><p class="mono">+${x.pts} pts · +${x.xp} XP</p>${x.stages.map((s,i)=>`<div class="muted">${i+1}. ${s.map(r=>icaoOf(r[0])+'→'+icaoOf(r[1])).join(' / ')}</div>`).join('')}</div>`).join('')}</div>`}
 function vPilotosPub(){const g=gstats(),L=S.log.filter(e=>e.status==='Completado'),w=win('month');
   return head(t('Pilotos','Pilots'),t('Plantilla, actividad e indicativos. Se muestran el ID, el nombre de pila y los IDs de las redes de vuelo; el resto del perfil es privado.','Roster, activity and callsigns. The ID, first name and flight-network IDs are shown; the rest of the profile is private.'))+vapRoster()+vapActivity()+
@@ -1275,7 +1275,7 @@ function vLogros(){const p=me(),L=lE(p.id),cs=[...BASE,...CHALL,...MISS].map(c=>
 const tcChip=(on,s)=>`<span class="chip" style="padding:3px 10px;${on?'':'opacity:.55'}">${on?'✔ ':''}${s.map(r=>esc(icaoOf(r[0]))+'→'+esc(icaoOf(r[1]))).join(' / ')}</span>`;
 function vPTours(){const p=me();return head('Tours',t('Inscripción libre. Solo cuentan vuelos NEXORA oficiales, en orden de etapas.','Free enrolment. Only official NEXORA flights count, in stage order.'))+
   `<div class="grid">${TOURS.map(x=>{const g=tourProg(x,p.id),ps=perSt(x.from,x.to),n=x.stages.length,next=g.st.length<n&&!g.done?x.stages[g.st.length]:null;
-   return`<div class="card pad stack tc" style="gap:8px">${bnImg(x.banner,x.n)}<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(x.n)}</h3>${g.done?pill(t('Completado','Completed'),'good'):g.en?(ps==='ended'?pill(t('Finalizado','Ended')):pill(t('En curso','In progress'),'acc')):(x.from||x.to)&&ps!=='open'?perPill(ps):pill(t('Sin inscribir','Not enrolled'))}</div>
+   return`<div class="card pad stack tc" style="gap:8px">${tourBnImg(x)}<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(x.n)}</h3>${g.done?pill(t('Completado','Completed'),'good'):g.en?(ps==='ended'?pill(t('Finalizado','Ended')):pill(t('En curso','In progress'),'acc')):(x.from||x.to)&&ps!=='open'?perPill(ps):pill(t('Sin inscribir','Not enrolled'))}</div>
    <p class="muted" style="margin:0;font-size:.85rem">${x.from||x.to?dRange(x.from,x.to)+' · ':''}${n} ${t('etapas','stages')} · +${x.pts} pts${x.ac?' · '+esc(acReqLab(x.ac)):''}</p>
    <div class="bar"><i style="width:${g.en?g.st.length/n*100:0}%"></i></div>
    <p class="muted" style="margin:0;font-size:.85rem">${g.st.length}/${n}${next&&g.en?' · '+t('Siguiente: ','Next: ')+'<b class="mono">'+next.map(r=>esc(icaoOf(r[0]))+'→'+esc(icaoOf(r[1]))).join(' / ')+'</b>':''}</p>
@@ -3352,7 +3352,7 @@ const bnX=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const bnOk=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,/i.test(u)||/^https:\/\/[^\s"'<>]+$/i.test(u));
 const bnImg=(u,alt='',c='')=>bnOk(u)?`<img class="bnr${c?' '+c:''}" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`:'';
 function bnWrap(txt,max,n){const w=String(txt||'').split(/\s+/).filter(Boolean),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>max&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L.slice(0,n)}
-function bnSvg(){const o=bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'];
+function bnSvg(o0){const o=o0||bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'];
   const tl=bnWrap(o.t,o.t.length>26?22:16,3),fs=tl.length>2?84:tl.length>1?100:118,y0=330-(tl.length-1)*fs*.5+fs*.3;
   const tt=tl.map((l,i)=>`<text x="80" y="${Math.round(y0+i*fs*1.05)}" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${bnX(l)}</text>`).join('');
   const tag=(o.tag||'').toUpperCase().slice(0,24),tw=Math.max(120,tag.length*19+44);
@@ -3362,7 +3362,7 @@ function bnSvg(){const o=bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],
 ${tag?`<rect x="80" y="70" width="${tw}" height="46" rx="23" fill="#7ED321"/><text x="${80+tw/2}" y="102" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="24" letter-spacing="3" fill="#06140a">${bnX(tag)}</text>`:''}
 ${tt}${o.s?`<text x="82" y="${Math.round(y0+(tl.length-1)*fs*1.05+64)}" font-family="Arial,Helvetica,sans-serif" font-weight="500" font-size="40" fill="#fff" fill-opacity=".88">${bnX(o.s.slice(0,60))}</text>`:''}
 ${o.logo==='1'?`<text x="80" y="570" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="34" letter-spacing="6" fill="#fff">NEXORA <tspan fill="#7ED321">AIR</tspan></text><text x="1120" y="570" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-weight="600" font-size="26" letter-spacing="3" fill="#fff" fill-opacity=".7">NXR · ND · NEXO</text>`:''}</svg>`}
-const bnCanvas=()=>new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=BN_W;c.height=BN_H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,BN_W,BN_H);x.drawImage(im,0,0,BN_W,BN_H);ok(c)};im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bnSvg())});
+const bnCanvas=o=>new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=BN_W;c.height=BN_H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,BN_W,BN_H);x.drawImage(im,0,0,BN_W,BN_H);ok(c)};im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bnSvg(o))});
 const bnBlob=c=>new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',.88));
 /* Reduce una imagen subida (PNG/JPG/WebP) a ≤1200 px de ancho y la devuelve como Blob JPEG */
 function bnShrink(file,maxW=BN_W){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,maxW/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.85)};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
@@ -3420,6 +3420,10 @@ Object.assign(A,{
  bnnoimg:()=>{bnS().img='';render()},bnreset:()=>{ui.bn=Object.assign({},BN_DEF);render()},
  bnrm:k=>{bnSet(k,'')}
 });
+
+/* Banner de un tour para los listados: el subido por el staff; si no tiene, uno generado con su nombre (así nunca queda hueco) */
+const tourBnO=x=>Object.assign({},BN_DEF,{t:x.n,s:x.type==='permanent'?'':(x.from||x.to?dRange(x.from,x.to):''),tag:'TOUR',img:''});
+const tourBnImg=x=>bnOk(x.banner)?bnImg(x.banner,x.n):`<img class="bnr" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(bnSvg(tourBnO(x)))}" alt="${esc(x.n)}" loading="lazy">`;
 /* ===== Mensajería interna: buzón con conversaciones, avisos masivos del staff, imagen, bloqueo y denuncia =====
    Nube: funciones nx_msg_* de Supabase (migración 027). Demo: todo en S.mbd (localStorage). Misma API en ambos modos. */
 const MB={th:[],unread:0,blocks:[],msgs:[],mine:null,rep:[],sig:''};
@@ -3914,6 +3918,23 @@ Object.assign(A,{
   document.addEventListener('mousedown',e=>{const i=ap(e);ns=i&&document.activeElement!==i?i:null});
   document.addEventListener('focusin',e=>{const i=ap(e);if(i&&i.value){i.select();setTimeout(()=>{try{i.select()}catch(_){}},0)}});
   document.addEventListener('mouseup',e=>{const i=ap(e);if(i&&i===ns){ns=null;setTimeout(()=>{try{i.select()}catch(_){}},0)}})})();
+/* ----- Al crear un tour se publica solo una noticia pública (con su banner). El aviso a Discord lo hace el disparador de noticias (migración 022) ----- */
+async function tourNews(x){
+  try{
+    if((S.news||[]).some(n=>n.auto==='tour:'+x.id))return;
+    let bn=bnOk(x.banner)?x.banner:'';
+    if(!bn){const c=await bnCanvas(tourBnO(x));if(c){const b=await bnBlob(c);if(b)bn=await bnStore(b)}}
+    const per=x.type==='permanent'||(!x.from&&!x.to)?'':dRangeEs(x.from,x.to),per_en=x.type==='permanent'||(!x.from&&!x.to)?'':dRangeEn(x.from,x.to),
+      ac=x.ac?acReqLab(x.ac):'',n=x.stages.length;
+    const es='Ya está abierto el tour «'+x.n+'»: '+n+(n===1?' etapa':' etapas')+(per?' · '+per:'')+(ac?' · '+ac:'')+'. Inscríbete desde tu portal › Tours: +'+x.pts+' puntos y +'+x.xp+' XP al completarlo.',
+      en='The tour “'+x.n+'” is now open: '+n+(n===1?' stage':' stages')+(per_en?' · '+per_en:'')+(ac?' · '+ac:'')+'. Enrol from your portal › Tours: +'+x.pts+' points and +'+x.xp+' XP when you complete it.';
+    S.news.push({id:uid('n'),ts:Date.now(),n:'Nuevo tour: '+x.n,b:es+'\n\n'+en,aud:'public',rel:0,banner:bn||undefined,auto:'tour:'+x.id});
+    aud('Publicó noticia',(S.news[S.news.length-1]).n+' (automática)');save();if(typeof render==='function')render();
+  }catch(e){}
+}
+const dRangeEs=(a,b)=>{const f=ts=>fd(ts);return a&&b?'del '+f(a)+' al '+f(b):a?'desde el '+f(a):b?'hasta el '+f(b):''};
+const dRangeEn=(a,b)=>{const f=ts=>fd(ts);return a&&b?f(a)+' → '+f(b):a?'from '+f(a):b?'until '+f(b):''};
+(function(){const old=F.tb;F.tb=function(d,f){const ids=new Set((S.tours||[]).map(x=>x.id)),r=old.apply(this,arguments);const nw=(S.tours||[]).find(x=>!ids.has(x.id));if(nw)tourNews(nw);return r}})();
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
