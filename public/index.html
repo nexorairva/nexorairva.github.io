@@ -1032,7 +1032,9 @@ function sbOptQ(r){const o=r.sbOpt||{},q=['units=KGS'],seats=(TYPES[r.type]||{})
    DOF/, REG/ y OPR/ los genera SimBrief, así que se quitan. Si no hay texto de RMK (vuelos oficiales) se pone NEXORA delante. El texto completo sigue yendo también a «Dispatcher Remarks» (manualrmk) */
 const sbRmk=r=>{const x=remD(remOf(r)).replace(/\bDOF\/\S+/g,'').replace(/\bREG\/\S+/g,'').replace(/\bOPR\/NEXORA AIR\b/g,'').replace(/\s+/g,' ').trim(),m=x.match(/\bRMK\/(.*)$/),pre=x.replace(/\bRMK\/.*$/,'').trim();return 'RMK/'+[m&&m[1].trim()||'NEXORA',pre].filter(Boolean).join(' ')};
 const sbAcd=r=>'&acdata='+encodeURIComponent(JSON.stringify({extrarmk:sbRmk(r)}));   /* extrarmk: ver sbRmk */
-const sbLink=r=>{const o=r.fromI||icaoOf(r.from),d=r.toI||icaoOf(r.to);return`${SB_BASE}?orig=${o}&dest=${d}&type=${r.type}&airline=NXR&fltnum=${String(r.no).replace(/\D/g,'').slice(0,4)}${r.reg?'&reg='+r.reg.replace('-',''):''}&callsign=NXR${String(r.no).replace(/\D/g,"").slice(0,4)}&pid=${encodeURIComponent(r.pilot)}&cpt=${encodeURIComponent((((pilot(r.pilot)||{}).name)||'').toUpperCase())}&manualrmk=${encodeURIComponent(remD(remOf(r)))}${sbAcd(r)}${sbOptQ(r)}`};
+/* perfil de SimBrief de la aeronave (PMDG, Fenix…): si la aeronave lo tiene, SimBrief recibe su ID en lugar del código OACI */
+const sbTy=r=>{const a=(S.fleet||[]).find(x=>x.reg===r.reg);return a&&/^\d+_\d+$/.test(a.sbv||'')?a.sbv:r.type};
+const sbLink=r=>{const o=r.fromI||icaoOf(r.from),d=r.toI||icaoOf(r.to);return`${SB_BASE}?orig=${o}&dest=${d}&type=${sbTy(r)}&airline=NXR&fltnum=${String(r.no).replace(/\D/g,'').slice(0,4)}${r.reg?'&reg='+r.reg.replace('-',''):''}&callsign=NXR${String(r.no).replace(/\D/g,"").slice(0,4)}&pid=${encodeURIComponent(r.pilot)}&cpt=${encodeURIComponent((((pilot(r.pilot)||{}).name)||'').toUpperCase())}&manualrmk=${encodeURIComponent(remD(remOf(r)))}${sbAcd(r)}${sbOptQ(r)}`};
 
 /* ===== public views ===== */
 const LEGAL=()=>t('NEXORA AIR no está relacionada, afiliada ni vinculada con ninguna aerolínea real. Es una entidad sin ánimo de lucro y todo su material es exclusivamente virtual y de simulación; ninguna documentación es válida para vuelos reales.','NEXORA AIR is not related to, affiliated with or linked to any real airline. It is a non-profit entity and all material is strictly virtual and for simulation; no documentation is valid for real flights.');
@@ -1233,6 +1235,7 @@ const vFlota=()=>head(t('Flota','Fleet'),S.fleet.length+' '+t('aeronaves de Airb
 function vSFlota(){return head(t('Flota','Fleet'),t('Añade o edita aeronaves con fotos y descripción. Aparecen al instante en la web pública.','Add or edit aircraft with photos and a description. They appear instantly on the public site.'),btn(t('Añadir aeronave','Add aircraft'),'fnew','','pri'))+
   card(S.fleet.length+'',tbl([t('Foto','Photo'),t('Registro','Registration'),t('Modelo','Model'),t('Nombre','Name'),t('Descripción','Description'),''],S.fleet.map(a=>[a.img&&a.img.length?`<img src="${esc(a.img[0])}" alt="" style="width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block">`:'<span class="muted">—</span>',`<span class="mono">${esc(a.reg)}</span>`,TYPES[a.type].mf+' '+TYPES[a.type].n,esc(a.name),`<span class="muted">${esc((a.desc||'').slice(0,70))}${(a.desc||'').length>70?'…':''}</span>`,`<span class="nw">${btn(t('Editar','Edit'),'fedit',a.reg,'sm')} ${btn('✕','fdel',a.reg,'bad sm')}</span>`])))}
 const fdForm=()=>{const d=ui.fd;return`<form data-f="dfleet" class="form pad">${d.isNew?fld('dfleet','reg',t('Registro','Registration'),'text','required pattern="[A-Za-z0-9\\-]{3,8}"',d.reg||'')+sel('dfleet','type',t('Modelo','Model'),Object.keys(TYPES).map(k=>[k,TYPES[k].mf+' '+TYPES[k].n]),d.type):`<div class="full"><b class="mono">${esc(d.reg)}</b> · ${TYPES[d.type].mf} ${TYPES[d.type].n}</div>`}${fld('dfleet','name',t('Nombre','Name'),'text','required maxlength="30"',d.name||'')}${ta('dfleet','desc',t('Descripción','Description'),d.desc||'','maxlength="300"')}
+  ${d.isNew?'':sbvField(d)}
   <div class="full"><label>${t('Imágenes (hasta 6, la primera es la principal)','Images (up to 6, the first is the main one)')}<input id="fd-files" type="file" accept="image/*" multiple></label><div class="gal" id="fd-gal">${fdGal()}</div></div><div class="full err" id="dfleet-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>`};
 const fdGal=()=>ui.fd.img.map((s,i)=>`<div class="g"><img src="${esc(s)}" alt="">${btn('✕','fdrm',i,'sm bad')}</div>`).join('')||`<span class="muted" style="padding:8px">${t('Sin imágenes.','No images.')}</span>`;
 function readImg(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
@@ -1898,7 +1901,7 @@ Object.assign(F,{
   {const rr=mkRes(me(),'free',a,b,ac.reg,d.get('plat'),0);save();go('p-caso');setTimeout(()=>radioNotice(rr),60)}toast(t('Charter creado. Genera ahora el briefing en SimBrief.','Charter created. Generate the briefing in SimBrief now.'))},
  dfleet:d=>{const D=ui.fd,name=d.get('name').trim(),desc=d.get('desc').trim();
   if(D.isNew){const reg=d.get('reg').toUpperCase();if(S.fleet.some(x=>x.reg===reg))return err('dfleet-err',t('Esa matrícula ya existe.','That registration already exists.'));S.fleet.push({reg,type:d.get('type'),name,desc,img:D.img.slice()});aud('Añadió aeronave',reg)}
-  else{const a=S.fleet.find(x=>x.reg===D.reg);a.name=name;a.desc=desc;a.img=D.img.slice();aud('Actualizó aeronave',D.reg)}
+  else{const a=S.fleet.find(x=>x.reg===D.reg);a.name=name;a.desc=desc;a.img=D.img.slice();sbvSave(a,d.get('sbv'));aud('Actualizó aeronave',D.reg)}
   ui.fd=null;done(t('Flota actualizada','Fleet updated'))},
  tb:(d)=>{const D=ui.tb;if(!D.n.trim())return err('tb-err',t('Pon un nombre al tour.','Give the tour a name.'));if(!D.stages.length||D.stages.some(s=>!s.length))return err('tb-err',t('Cada etapa necesita al menos una ruta.','Each stage needs at least one route.'));
   const fr=dayS(D.fromD),to=dayE(D.toD);if(D.type!=='permanent'&&(!fr||!to))return err('tb-err',t('Indica el día de inicio y el de fin del tour.','Enter the start and end day of the tour.'));if(fr&&to&&to<fr)return err('tb-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
@@ -3947,6 +3950,29 @@ async function tourNews(x){
 const dRangeEs=(a,b)=>{const f=ts=>fd(ts);return a&&b?'del '+f(a)+' al '+f(b):a?'desde el '+f(a):b?'hasta el '+f(b):''};
 const dRangeEn=(a,b)=>{const f=ts=>fd(ts);return a&&b?f(a)+' → '+f(b):a?'from '+f(a):b?'until '+f(b):''};
 (function(){const old=F.tb;F.tb=function(d,f){const ids=new Set((S.tours||[]).map(x=>x.id)),r=old.apply(this,arguments);const nw=(S.tours||[]).find(x=>!ids.has(x.id));if(nw)tourNews(nw);return r}})();
+/* ===== Perfiles de SimBrief de los desarrolladores de addons (PMDG, Fenix, FlyByWire, iniBuilds…) para cada aeronave =====
+   SimBrief publica la lista en https://www.simbrief.com/api/inputs.airframes.json (tipo → airframes con airframe_internal_id).
+   Si una aeronave tiene un perfil, a SimBrief se le manda ese ID en el parámetro «type» en lugar del código OACI. */
+const SBV_URL='https://www.simbrief.com/api/inputs.airframes.json';
+const sbvList=(j,k)=>{const o=[],seen=new Set();if(!j||typeof j!=='object')return o;
+  Object.keys(j).forEach(ty=>{const v=j[ty],arr=Array.isArray(v&&v.airframes)?v.airframes:Object.values((v&&v.airframes)||{});arr.forEach(a=>{if(!a)return;const id=String(a.airframe_internal_id||''),lt=a.airframe_list_type||ty;if(lt!==k||!/^\d+_\d+$/.test(id)||seen.has(id))return;seen.add(id);o.push({id,n:String(a.airframe_comments||a.airframe_name||id).slice(0,80)})})});
+  return o.sort((x,y)=>x.n.localeCompare(y.n))};
+const sbvOpts=(k,cur)=>{const L=window.__sbAF?sbvList(window.__sbAF,k):[],map=window.__sbvN=window.__sbvN||{};L.forEach(x=>map[x.id]=x.n);
+  const a=(S.fleet||[]).find(x=>x.sbv===cur);if(cur&&a&&a.sbvn)map[cur]=a.sbvn;
+  const ids=L.map(x=>x.id);if(cur&&!ids.includes(cur))L.unshift({id:cur,n:map[cur]||cur});
+  return`<option value="">${t('Estándar de SimBrief (tipo OACI)','SimBrief standard (ICAO type)')}</option>`+L.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.n)}</option>`).join('')};
+const sbvField=d=>`<div class="full" id="sbv-box"><label>${t('Perfil de SimBrief (addon)','SimBrief profile (add-on)')}<select name="sbv" id="sbv-sel">${sbvOpts(d.type,(S.fleet.find(a=>a.reg===d.reg)||{}).sbv||'')}</select></label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${btn(t('Cargar perfiles de SimBrief','Load SimBrief profiles'),'sbvload','','sm')}</div>
+  <p class="muted" id="sbv-info" style="margin:6px 0 0">${t('Elige el perfil del desarrollador del addon (PMDG, Fenix, FlyByWire, iniBuilds…) para que SimBrief use sus pesos y rendimiento. Si no eliges ninguno, se usa el perfil estándar del tipo.','Pick the add-on developer profile (PMDG, Fenix, FlyByWire, iniBuilds…) so SimBrief uses its weights and performance. With none selected, the standard profile for the type is used.')}</p></div>`;
+const sbvSave=(a,v)=>{if(v&&/^\d+_\d+$/.test(v)){a.sbv=v;a.sbvn=(window.__sbvN||{})[v]||a.sbvn||''}else{delete a.sbv;delete a.sbvn}};
+function sbvApply(j){const D=ui.fd;if(!D)return;window.__sbAF=j;const sel=document.getElementById('sbv-sel'),inf=document.getElementById('sbv-info');if(!sel)return;
+  const cur=sel.value,n=sbvList(j,D.type).length;sel.innerHTML=sbvOpts(D.type,cur);
+  if(inf)inf.textContent=n?n+' '+(n===1?t('perfil','profile'):t('perfiles','profiles'))+' '+t('de SimBrief para','from SimBrief for')+' '+D.type+'.':t('SimBrief no tiene perfiles de addons para ','SimBrief has no add-on profiles for ')+D.type+'.'}
+Object.assign(A,{sbvload:async()=>{const inf=document.getElementById('sbv-info');if(inf)inf.textContent=t('Cargando…','Loading…');
+  try{const r=await fetch(SBV_URL,{cache:'no-store'});if(!r.ok)throw 0;sbvApply(await r.json())}
+  catch(e){const b=document.getElementById('sbv-box');if(!b)return;const old=document.getElementById('sbv-paste');if(old)old.remove();
+    const d=document.createElement('div');d.id='sbv-paste';d.innerHTML=`<p class="muted" style="margin:8px 0 4px">${t('El navegador no deja leer la lista directamente. Abre ','The browser does not let this page read the list directly. Open ')}<a href="${SBV_URL}" target="_blank" rel="noopener">${SBV_URL.replace('https://','')}</a>${t(', copia todo el texto (Ctrl+A, Ctrl+C) y pégalo aquí:',', copy all the text (Ctrl+A, Ctrl+C) and paste it here:')}</p><textarea id="sbv-ta" rows="3" style="width:100%" placeholder="{…}"></textarea><div style="margin-top:6px">${btn(t('Usar este texto','Use this text'),'sbvpaste','','sm')}</div>`;b.appendChild(d);if(inf)inf.textContent=''}},
+ sbvpaste:()=>{const ta=document.getElementById('sbv-ta');try{const j=JSON.parse(ta.value);sbvApply(j);const p=document.getElementById('sbv-paste');if(p)p.remove()}catch(e){toast(t('El texto no es una lista válida de SimBrief.','That text is not a valid SimBrief list.'))}}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

@@ -33,7 +33,7 @@ Object.assign(F,{
   {const rr=mkRes(me(),'free',a,b,ac.reg,d.get('plat'),0);save();go('p-caso');setTimeout(()=>radioNotice(rr),60)}toast(t('Charter creado. Genera ahora el briefing en SimBrief.','Charter created. Generate the briefing in SimBrief now.'))},
  dfleet:d=>{const D=ui.fd,name=d.get('name').trim(),desc=d.get('desc').trim();
   if(D.isNew){const reg=d.get('reg').toUpperCase();if(S.fleet.some(x=>x.reg===reg))return err('dfleet-err',t('Esa matrícula ya existe.','That registration already exists.'));S.fleet.push({reg,type:d.get('type'),name,desc,img:D.img.slice()});aud('Añadió aeronave',reg)}
-  else{const a=S.fleet.find(x=>x.reg===D.reg);a.name=name;a.desc=desc;a.img=D.img.slice();aud('Actualizó aeronave',D.reg)}
+  else{const a=S.fleet.find(x=>x.reg===D.reg);a.name=name;a.desc=desc;a.img=D.img.slice();sbvSave(a,d.get('sbv'));aud('Actualizó aeronave',D.reg)}
   ui.fd=null;done(t('Flota actualizada','Fleet updated'))},
  tb:(d)=>{const D=ui.tb;if(!D.n.trim())return err('tb-err',t('Pon un nombre al tour.','Give the tour a name.'));if(!D.stages.length||D.stages.some(s=>!s.length))return err('tb-err',t('Cada etapa necesita al menos una ruta.','Each stage needs at least one route.'));
   const fr=dayS(D.fromD),to=dayE(D.toD);if(D.type!=='permanent'&&(!fr||!to))return err('tb-err',t('Indica el día de inicio y el de fin del tour.','Enter the start and end day of the tour.'));if(fr&&to&&to<fr)return err('tb-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
