@@ -548,3 +548,9 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - **Rechazar** pide confirmación (`A.vrj` → `F.vrjc`).
 - Borrador de «Pedir explicación» en tono neutro («no es ninguna reclamación»), con el indicativo real (`e.cs`, no `e.no`, que en vuelos de red es el código de piloto).
 - Pendiente conocido: `nx_net_finish` copia `nm` de la reserva aunque la ruta volada sea distinta.
+
+### 5.22 Borrar mensajes enviados (`MBX.del`, migración 031)
+- Botón 🗑 en los mensajes propios de la mensajería, con confirmación en línea. Elimina «para todos»: se vacían `body` e `img` y `nx_msgs.deleted = true`; el hueco queda como «Mensaje eliminado» y no se renumera nada.
+- Solo el autor (`sender = auth.uid()`); RPC `nx_msg_delete`. No hay borrado por parte del staff.
+- `nx_msg_inbox`, `nx_msg_thread`, `nx_msg_unread` y `nx_msg_thread_mod` devuelven `del` y no cuentan los borrados como no leídos. Las denuncias ya hechas conservan su `excerpt`. El botón de denunciar no aparece en mensajes borrados.
+- La firma de sondeo de hilo incluye el nº de borrados, para que el otro participante vea el cambio.
