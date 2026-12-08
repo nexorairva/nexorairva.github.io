@@ -24,7 +24,8 @@ const ACAT=[
 ['DH8C','De Havilland Canada','Dash 8-300',800,285,50],['DH8D','De Havilland Canada','Dash 8 Q400',1100,360,78],
 ['F100','Fokker','100',1700,430,100],['MD11','McDonnell Douglas','MD-11',6800,480,293],['MD82','McDonnell Douglas','MD-82',2050,430,150],['MD83','McDonnell Douglas','MD-83',2900,430,150],['MD88','McDonnell Douglas','MD-88',2050,430,150],
 ['SF34','Saab','340',900,280,34],['SB20','Saab','2000',1300,360,50],['RJ85','BAe','Avro RJ85',1650,390,92],['SU95','Sukhoi','Superjet 100',2500,440,98],
-['C208','Cessna','208 Caravan',1070,175,9],['PC12','Pilatus','PC-12',1800,270,9],['B350','Beechcraft','King Air 350',1800,300,9],['DHC6','De Havilland Canada','DHC-6 Twin Otter',770,150,19]
+['C208','Cessna','208 Caravan',1070,175,9],['PC12','Pilatus','PC-12',1800,270,9],['B350','Beechcraft','King Air 350',1800,300,9],['DHC6','De Havilland Canada','DHC-6 Twin Otter',770,150,19],
+['B732','Boeing','737-200',2200,420,115],['B722','Boeing','727-200',2400,460,145],['B741','Boeing','747-100',5300,480,366],['B742','Boeing','747-200',6400,490,366],['B743','Boeing','747-300',6700,490,412],['B74S','Boeing','747SP',6650,490,276],['DC10','McDonnell Douglas','DC-10',5200,470,270],['MD90','McDonnell Douglas','MD-90',2300,430,160],['T154','Tupolev','Tu-154',2500,460,164],['IL96','Ilyushin','Il-96-300',5900,460,300],['JS41','BAe','Jetstream 41',700,260,29],['D328','Dornier','328',900,300,32],['C25A','Cessna','Citation CJ2',1700,380,6],['C25B','Cessna','Citation CJ3',1900,390,7],['C510','Cessna','Citation Mustang',1100,340,4],['C525','Cessna','CitationJet CJ1',1100,360,5],['C56X','Cessna','Citation Excel',1900,430,8],['C680','Cessna','Citation Sovereign',2800,430,9],['C750','Cessna','Citation X',3200,480,9],['GLF4','Gulfstream','G-IV',4200,460,14],['GLF5','Gulfstream','G-V',6500,480,16],['GLF6','Gulfstream','G650',7000,490,19],['GLEX','Bombardier','Global Express',6000,480,17],['CL60','Bombardier','Challenger 604',4000,450,12],['LJ45','Learjet','45',2000,430,8],['FA7X','Dassault','Falcon 7X',5900,460,14],['E50P','Embraer','Phenom 100',1200,390,6],['E55P','Embraer','Phenom 300',1900,430,9],['C172','Cessna','172 Skyhawk',640,110,4],['C182','Cessna','182 Skylane',800,140,4],['PA28','Piper','PA-28 Cherokee',600,115,4],['SR22','Cirrus','SR22',1000,175,4],['TBM9','Daher','TBM 930',1500,300,5],['BE58','Beechcraft','Baron 58',1000,190,6],['DA40','Diamond','DA40',700,130,4]
 ];
 /* los modelos añadidos por el staff (S.types) se incorporan a TYPES, que usa todo el resto de la web */
 const TYPES0=JSON.parse(JSON.stringify(TYPES));
@@ -33,4 +34,10 @@ function rebuildTypes(){Object.keys(TYPES).forEach(k=>delete TYPES[k]);Object.ke
   (S.types||[]).forEach(x=>{if(!x||!x.k)return;if(x.del)delete TYPES[x.k];else TYPES[x.k]={mf:x.mf,n:x.n,r:+x.r||0,v:+x.v||0,seats:+x.seats||0}});
   /* quien no ha iniciado sesión no recibe los modelos del staff (S.types): los modelos de la flota que falten se completan con el catálogo OACI */
   const gone=new Set((S.types||[]).filter(x=>x&&x.del).map(x=>x.k));
-  (S.fleet||[]).forEach(a=>{if(a&&a.type&&!TYPES[a.type]&&!gone.has(a.type)){const c=ACAT.find(x=>x[0]===a.type);if(c)TYPES[a.type]={mf:c[1],n:c[2],r:c[3],v:c[4],seats:c[5]}}})}
+  [S.fleet,S.res,S.log,S.flights].forEach(L=>(L||[]).forEach(a=>{if(a&&a.type&&!TYPES[a.type]&&!gone.has(a.type))ensureType(a.type)}))}
+/* un modelo del catálogo OACI (ACAT) que no está en TYPES se incorpora al usarlo (aeronave propia de un piloto) */
+function ensureType(k){if(TYPES[k])return true;const c=ACAT.find(x=>x[0]===k);if(!c)return false;TYPES[k]={mf:c[1],n:c[2],r:c[3],v:c[4],seats:c[5]};return true}
+/* ficha de un tipo: del catálogo vivo (TYPES) o, si aún no está, del catálogo OACI */
+function acInfo(k){if(TYPES[k])return TYPES[k];const c=ACAT.find(x=>x[0]===k);return c?{mf:c[1],n:c[2],r:c[3],v:c[4],seats:c[5]}:null}
+/* tipos elegibles como «aeronave propia»: los del catálogo OACI más los que añadió el staff; con nm, solo los que alcanzan la distancia */
+function acOwnKeys(nm){const o=new Set(Object.keys(TYPES));ACAT.forEach(c=>o.add(c[0]));return[...o].filter(k=>{const i=acInfo(k);return i&&(!nm||i.r*.9>=nm)}).sort()}

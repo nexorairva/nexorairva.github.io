@@ -579,3 +579,9 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - **Aviso al piloto:** en cuanto el plan tiene salida y llegada y falta alguna, `nx_net_ingest` le manda una notificación (una sola por tramo, `net_sessions.rmk_warn`), a tiempo de corregirlo antes o durante el vuelo.
 - **Revisión:** al cerrar el vuelo, si sigue faltando, `nx_net_finish` añade la anomalía «Falta en las Observaciones del plan de IVAO: …» y el vuelo queda «En revisión». Solo IVAO; VATSIM no se toca.
 - En la ficha de revisión, el aviso del servidor sustituye al cálculo del cliente para esas dos palabras (el cliente sigue avisando de otras, como DOF o REG).
+
+### 5.27 «Aeronave propia»: catálogo OACI completo y ayuda de códigos
+- El recuadro «Aeronave propia» (reserva de ruta y charter) acepta cualquier tipo de `ACAT` (catálogo OACI, unos 115 tipos: Airbus, Boeing, Embraer, ATR, bizjets, aviación general…) además de los de `TYPES`. En rutas solo los que alcanzan la distancia (`r·0,9 ≥ nm`).
+- `ensureType(k)` incorpora el tipo a `TYPES` al elegirlo, y `rebuildTypes()` lo mantiene mientras haya reservas, registros o vuelos que lo usen. `acInfo(k)` da la ficha de un tipo del catálogo vivo o del OACI.
+- Ayuda al piloto: bajo el recuadro, «¿No sabes el código de tu avión? Ver la lista» (`acCodes`) agrupa por fabricante; al pulsar un código, `A.acpick` rellena el recuadro y deja vacía la aeronave de la flota.
+- Para añadir más tipos: una línea en `ACAT` (`[OACI, fabricante, modelo, alcance nm, crucero kt, asientos]`).
