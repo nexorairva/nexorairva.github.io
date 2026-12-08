@@ -1,7 +1,7 @@
 /* ----- Al crear un tour se publica solo una noticia pública (con su banner). El aviso a Discord lo hace el disparador de noticias (migración 022) ----- */
 async function tourNews(x){
   try{
-    if((S.news||[]).some(n=>n.auto==='tour:'+x.id))return;
+    if(!can('noticias')||(S.news||[]).some(n=>n.auto==='tour:'+x.id))return;   /* la noticia solo la puede publicar quien tiene permiso de Noticias; si no, fallaría el guardado */
     let bn=bnOk(x.banner)?x.banner:'';
     if(!bn){const c=await bnCanvas(tourBnO(x));if(c){const b=await bnBlob(c);if(b)bn=await bnStore(b)}}
     const per=x.type==='permanent'||(!x.from&&!x.to)?'':dRangeEs(x.from,x.to),per_en=x.type==='permanent'||(!x.from&&!x.to)?'':dRangeEn(x.from,x.to),
