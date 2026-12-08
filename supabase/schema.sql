@@ -435,10 +435,14 @@ language sql stable security definer set search_path = public as $$
   order by (d.data->>'status' = 'flying') desc, coalesce((d.data->>'created')::bigint, 0) desc limit 1
 $$;
 
+alter table public.net_sessions add column if not exists alt_a text;
+alter table public.net_sessions add column if not exists alt_b text;
+create table if not exists public.nx_airport_pos (icao text primary key, lat double precision not null, lon double precision not null);
+alter table public.nx_airport_pos enable row level security;
 create or replace function public.nx_net_finish(p_sid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.net_sessions; res jsonb; v_uid uuid; mins int; an text[] := '{}'; v_type text; v_lid text;
-        v_status text; e jsonb; types text[]; v_exact boolean := false; v_open text;
+        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_open text;
 begin
   select * into s from public.net_sessions where id = p_sid and state = 'live';
   if not found then return; end if;
@@ -471,7 +475,17 @@ begin
        and upper(coalesce(data->>'platform','')) = upper(coalesce(s.plat,''));
     if v_open is not null then an := array_append(an, ('Sin reserva para esta ruta (' || coalesce(nullif(s.dep,''),'—') || '→' || coalesce(nullif(s.arr,''),'—') || '); reservas abiertas: ' || v_open)::text); end if;
   end if;
-  if coalesce(s.gs,0) >= 80 then an := array_append(an, 'Desconexión en vuelo: no se detectó el aterrizaje'::text); end if;
+  -- ¿acabó donde debía? Posición final frente al aeropuerto de llegada del plan o sus alternativos (si se conocen sus coordenadas)
+  if s.lat is not null and s.lon is not null and coalesce(s.arr,'') <> '' then
+    select min(public.nx_nm(s.lat, s.lon, p.lat, p.lon)), min(public.nx_nm(s.lat, s.lon, p.lat, p.lon)) filter (where p.icao = upper(s.arr))
+      into v_dist, v_dest
+      from public.nx_airport_pos p where p.icao in (upper(s.arr), upper(coalesce(s.alt_a,'')), upper(coalesce(s.alt_b,'')));
+  end if;
+  if coalesce(s.gs,0) >= 80 then
+    an := array_append(an, ('Desconexión en vuelo: no se detectó el aterrizaje' || case when v_dest is not null then ' (a ' || round(v_dest) || ' nm de ' || upper(s.arr) || ')' else '' end)::text);
+  elsif v_dist is not null and v_dist > 10 then
+    an := array_append(an, ('No terminó en el aeropuerto de llegada ni en su alternativo (a ' || round(coalesce(v_dest, v_dist)) || ' nm de ' || upper(s.arr) || ')')::text);
+  end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
   if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;
   if res is not null and upper(coalesce(res->>'toI', res->>'to')) <> upper(coalesce(s.arr,'')) then an := array_append(an, ('Aeropuerto de llegada distinto al reservado (plan ' || coalesce(nullif(s.arr,''),'—') || ', reserva ' || coalesce(res->>'toI', res->>'to') || ')')::text); end if;
@@ -519,7 +533,9 @@ begin
            upper(case when p_plat = 'VATSIM' then e#>>'{flight_plan,arrival}' else e#>>'{flightPlan,arrivalId}' end) as arr,
            upper(case when p_plat = 'VATSIM' then e#>>'{flight_plan,aircraft_short}' else e#>>'{flightPlan,aircraftId}' end) as ac,
            (case when p_plat = 'VATSIM' then e->>'logon_time' else e->>'createdAt' end)::timestamptz as logon,
-           nullif(btrim(case when p_plat = 'VATSIM' then e#>>'{flight_plan,remarks}' else e#>>'{flightPlan,remarks}' end), '') as rmk
+           nullif(btrim(case when p_plat = 'VATSIM' then e#>>'{flight_plan,remarks}' else e#>>'{flightPlan,remarks}' end), '') as rmk,
+           upper(nullif(btrim(case when p_plat = 'VATSIM' then e#>>'{flight_plan,alternate}' else e#>>'{flightPlan,alternativeId}' end), '')) as alta,
+           upper(nullif(btrim(case when p_plat = 'VATSIM' then null else e#>>'{flightPlan,alternative2Id}' end), '')) as altb
     from jsonb_array_elements(pl) e
     where (e->>'callsign') ~* '^NXR'
   loop
@@ -550,10 +566,10 @@ begin
     else
       v_sid := v_base;
     end if;
-    insert into public.net_sessions as ns(id,plat,cid,pilot,cs,dep,arr,ac,logon,first_seen,last_seen,dep_ts,lat,lon,alt,gs,max_gs,rmk)
-      values (v_sid,p_plat,r.cid,v_code,r.cs,r.dep,r.arr,r.ac,r.logon,v_now,v_now, case when coalesce(r.gs,0) >= 40 then v_now end, r.lat,r.lon,r.alt,r.gs,coalesce(r.gs,0),r.rmk)
+    insert into public.net_sessions as ns(id,plat,cid,pilot,cs,dep,arr,ac,logon,first_seen,last_seen,dep_ts,lat,lon,alt,gs,max_gs,rmk,alt_a,alt_b)
+      values (v_sid,p_plat,r.cid,v_code,r.cs,r.dep,r.arr,r.ac,r.logon,v_now,v_now, case when coalesce(r.gs,0) >= 40 then v_now end, r.lat,r.lon,r.alt,r.gs,coalesce(r.gs,0),r.rmk,r.alta,r.altb)
     on conflict (id) do update set
-      cs = excluded.cs, dep = coalesce(nullif(excluded.dep,''), ns.dep), arr = coalesce(nullif(excluded.arr,''), ns.arr), ac = coalesce(nullif(excluded.ac,''), ns.ac), rmk = coalesce(excluded.rmk, ns.rmk),
+      cs = excluded.cs, dep = coalesce(nullif(excluded.dep,''), ns.dep), arr = coalesce(nullif(excluded.arr,''), ns.arr), ac = coalesce(nullif(excluded.ac,''), ns.ac), rmk = coalesce(excluded.rmk, ns.rmk), alt_a = coalesce(excluded.alt_a, ns.alt_a), alt_b = coalesce(excluded.alt_b, ns.alt_b),
       nm = ns.nm + case when ns.lat is not null and excluded.lat is not null and coalesce(excluded.gs,0) >= 40 then public.nx_nm(ns.lat, ns.lon, excluded.lat, excluded.lon) else 0 end,
       dep_ts = coalesce(ns.dep_ts, case when coalesce(excluded.gs,0) >= 40 then v_now end),
       lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, gs = excluded.gs, max_gs = greatest(ns.max_gs, coalesce(excluded.gs,0)),

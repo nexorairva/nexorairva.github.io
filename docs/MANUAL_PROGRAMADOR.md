@@ -563,3 +563,8 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - **Millas:** se copian de la reserva solo si salida y llegada coinciden exactas; si no, se acreditan las reales (`net_sessions.nm`).
 - **Reserva:** `nx_find_res` enlaza solo por ruta exacta y red, sin coger «la más reciente». Si no hay reserva para la ruta y el piloto tiene otras abiertas en esa red, el vuelo queda «En revisión» con el aviso «Sin reserva para esta ruta…». Nunca se rechaza automáticamente.
 - **Diagnóstico de lo ya registrado:** `supabase/diagnosticos/vuelos_red_afectados.sql` (solo lectura).
+
+### 5.24 Comprobación del destino de un vuelo en red (migraciones 035 y 036)
+- Al cerrar un vuelo, `nx_net_finish` compara la última posición (`net_sessions.lat/lon`) con el aeropuerto de llegada del plan y sus alternativos (`alt_a`/`alt_b`: VATSIM 1, IVAO 2) usando `nx_airport_pos` (ICAO → lat/lon, cargada desde `public/airports.csv` por la 036).
+- Si acaba a más de 10 nm de todos y estaba en tierra (`gs < 80`): anomalía «No terminó en el aeropuerto de llegada ni en su alternativo (a N nm de XXXX)» → «En revisión». Si se cortó en el aire, el aviso de desconexión añade «(a N nm de XXXX)».
+- Si no se conocen las coordenadas de esos aeropuertos, la comprobación se omite (no se acusa sin datos). Para añadir uno: `insert into nx_airport_pos values ('ICAO', lat, lon)`.
