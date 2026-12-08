@@ -2985,7 +2985,7 @@ Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilo
   sbJsonp('ofp='+r.sbPend,9000).then(x=>{if(x&&x.ok)sbReadOk(r,x);else sbReadFail(r,r.sbPend,x)}).catch(e=>sbReadFail(r,r.sbPend,null,e))}});
 (function(){const old=A.sbgen;
   A.sbgen=function(id){const r=S.res.find(x=>x.id===id&&S.session&&x.pilot===S.session.id);
-    if(!r||r.sbGen)return old(id);   /* sin reserva o briefing ya hecho: comportamiento de siempre */
+    if(!r||(r.sbGen&&!r.sbPlan))return old(id);   /* sin reserva, o briefing hecho sin plan leído (método anterior): comportamiento de siempre. Con plan leído, «Volver a recargar» genera un plan nuevo (si no, IVAO importaría el viejo) */
     const u=new URL(sbLink(r)),q=u.searchParams,o=q.get('orig'),d=q.get('dest'),ty=q.get('type'),ts=Math.round(Date.now()/1000);
     if(window.__sbBusy&&Date.now()-window.__sbBusy<90000){toast(t('Ya se está generando el plan. Espera unos segundos.','The plan is already being generated. Wait a few seconds.'));return}   /* evita doble clic: dos ventanas y dos planes */
     window.__sbBusy=Date.now();clearInterval(window.__sbIv);
