@@ -537,3 +537,6 @@ Sección «Herramientas» arriba de la página **Enlaces de interés** (`vPEnlac
 
 ### 5.19 Pedir explicación de un reporte en revisión (`A.vask`, `src/11za-revision.js`)
 Botón «Pedir explicación» en el modal del reporte (`A.vrep`). Abre un mensaje directo (mensajería) al piloto con asunto y texto prellenados: vuelo, ruta, fecha y motivos de la revisión (`why`: faltan tokens del remark, discrepancia SimBrief, duración ±15 min). El staff añade lo que quiera y envía; el reporte sigue «En revisión». Registra la acción en auditoría. Sin migración.
+
+### 5.20 Enlace al tracker de la red en el reporte (`trk`, `src/11za-revision.js`)
+El modal del reporte (`A.vrep`) muestra «Revisar en el tracker»: botón a `tracker.ivao.aero` o `stats.vatsim.net` según `e.platform`, más los datos para buscar la conexión (ID de la red del piloto, indicativo, fecha/hora, ruta). **No hay enlace directo al vuelo**: no se ha podido confirmar un formato público de URL por sesión en ninguna de las dos redes, y la web no guarda el id de sesión de IVAO (solo `plat:cid:logon` en `net_sessions`). Si se confirma un formato, habría que guardar ese id al ingerir y construir la URL.
