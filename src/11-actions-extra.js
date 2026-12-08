@@ -23,7 +23,7 @@ Object.assign(A,{
 Object.assign(F,{
  rtf:d=>{['a','b','type','hub','max','tm','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
-  const nmr=dist(a,b),pk=pickAc(d,compat(nmr,+f.dataset.mask||0));if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0));
+  const nmr=dist(a,b),pk=pickAc(d,compat(nmr,+f.dataset.mask||0),nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0));
   const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24);save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
  cht:d=>{const a=norm(d.get('from')),b=norm(d.get('to')),pk=pickAc(d,Object.keys(TYPES));if(pk.bad)return acPopup(pk.bad);
   const rg=pk.reg,ac=rg.indexOf('own:')===0?{type:rg.slice(4),reg:rg}:S.fleet.find(x=>x.reg===rg);if(!ac)return err('cht-err',t('Elige una aeronave válida.','Choose a valid aircraft.'));
