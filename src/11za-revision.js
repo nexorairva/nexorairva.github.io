@@ -7,7 +7,8 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
   rmk=(()=>{try{const src=res||e;let x=remOf(src);const d=new Date(e.depTs||Date.now()),ds=String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');x=String(x).replace(/\{DOF\}/g,ds);if(/\{REG\}/.test(x))x=x.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(x))x+=' DOF/'+ds;return x}catch(_){return ''}})(),
   real=String(e.rmk||'').trim(),
   miss=real&&rmk?nrm(rmk).filter(w=>!/^OPR\//.test(w)&&w!=='AIR'&&!nrm(real).includes(w)):[],
-  why=(e.an||[]).slice().concat(miss.length?[t('El remark del plan de vuelo no incluye: '+miss.join(' '),'The flight-plan remark does not include: '+miss.join(' '))]:[]),
+  miss2=miss.filter(w=>!((e.an||[]).some(a=>/Observaciones del plan de IVAO/.test(a))&&/^(IVAOVA\/NXR|RADIO\/NEXO)$/.test(w))),
+  why=(e.an||[]).slice().concat(miss2.length?[t('El remark del plan de vuelo no incluye: '+miss2.join(' '),'The flight-plan remark does not include: '+miss2.join(' '))]:[]),
   trk=(()=>{const iv=e.platform==='IVAO',vt=e.platform==='VATSIM';if(!iv&&!vt)return '';const cid=String(net||'').replace(/[^0-9]/g,'');
     const datos=`${cid?'<b>ID '+esc(cid)+'</b> · ':''}${t('indicativo','callsign')} <b class="mono">${esc(e.cs||e.no)}</b> · ${fd(e.depTs)} · ${fz(e.depTs)} · ${rt(e.from,e.to)}`;
     return iv?`<div><b>${t('Revisar en el tracker de IVAO','Check on the IVAO tracker')}</b><p class="muted" style="margin:4px 0 0;font-size:.85em">${t('El tracker de IVAO exige iniciar sesión con la cuenta del piloto, así que desde aquí no se puede abrir. Usa «Pedir explicación» para que el piloto adjunte una captura de su conexión. Datos del vuelo: ','The IVAO tracker requires signing in with the pilot\'s own account, so it cannot be opened from here. Use “Ask for explanation” so the pilot attaches a screenshot of the connection. Flight data: ')}${datos}</p></div>`

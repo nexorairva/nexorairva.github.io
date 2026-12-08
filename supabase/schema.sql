@@ -452,10 +452,11 @@ end $$;
 revoke all on function public.nx_airport_pos_set(text,double precision,double precision) from public;
 grant execute on function public.nx_airport_pos_set(text,double precision,double precision) to authenticated;
 
+alter table public.net_sessions add column if not exists rmk_warn boolean not null default false;
 create or replace function public.nx_net_finish(p_sid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.net_sessions; res jsonb; v_uid uuid; mins int; an text[] := '{}'; v_type text; v_lid text;
-        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_unk boolean := false; v_ic text;
+        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_unk boolean := false; v_ic text; v_miss text;
 begin
   select * into s from public.net_sessions where id = p_sid and state = 'live';
   if not found then return; end if;
@@ -504,6 +505,10 @@ begin
     an := array_append(an, ('No terminó en el aeropuerto de llegada ni en su alternativo (a ' || round(coalesce(v_dest, v_dist)) || ' nm de ' || upper(s.arr) || ')')::text);
   end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
+  if s.plat = 'IVAO' then   -- remark obligatorio de la VA en IVAO
+    v_miss := concat_ws(' ', case when coalesce(s.rmk,'') !~* '(^|[[:space:]])IVAOVA/NXR([[:space:]]|$)' then 'IVAOVA/NXR' end, case when coalesce(s.rmk,'') !~* '(^|[[:space:]])RADIO/NEXO([[:space:]]|$)' then 'RADIO/NEXO' end);
+    if v_miss <> '' then an := array_append(an, ('Falta en las Observaciones del plan de IVAO: ' || v_miss)::text); end if;
+  end if;
   if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;
   if res is not null and upper(coalesce(res->>'toI', res->>'to')) <> upper(coalesce(s.arr,'')) then an := array_append(an, ('Aeropuerto de llegada distinto al reservado (plan ' || coalesce(nullif(s.arr,''),'—') || ', reserva ' || coalesce(res->>'toI', res->>'to') || ')')::text); end if;
   if mins < 10 or (res is not null and mins < greatest(5, 0.4 * coalesce((res->>'mins')::numeric, 0))) then an := array_append(an, 'Duración anormalmente corta'::text); end if;
@@ -529,7 +534,7 @@ end $$;
 
 create or replace function public.nx_net_ingest(p_plat text, p_feed jsonb) returns int
 language plpgsql security definer set search_path = public as $$
-declare pl jsonb; r record; v_now timestamptz := now(); v_sid text; v_base text; v_ins boolean; n int := 0; v_code text; v_rid text; s record; ns0 record; v_legs int;
+declare pl jsonb; r record; v_now timestamptz := now(); v_sid text; v_base text; v_ins boolean; n int := 0; v_code text; v_rid text; s record; ns0 record; v_legs int; v_miss text;
         v_tot int := 0; v_nxr int := 0; v_ok int := 0; v_un text := '';
 begin
   pl := case when p_plat = 'VATSIM' then p_feed->'pilots' else coalesce(p_feed->'clients'->'pilots', p_feed->'pilots') end;
@@ -596,6 +601,14 @@ begin
     if v_ins then
       n := n + 1;
       perform public.nx_note(v_code, 'Vuelo ' || r.cs || ' detectado en ' || p_plat || '.');
+    end if;
+    -- IVAO: el plan debe llevar IVAOVA/NXR y RADIO/NEXO en Observaciones; se avisa al piloto una sola vez por tramo, mientras puede corregirlo
+    if p_plat = 'IVAO' and coalesce(r.dep,'') <> '' and coalesce(r.arr,'') <> '' then
+      v_miss := concat_ws(' ', case when coalesce(r.rmk,'') !~* '(^|[[:space:]])IVAOVA/NXR([[:space:]]|$)' then 'IVAOVA/NXR' end, case when coalesce(r.rmk,'') !~* '(^|[[:space:]])RADIO/NEXO([[:space:]]|$)' then 'RADIO/NEXO' end);
+      if v_miss <> '' and exists (select 1 from public.net_sessions where id = v_sid and state = 'live' and not rmk_warn) then
+        update public.net_sessions set rmk_warn = true where id = v_sid;
+        perform public.nx_note(v_code, 'Tu plan de vuelo de IVAO (' || r.cs || ') no lleva en Observaciones: ' || v_miss || '. Añádelo (por ejemplo: IVAOVA/NXR RADIO/NEXO OPR/NEXORA AIR); en tu reserva tienes el remark completo.');
+      end if;
     end if;
     -- enlace con la reserva: se reintenta en cada pasada hasta que el piloto presenta su plan de vuelo
     select res_id into v_rid from public.net_sessions where id = v_sid and state = 'live';
