@@ -603,3 +603,8 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - Staff › Flota › editar aeronave: campo «Perfil de SimBrief (addon)». «Cargar perfiles de SimBrief» lee `https://www.simbrief.com/api/inputs.airframes.json` (tipo → `airframes[]` con `airframe_internal_id`, `airframe_list_type`, `airframe_comments`); si el navegador no puede (CORS), se pega el JSON. Se guarda en la aeronave: `sbv` (ID `NNN_NNN`) y `sbvn` (nombre). Sin cambios en la base de datos.
 - `sbTy(r)` (src/03-engine.js): si la aeronave de la reserva tiene `sbv`, SimBrief recibe `type=<ID>` en lugar del código OACI (así lo indica el staff de SimBrief para los perfiles de Fenix). Código en src/11zj-perfiles-addon.js.
 - Pendiente de probar con SimBrief real: que el firmador PHP (api.nexoraair.com) acepte un `type` con ID y que `acdata.extrarmk` (IVAOVA/NXR RADIO/NEXO) siga aplicándose con un perfil de addon.
+
+### 5.31 Constructor de tours: editar rutas sin perder el resto
+- Cada ruta de una etapa tiene ✎: carga sus aeropuertos en los cuadros de esa etapa y «Guardar cambio» la sustituye en su sitio (`tbre`/`tbrt`/`tbrc`, estado `ui.tb.edit`).
+- Lo escrito en los cuadros de salida/destino (`ui.tb.draft`) se conserva al añadir etapas o rutas en otra etapa.
+- Añadir etapas al final es seguro con pilotos en curso; insertar o reordenar cambiaría su progreso, por eso no se ofrece.
