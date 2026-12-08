@@ -17,7 +17,7 @@ const mbRpc=async(fn,a)=>{const r=await CL.sb.rpc(fn,a||{});if(r.error)throw new
 /* ---- API (nube o demo) ---- */
 const MBX={
  async inbox(arch){
-  if(mbCloud())return await mbRpc('nx_msg_inbox',{p_archived:!!arch})||[];
+  if(mbCloud())return((await mbRpc('nx_msg_inbox',{p_archived:!!arch}))||[]).filter(x=>x.last);
   const me0=me().id;return mbD().th.filter(x=>x.m[me0]&&!!x.m[me0].arch===!!arch).sort((a,b)=>b.last_at-a.last_at).map(x=>{const l=x.msgs[x.msgs.length-1];
    return{id:x.id,subject:x.subject,kind:x.kind,last_at:x.last_at,by:x.by===me0,members:Object.keys(x.m).map(c=>({code:c,name:mbName(c)})),last:l?{code:l.code,body:l.body.slice(0,140),img:!!l.img,ts:l.ts,del:!!l.del}:null,unread:x.msgs.filter(g=>!g.del&&g.ts>x.m[me0].read&&g.code!==me0).length}})},
  async thread(id){
