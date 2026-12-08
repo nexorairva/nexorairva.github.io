@@ -14,8 +14,10 @@ Object.assign(A,{
  tbdel:id=>{S.tours=S.tours.filter(x=>x.id!==id);TOURS=S.tours;if(ui.tb&&ui.tb.id===id)ui.tb=null;settle();aud('Eliminó tour',id);done(t('Tour eliminado','Tour deleted'))},
  tbst:()=>{ui.tb.stages.push([]);render()},
  tbrev:()=>{const l=ui.tb.stages[ui.tb.stages.length-1]||[];ui.tb.stages.push(l.map(r=>[r[1],r[0]]));render()},
- tbsr:id=>{ui.tb.stages.splice(+id,1);ui.tb.edit=null;ui.tb.draft={};render()},
- tbrm:id=>{const[i,j]=id.split(':');ui.tb.stages[+i].splice(+j,1);ui.tb.edit=null;render()},
+ tbsr:id=>{const D=ui.tb,i=+id;D.stages.splice(i,1);
+   if(D.edit){if(D.edit.i===i)D.edit=null;else if(D.edit.i>i)D.edit={i:D.edit.i-1,j:D.edit.j}}
+   const o=D.draft||{},n={};Object.keys(o).forEach(k=>{const m=/^(tb[ft]-)(\d+)$/.exec(k);if(!m)return;const q=+m[2];if(q<i)n[k]=o[k];else if(q>i)n[m[1]+(q-1)]=o[k]});D.draft=n;render()},
+ tbrm:id=>{const[i,j]=id.split(':').map(Number),D=ui.tb;D.stages[i].splice(j,1);if(D.edit&&D.edit.i===i){if(D.edit.j===j){D.edit=null;if(D.draft){delete D.draft['tbf-'+i];delete D.draft['tbt-'+i]}}else if(D.edit.j>j)D.edit={i,j:D.edit.j-1}}render()},
  tbrt:id=>{const a=norm($('#tbf-'+id).value),b=norm($('#tbt-'+id).value);
   if(!/^[A-Z]{3,4}$/.test(a)||!/^[A-Z]{3,4}$/.test(b)||a===b){toast(t('Indica dos aeropuertos distintos (código OACI).','Enter two different airports (ICAO code).'));return}
   if(!apKnown(a)||!apKnown(b))toast(t('Aviso: sin coordenadas para ','Note: no coordinates for ')+(!apKnown(a)?a:b)+t('. La ruta se guarda igualmente.','. The route is saved anyway.'));
