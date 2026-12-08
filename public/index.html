@@ -3351,22 +3351,25 @@ async function visitsInit(){VIS.req=1;try{if(navigator.webdriver||!CL.sb)return;
    Banner = imagen 1200×630 (JPEG). En la nube se sube al bucket público «downloads» y se guarda solo la URL;
    sin nube se guarda como data URI. Campo `banner` en la noticia (S.news) y en el tour (S.tours). */
 const BN_W=1200,BN_H=630;
-const BN_DEF={t:'Nuevo tour',s:'NEXORA AIR',tag:'TOURS',c1:'#0d5a2e',c2:'#04140b',ang:'diag',logo:'1',img:'',veil:'45'};
+const BN_DEF={t:'Nuevo tour',s:'NEXORA AIR',tag:'TOURS',c1:'#0d5a2e',c2:'#04140b',ang:'diag',logo:'1',img:'',veil:'45',font:'sans',fc:'#ffffff',ac:'#7ED321',al:'l',sz:'m'};
+/* tipografías del banner (solo las que traen todos los sistemas, para que se vea igual en cualquier equipo) */
+const BN_FONTS={sans:['Moderna','Arial,Helvetica,sans-serif',800],serif:['Clásica','Georgia,"Times New Roman",serif',700],round:['Redondeada','"Trebuchet MS",Verdana,sans-serif',800],cond:['Condensada','Impact,"Arial Narrow",sans-serif',400],mono:['Máquina','"Courier New",Courier,monospace',700],elegant:['Elegante','Palatino,"Palatino Linotype","Book Antiqua",serif',700]};
 const bnS=()=>(ui.bn=ui.bn||Object.assign({},BN_DEF));
 const bnX=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const bnOk=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,/i.test(u)||/^https:\/\/[^\s"'<>]+$/i.test(u));
 const bnImg=(u,alt='',c='')=>bnOk(u)?`<img class="bnr${c?' '+c:''}" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`:'';
 function bnWrap(txt,max,n){const w=String(txt||'').split(/\s+/).filter(Boolean),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>max&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L.slice(0,n)}
-function bnSvg(o0){const o=o0||bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'];
-  const tl=bnWrap(o.t,o.t.length>26?22:16,3),fs=tl.length>2?84:tl.length>1?100:118,y0=330-(tl.length-1)*fs*.5+fs*.3;
-  const tt=tl.map((l,i)=>`<text x="80" y="${Math.round(y0+i*fs*1.05)}" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${bnX(l)}</text>`).join('');
-  const tag=(o.tag||'').toUpperCase().slice(0,24),tw=Math.max(120,tag.length*19+44);
+function bnSvg(o0){const o=o0||bnS(),g={diag:['0','0','1','1'],vert:['0','0','0','1'],horiz:['0','0','1','0']}[o.ang]||['0','0','1','1'],F=BN_FONTS[o.font]||BN_FONTS.sans,ff=F[1].replace(/"/g,"'"),fw=F[2],
+  fc=/^#[0-9a-f]{6}$/i.test(o.fc)?o.fc:'#ffffff',ac=/^#[0-9a-f]{6}$/i.test(o.ac)?o.ac:'#7ED321',C=o.al==='c',X=C?600:80,A=C?' text-anchor="middle"':'',k={s:.8,m:1,l:1.15}[o.sz]||1;
+  const tl=bnWrap(o.t,Math.round((o.t.length>26?22:16)/k),3),fs=Math.round((tl.length>2?84:tl.length>1?100:118)*k),y0=330-(tl.length-1)*fs*.5+fs*.3;
+  const tt=tl.map((l,i)=>`<text x="${X}" y="${Math.round(y0+i*fs*1.05)}"${A} font-family="${ff}" font-weight="${fw}" font-size="${fs}" fill="${fc}">${bnX(l)}</text>`).join('');
+  const tag=(o.tag||'').toUpperCase().slice(0,24),tw=Math.max(120,tag.length*19+44),tx=C?600-tw/2:80;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${BN_W}" height="${BN_H}" viewBox="0 0 ${BN_W} ${BN_H}"><defs><linearGradient id="bng" x1="${g[0]}" y1="${g[1]}" x2="${g[2]}" y2="${g[3]}"><stop offset="0" stop-color="${o.c1}"/><stop offset="1" stop-color="${o.c2}"/></linearGradient><linearGradient id="bnv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="${(+o.veil||0)/100}"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
 <rect width="${BN_W}" height="${BN_H}" fill="url(#bng)"/>${o.img?`<image href="${o.img}" width="${BN_W}" height="${BN_H}" preserveAspectRatio="xMidYMid slice"/><rect width="${BN_W}" height="${BN_H}" fill="url(#bnv)"/>`:`<g stroke="#fff" stroke-opacity=".07" stroke-width="2" fill="none"><circle cx="1020" cy="120" r="260"/><circle cx="1020" cy="120" r="380"/><circle cx="1020" cy="120" r="500"/></g>`}
-<rect x="0" y="0" width="14" height="${BN_H}" fill="#7ED321"/>
-${tag?`<rect x="80" y="70" width="${tw}" height="46" rx="23" fill="#7ED321"/><text x="${80+tw/2}" y="102" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="24" letter-spacing="3" fill="#06140a">${bnX(tag)}</text>`:''}
-${tt}${o.s?`<text x="82" y="${Math.round(y0+(tl.length-1)*fs*1.05+64)}" font-family="Arial,Helvetica,sans-serif" font-weight="500" font-size="40" fill="#fff" fill-opacity=".88">${bnX(o.s.slice(0,60))}</text>`:''}
-${o.logo==='1'?`<text x="80" y="570" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="34" letter-spacing="6" fill="#fff">NEXORA <tspan fill="#7ED321">AIR</tspan></text><text x="1120" y="570" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-weight="600" font-size="26" letter-spacing="3" fill="#fff" fill-opacity=".7">NXR · ND · NEXO</text>`:''}</svg>`}
+<rect x="0" y="0" width="14" height="${BN_H}" fill="${ac}"/>
+${tag?`<rect x="${tx}" y="70" width="${tw}" height="46" rx="23" fill="${ac}"/><text x="${tx+tw/2}" y="102" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="24" letter-spacing="3" fill="#06140a">${bnX(tag)}</text>`:''}
+${tt}${o.s?`<text x="${C?600:82}" y="${Math.round(y0+(tl.length-1)*fs*1.05+64)}"${A} font-family="${ff}" font-weight="500" font-size="40" fill="${fc}" fill-opacity=".88">${bnX(o.s.slice(0,60))}</text>`:''}
+${o.logo==='1'?`<text x="80" y="570" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="34" letter-spacing="6" fill="#fff">NEXORA <tspan fill="${ac}">AIR</tspan></text><text x="1120" y="570" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-weight="600" font-size="26" letter-spacing="3" fill="#fff" fill-opacity=".7">NXR · ND · NEXO</text>`:''}</svg>`}
 const bnCanvas=o=>new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=BN_W;c.height=BN_H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,BN_W,BN_H);x.drawImage(im,0,0,BN_W,BN_H);ok(c)};im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bnSvg(o))});
 const bnBlob=c=>new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',.88));
 /* Reduce una imagen subida (PNG/JPG/WebP) a ≤1200 px de ancho y la devuelve como Blob JPEG */
@@ -3394,6 +3397,10 @@ function bnCard(){const o=bnS(),c=(k,l)=>`<label>${l}<input type="color" data-bn
   <label>${t('Etiqueta','Tag')}<input type="text" data-bn="tag" maxlength="24" value="${esc(o.tag)}" placeholder="TOURS · EVENTO · NOTICIA"></label>
   <label>${t('Degradado','Gradient')}<select data-bn="ang">${[['diag',t('Diagonal','Diagonal')],['vert',t('Vertical','Vertical')],['horiz',t('Horizontal','Horizontal')]].map(([v,l])=>`<option value="${v}" ${o.ang===v?'selected':''}>${l}</option>`).join('')}</select></label>
   ${c('c1',t('Color 1','Colour 1'))}${c('c2',t('Color 2','Colour 2'))}
+  ${c('fc',t('Color del texto','Text colour'))}${c('ac',t('Color de acento (etiqueta y barra)','Accent colour (tag and bar)'))}
+  <label>${t('Tipo de letra','Font')}<select data-bn="font">${Object.entries(BN_FONTS).map(([v,f])=>`<option value="${v}" ${o.font===v?'selected':''}>${f[0]}</option>`).join('')}</select></label>
+  <label>${t('Tamaño del título','Title size')}<select data-bn="sz">${[['s',t('Pequeño','Small')],['m',t('Normal','Normal')],['l',t('Grande','Large')]].map(([v,l])=>`<option value="${v}" ${o.sz===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label>${t('Alineación','Alignment')}<select data-bn="al">${[['l',t('Izquierda','Left')],['c',t('Centrado','Centred')]].map(([v,l])=>`<option value="${v}" ${o.al===v?'selected':''}>${l}</option>`).join('')}</select></label>
   <label>${t('Logo NEXORA AIR','NEXORA AIR logo')}<select data-bn="logo"><option value="1" ${o.logo==='1'?'selected':''}>${t('Mostrar','Show')}</option><option value="0" ${o.logo!=='1'?'selected':''}>${t('Ocultar','Hide')}</option></select></label>
   <label>${t('Oscurecer imagen (izquierda)','Darken image (left)')}<input type="range" data-bn="veil" min="0" max="80" value="${esc(o.veil)}"></label>
   <label class="full">${t('Imagen de fondo (opcional)','Background image (optional)')}<input id="bn-img" type="file" accept="image/png,image/jpeg,image/webp"></label>
