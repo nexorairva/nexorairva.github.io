@@ -573,3 +573,9 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - Si el plan de un vuelo en red trae un aeropuerto (llegada o alternativos) que no está en `nx_airport_pos`, `nx_net_finish` lo anota en la colección `apmiss` de `nx_docs` (`{id:ICAO, icao, cs, n, ts}`) y **no** marca «No terminó en el aeropuerto…» (no se acusa sin datos).
 - El staff con permiso de flota lo ve en **Staff › Aeropuertos** (tarjeta con formulario) y como alerta en el **Resumen**. Se escriben latitud y longitud en decimales o en grados (`59°16′42″N 38°1′21″E`, también las dos pegadas en el primer campo). `nx_airport_pos_set` las guarda y borra el aviso.
 - La 037 también retira el aviso «Sin reserva para esta ruta» (un vuelo sin reserva para su ruta se valida solo si no hay otras anomalías).
+
+### 5.26 Remark obligatorio en IVAO (migración 038)
+- En IVAO, el plan de vuelo debe llevar `IVAOVA/NXR` y `RADIO/NEXO` en Observaciones (se comprueba cada palabra suelta, sin distinguir mayúsculas).
+- **Aviso al piloto:** en cuanto el plan tiene salida y llegada y falta alguna, `nx_net_ingest` le manda una notificación (una sola por tramo, `net_sessions.rmk_warn`), a tiempo de corregirlo antes o durante el vuelo.
+- **Revisión:** al cerrar el vuelo, si sigue faltando, `nx_net_finish` añade la anomalía «Falta en las Observaciones del plan de IVAO: …» y el vuelo queda «En revisión». Solo IVAO; VATSIM no se toca.
+- En la ficha de revisión, el aviso del servidor sustituye al cálculo del cliente para esas dos palabras (el cliente sigue avisando de otras, como DOF o REG).
