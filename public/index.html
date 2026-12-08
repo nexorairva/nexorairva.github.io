@@ -3339,7 +3339,7 @@ const MBX={
   if(!can('noticias'))throw new Error('no_perm');mbClean(body,img);const c=me().id,now=Date.now();
   const rc=S.pilots.filter(p=>p.status==='Active'&&p.id!==c&&!p.sys&&(scope==='all'||(scope==='hub'&&p.hub===val)||(scope==='staff'&&isStaff(p)))).map(p=>p.id);if(!rc.length)throw new Error('no_recipient');
   const th={id:uid('T'),subject:String(subject||'').trim().slice(0,120)||'Aviso del staff',kind:'broadcast',by:c,last_at:now,m:{},msgs:[{id:uid('M'),code:c,body:String(body||'').trim(),img:img||'',ts:now}]};th.m[c]={read:now,arch:false};rc.forEach(r=>th.m[r]={read:0,arch:false});mbD().th.push(th);save();return rc.length},
- async del(id){if(mbCloud())return void await mbRpc('nx_msg_delete',{p_id:id});const c=me().id;for(const th of mbD().th){const g=th.msgs.find(z=>z.id===id);if(g){if(g.code!==c)throw new Error('no_msg');g.body='';g.img='';g.del=true;save();return}}throw new Error('no_msg')},
+ async del(id){if(mbCloud())return void await mbRpc('nx_msg_delete',{p_id:id});const c=me().id;for(const th of mbD().th){const g=th.msgs.find(z=>z.id===id);if(g){if(g.code!==c)throw new Error('no_msg');th.msgs=th.msgs.filter(z=>z.id!==id);if(!th.msgs.length)mbD().th=mbD().th.filter(z=>z!==th);save();return}}throw new Error('no_msg')},
  async archive(id,on){if(mbCloud())return void await mbRpc('nx_msg_archive',{p_id:id,p_on:!!on});const x=mbD().th.find(z=>z.id===id);if(x&&x.m[me().id]){x.m[me().id].arch=!!on;save()}},
  async block(code,on){if(mbCloud())return void await mbRpc('nx_msg_block',{p_code:code,p_on:!!on});const p=S.pilots.find(x=>x.id===code);if(!p||isStaff(p)||code===me().id)return;const b=mbD().blocks,c=me().id;b[c]=(b[c]||[]).filter(x=>x!==code);if(on)b[c].push(code);save()},
  async blocks(){if(mbCloud())return await mbRpc('nx_msg_blocks')||[];return mbD().blocks[me().id]||[]},
@@ -3443,7 +3443,7 @@ Object.assign(A,{
  mbblk:code=>mbBusy(async()=>{const on=!MB.blocks.includes(code);await MBX.block(code,on);MB.blocks=await MBX.blocks();toast(on?t('Piloto bloqueado: ya no podrá escribirte.','Pilot blocked: they can no longer write to you.'):t('Piloto desbloqueado.','Pilot unblocked.'));mbPaintHead();const b=document.getElementById('mb-blk');if(b)b.innerHTML=mbBlkHtml()}),
  mbdel:id=>{const u=mbU();u.del=u.del===id?'':id;u.rep='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
  mbdelx:()=>{mbU().del='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
- mbdelok:id=>mbBusy(async()=>{const u=mbU();await MBX.del(id);u.del='';MB.th=await MBX.inbox(u.tab==='arch');await mbLoadThread(u.sel);mbPaintList();toast(t('Mensaje eliminado.','Message deleted.'))}),
+ mbdelok:id=>mbBusy(async()=>{const u=mbU();await MBX.del(id);u.del='';MB.th=await MBX.inbox(u.tab==='arch');if(MB.th.some(z=>z.id===u.sel))await mbLoadThread(u.sel);else{u.sel='';MB.msgs=[];render()}mbPaintList();toast(t('Mensaje eliminado.','Message deleted.'))}),
  mbrep:id=>{const u=mbU();u.rep=u.rep===id?'':id;const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
  mbrepx:()=>{mbU().rep='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml()},
  mbrepsend:id=>mbBusy(async()=>{const u=mbU();await MBX.report(id,u.rsn);u.rep='';const w=document.getElementById('mb-msgs');if(w)w.innerHTML=mbMsgsHtml();toast(t('Denuncia enviada al staff. Gracias.','Report sent to the staff. Thank you.'))}),
