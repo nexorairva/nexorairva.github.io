@@ -80,7 +80,7 @@ create or replace function public.coll_kind(c text) returns text language sql im
 $$;
 create or replace function public.coll_perm(c text) returns text language sql immutable as $$
   select case
-    when c in ('fleet','ap','apo','types') then 'flota'
+    when c in ('fleet','ap','apo','types','apmiss') then 'flota'
     when c in ('tours','events','cal','chall','flights','routeCodes','remarks','dl','rew','redeem','acal') then 'operaciones'
     when c in ('news','notam','guide','tut','lnk','hitos') then 'noticias'
     when c = 'social' then 'redes'
@@ -439,10 +439,23 @@ alter table public.net_sessions add column if not exists alt_a text;
 alter table public.net_sessions add column if not exists alt_b text;
 create table if not exists public.nx_airport_pos (icao text primary key, lat double precision not null, lon double precision not null);
 alter table public.nx_airport_pos enable row level security;
+create or replace function public.nx_airport_pos_set(p_icao text, p_lat double precision, p_lon double precision) returns void
+language plpgsql security definer set search_path = public as $$
+declare v text := upper(btrim(coalesce(p_icao,'')));
+begin
+  if auth.uid() is null or not public.has_perm('flota') then raise exception 'no_perm'; end if;
+  if v !~ '^[A-Z0-9]{4}$' or p_lat is null or p_lon is null or p_lat not between -90 and 90 or p_lon not between -180 and 180 then raise exception 'bad_data'; end if;
+  insert into public.nx_airport_pos(icao,lat,lon) values (v,p_lat,p_lon)
+    on conflict (icao) do update set lat = excluded.lat, lon = excluded.lon;
+  delete from public.nx_docs where coll = 'apmiss' and id = v;
+end $$;
+revoke all on function public.nx_airport_pos_set(text,double precision,double precision) from public;
+grant execute on function public.nx_airport_pos_set(text,double precision,double precision) to authenticated;
+
 create or replace function public.nx_net_finish(p_sid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.net_sessions; res jsonb; v_uid uuid; mins int; an text[] := '{}'; v_type text; v_lid text;
-        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_open text;
+        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_unk boolean := false; v_ic text;
 begin
   select * into s from public.net_sessions where id = p_sid and state = 'live';
   if not found then return; end if;
@@ -469,21 +482,25 @@ begin
   else v_type := coalesce(types[1], 'A20N'); an := array_append(an, 'Aeronave fuera de la flota: ' || coalesce(nullif(s.ac,''),'sin dato'));
   end if;
   v_exact := res is not null and upper(coalesce(res->>'fromI', res->>'from')) = upper(coalesce(s.dep,'')) and upper(coalesce(res->>'toI', res->>'to')) = upper(coalesce(s.arr,''));
-  if res is null then   -- ninguna reserva con esta ruta: si el piloto tiene otras abiertas en la red, que lo mire una persona
-    select string_agg(distinct upper(coalesce(data->>'fromI', data->>'from')) || '→' || upper(coalesce(data->>'toI', data->>'to')), ', ') into v_open
-      from public.nx_docs where coll = 'res' and data->>'pilot' = s.pilot and data->>'status' in ('reserved','checkedin','flying')
-       and upper(coalesce(data->>'platform','')) = upper(coalesce(s.plat,''));
-    if v_open is not null then an := array_append(an, ('Sin reserva para esta ruta (' || coalesce(nullif(s.dep,''),'—') || '→' || coalesce(nullif(s.arr,''),'—') || '); reservas abiertas: ' || v_open)::text); end if;
-  end if;
   -- ¿acabó donde debía? Posición final frente al aeropuerto de llegada del plan o sus alternativos (si se conocen sus coordenadas)
   if s.lat is not null and s.lon is not null and coalesce(s.arr,'') <> '' then
     select min(public.nx_nm(s.lat, s.lon, p.lat, p.lon)), min(public.nx_nm(s.lat, s.lon, p.lat, p.lon)) filter (where p.icao = upper(s.arr))
       into v_dist, v_dest
       from public.nx_airport_pos p where p.icao in (upper(s.arr), upper(coalesce(s.alt_a,'')), upper(coalesce(s.alt_b,'')));
   end if;
+  -- aeropuertos del plan sin coordenadas: se avisa al staff (colección 'apmiss') y no se acusa al piloto sin datos
+  foreach v_ic in array array[upper(coalesce(s.arr,'')), upper(coalesce(s.alt_a,'')), upper(coalesce(s.alt_b,''))] loop
+    if v_ic <> '' and not exists (select 1 from public.nx_airport_pos where icao = v_ic) then
+      v_unk := true;
+      insert into public.nx_docs(coll,id,owner,data) values ('apmiss', v_ic, null,
+        jsonb_build_object('id', v_ic, 'icao', v_ic, 'cs', s.cs, 'n', 1, 'ts', public.nx_ms(now())))
+      on conflict (coll,id) do update set updated_at = now(),
+        data = nx_docs.data || jsonb_build_object('n', coalesce((nx_docs.data->>'n')::int, 0) + 1, 'cs', excluded.data->>'cs', 'ts', excluded.data->'ts');
+    end if;
+  end loop;
   if coalesce(s.gs,0) >= 80 then
     an := array_append(an, ('Desconexión en vuelo: no se detectó el aterrizaje' || case when v_dest is not null then ' (a ' || round(v_dest) || ' nm de ' || upper(s.arr) || ')' else '' end)::text);
-  elsif v_dist is not null and v_dist > 10 then
+  elsif v_dist is not null and v_dist > 10 and not v_unk then
     an := array_append(an, ('No terminó en el aeropuerto de llegada ni en su alternativo (a ' || round(coalesce(v_dest, v_dist)) || ' nm de ' || upper(s.arr) || ')')::text);
   end if;
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;

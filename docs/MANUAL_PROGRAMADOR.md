@@ -568,3 +568,8 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 - Al cerrar un vuelo, `nx_net_finish` compara la última posición (`net_sessions.lat/lon`) con el aeropuerto de llegada del plan y sus alternativos (`alt_a`/`alt_b`: VATSIM 1, IVAO 2) usando `nx_airport_pos` (ICAO → lat/lon, cargada desde `public/airports.csv` por la 036).
 - Si acaba a más de 10 nm de todos y estaba en tierra (`gs < 80`): anomalía «No terminó en el aeropuerto de llegada ni en su alternativo (a N nm de XXXX)» → «En revisión». Si se cortó en el aire, el aviso de desconexión añade «(a N nm de XXXX)».
 - Si no se conocen las coordenadas de esos aeropuertos, la comprobación se omite (no se acusa sin datos). Para añadir uno: `insert into nx_airport_pos values ('ICAO', lat, lon)`.
+
+### 5.25 Aeropuertos sin coordenadas (migración 037)
+- Si el plan de un vuelo en red trae un aeropuerto (llegada o alternativos) que no está en `nx_airport_pos`, `nx_net_finish` lo anota en la colección `apmiss` de `nx_docs` (`{id:ICAO, icao, cs, n, ts}`) y **no** marca «No terminó en el aeropuerto…» (no se acusa sin datos).
+- El staff con permiso de flota lo ve en **Staff › Aeropuertos** (tarjeta con formulario) y como alerta en el **Resumen**. Se escriben latitud y longitud en decimales o en grados (`59°16′42″N 38°1′21″E`, también las dos pegadas en el primer campo). `nx_airport_pos_set` las guarda y borra el aviso.
+- La 037 también retira el aviso «Sin reserva para esta ruta» (un vuelo sin reserva para su ruta se valida solo si no hay otras anomalías).
