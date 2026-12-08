@@ -29,7 +29,7 @@ Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilo
     const free=()=>{window.__sbBusy=0};
     const w=window.open('about:blank','SBworker','width=600,height=315');   /* se abre ya, dentro del clic, para que no lo bloquee el navegador */
     /* Si el servicio de firma no responde: se abre SimBrief con los datos rellenados en esa misma ventana y se da el briefing por generado (antes había que pulsar dos veces) */
-    const fb=()=>{free();r.sbGen=r.sbGen||Date.now();r.sbOpened=1;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();try{w.resizeTo(1000,800);w.location.href=sbLink(r)}catch(e){window.open(sbLink(r),'_blank','noopener')}toast(t('Abriendo SimBrief con los datos de tu vuelo…','Opening SimBrief with your flight data…'))};
+    const fb=()=>{free();r.sbSent={via:'enlace',acdata:q.get('acdata')||'',at:Date.now()};r.sbGen=r.sbGen||Date.now();r.sbOpened=1;rlog(r,t('Briefing generado con SimBrief','Briefing generated with SimBrief'));save();render();try{w.resizeTo(1000,800);w.location.href=sbLink(r)}catch(e){window.open(sbLink(r),'_blank','noopener')}toast(t('Abriendo SimBrief con los datos de tu vuelo…','Opening SimBrief with your flight data…'))};
     if(!w){free();toast(t('Permite las ventanas emergentes para generar el plan.','Allow pop-ups to generate the plan.'));return}
     sbJsonp('o='+o+'&d='+d+'&ty='+ty+'&ts='+ts+'&op='+encodeURIComponent(SB_OUT)).then(s=>{
       if(!s||!s.ok){fb();return}
@@ -38,7 +38,7 @@ Object.assign(A,{sbretry:id=>{const r=S.res.find(x=>x.id===id&&S.session&&x.pilo
       q.forEach((v,k)=>{if(k==='orig'||k==='dest'||k==='type'||k==='pid')add(k==='pid'?'pid':k,v)});
       const so=r.sbOpt||{};['airline','fltnum','reg','callsign','cpt','manualrmk','acdata','pax','fl','altn','route','civalue'].forEach(k=>{if(q.get(k)!==null)add(k,q.get(k))});add('units',so.units||q.get('units')||'KGS');SBSEL.forEach(k=>{if(k!=='units'&&so[k])add(k,so[k])});
       add('apicode',s.api_code);add('outputpage',SB_OUT);add('timestamp',String(ts));
-      document.body.appendChild(f);f.submit();f.remove();
+      r.sbSent={via:'api',acdata:q.get('acdata')||'',at:Date.now()};save();document.body.appendChild(f);f.submit();f.remove();
       toast(t('Generando el plan en SimBrief…','Generating the plan in SimBrief…'));
       /* El plan se lee del servicio en cuanto existe, sin esperar a que se cierre la ventana: antes, si SimBrief tardaba o la ventana no se cerraba sola, había que pulsar el botón otra vez */
       let fin=0;const done=x=>{if(fin)return;fin=1;clearInterval(window.__sbIv);clearInterval(window.__sbPoll);free();sbReadOk(r,x)};
