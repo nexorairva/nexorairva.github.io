@@ -624,3 +624,5 @@ La tabla «Actividad de los últimos 90 días» y «Últimos vuelos» de la pág
 
 ### 5.36 Formato de la Normativa pública (docRich)
 El staff sigue escribiendo texto plano en Staff › Normativa. `docRich()` (src/11zk-normativa.js) lo muestra con párrafos (línea en blanco), apartados (línea corta sin punto final: «Artículo…», «1. Título», MAYÚSCULAS o acabada en «:») y listas («-», «•», «1.», «1)»). No hay sintaxis nueva: los textos ya publicados siguen válidos. La página lleva un índice (`A.nvgo` desplaza al apartado; los `#` de la web son rutas). Los PDF adjuntos no cambian.
+
+**Ajuste (docRich, 2.ª versión):** el análisis es línea a línea. Subtítulo = línea corta sin punto ni «:» intermedio (p. ej. «Qué datos tratamos»), o «Artículo…», MAYÚSCULAS, o acabada en «:». Dos subtítulos seguidos: el primero se muestra como título de sección. Tras una lista, una línea que empieza en minúscula o con sangría continúa el punto anterior; si empieza en mayúscula abre un párrafo nuevo. Más interlínea y espacio entre puntos.
