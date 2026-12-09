@@ -72,7 +72,7 @@ a{color:var(--brand)}.mono{font-family:var(--mono);font-size:.92em}.muted{color:
 @keyframes inar{50%{transform:translateX(6px)}}
 #intro .in-legal{font-size:.72rem;color:#7d9a8a;margin:6px 0 0;max-width:60ch;animation:inup .8s 3.2s both}
 @media (prefers-reduced-motion:reduce){#intro *{animation:none!important;transition:none!important}#intro .in-w,#intro .in-tick,#intro .in-cta,#intro .in-legal{opacity:1}}
-.btn.dis{opacity:.4;pointer-events:none}.doctext{white-space:pre-wrap;line-height:1.65;max-width:78ch}.docpdf{width:100%;height:70vh;min-height:420px;border:1px solid var(--line);border-radius:10px}
+.btn.dis{opacity:.4;pointer-events:none}.doctext{white-space:pre-wrap;line-height:1.65;max-width:78ch}.doctext.rich{white-space:normal;max-width:none;column-gap:0}.doctext.rich>*{max-width:78ch}.doctext .dh{margin:1.3em 0 .35em;font-size:1.02rem;color:var(--acc,#8ae234)}.doctext .dh:first-child{margin-top:0}.doctext .dp{margin:0 0 .8em}.doctext .dl{margin:0 0 .9em;padding-left:1.4em}.doctext .dl li{margin:.3em 0}.nvidx{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.nvdoc{scroll-margin-top:90px}.docpdf{width:100%;height:70vh;min-height:420px;border:1px solid var(--line);border-radius:10px}
 .nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .nav a{white-space:nowrap;padding:7px 12px;border-radius:99px;color:var(--muted);text-decoration:none;font-weight:500}
 .nav a:hover{color:var(--fg);background:var(--surface2)}.nav a[aria-current="page"]{color:var(--brand-fg);background:var(--brand)}
@@ -1114,7 +1114,7 @@ function vPilotosPub(){const g=gstats(),L=S.log.filter(e=>e.status==='Completado
   return head(t('Pilotos','Pilots'),t('Plantilla, actividad e indicativos. Se muestran el ID, el nombre de pila y los IDs de las redes de vuelo; el resto del perfil es privado.','Roster, activity and callsigns. The ID, first name and flight-network IDs are shown; the rest of the profile is private.'))+vapRoster()+vapActivity()+
   card(t('La comunidad en cifras','The community in numbers'),tbl([t('Métrica','Metric'),'>'+t('Valor','Value')],[[t('Pilotos activos','Active pilots'),'>'+S.pilots.filter(p=>p.status==='Active'&&!p.sys).length],[t('Pilotos en VATSIM','VATSIM pilots'),'>'+S.pilots.filter(p=>p.platform==='VATSIM'&&!p.sys).length],[t('Pilotos en IVAO','IVAO pilots'),'>'+S.pilots.filter(p=>p.platform==='IVAO').length],[t('Horas totales','Total hours'),'>'+nf(g.h)],[t('Vuelos totales','Total flights'),'>'+nf(g.fl)],[t('Vuelos este mes','Flights this month'),'>'+inW(L,w).length],[t('Millas totales','Total miles'),'>'+nf(g.nm)]]))}
 const vNoticias=()=>head(t('Noticias','News'))+`<div class="stack">${S.news.filter(n=>n.aud==='public').slice().reverse().map(n=>`<div class="card pad nws">${bnImg(n.banner,n.n,'sm')}<div class="stack" style="min-width:0"><h3>${esc(n.n)}</h3><p>${esc(n.b)}</p><span class="muted">${fd(n.ts)}</span></div></div>`).join('')}</div>`;
-const vNormativa=()=>head(t('Normativa','Rules'),t('Versión vigente. La aceptación se realiza desde el área privada.','Current version. Acceptance is done from the private area.'))+Object.keys(S.docs).map(k=>`<div class="card pad stack"><div style="display:flex;justify-content:space-between"><h2>${t(...DOCN[k])}</h2>${pill('v'+S.docs[k].v,'acc')}</div>${docBody(S.docs[k])}<span class="muted">${t('Publicada el ','Published on ')}${fd(S.docs[k].ts)}</span></div>`).join('')+piracyCard()+stoCard();
+const vNormativa=()=>head(t('Normativa','Rules'),t('Versión vigente. La aceptación se realiza desde el área privada.','Current version. Acceptance is done from the private area.'))+`<nav class="nvidx" aria-label="${t('Índice','Index')}">${Object.keys(S.docs).map(k=>btn(t(...DOCN[k]),'nvgo','doc-'+k,'sm')).join('')}${btn(t('Antipiratería','Anti-piracy'),'nvgo','antipirateria','sm')}${btn('Cookies','nvgo','cookies','sm')}</nav>`+Object.keys(S.docs).map(k=>`<div class="card pad stack nvdoc" id="doc-${k}"><div style="display:flex;justify-content:space-between"><h2>${t(...DOCN[k])}</h2>${pill('v'+S.docs[k].v,'acc')}</div>${docBody(S.docs[k])}<span class="muted">${t('Publicada el ','Published on ')}${fd(S.docs[k].ts)}</span></div>`).join('')+piracyCard()+stoCard();
 const CONTACT_MAIL='contacto@nexoraair.com';
 const vContacto=()=>head(t('Contacto','Contact'))+`<div class="cols"><div class="card pad stack"><h2>${t('Soy piloto de NEXORA AIR','I am a NEXORA AIR pilot')}</h2><p>${t('El canal principal es el sistema de tickets, visible solo para pilotos registrados.','The main channel is the ticket system, visible only to registered pilots.')}</p>${S.session?`<a class="btn pri" href="#p-soporte" style="align-self:flex-start">${t('Abrir soporte','Open support')}</a>`:`<a class="btn pri" href="#login" style="align-self:flex-start">${t('Entrar para abrir un ticket','Log in to open a ticket')}</a>`}</div>
 <div class="card pad stack"><h2>${t('No pertenezco a la aerolínea','I am not part of the airline')}</h2><p>${t('Si todavía no eres piloto de NEXORA AIR o quieres hacer una consulta general, escríbenos por correo electrónico.','If you are not yet a NEXORA AIR pilot or have a general enquiry, write to us by email.')}</p><a class="btn pri" href="mailto:${CONTACT_MAIL}" style="align-self:flex-start">${t('Escribir a ','Write to ')}${CONTACT_MAIL}</a><p class="muted">${t('Dirección de correo: ','Email address: ')}<b class="mono">${CONTACT_MAIL}</b></p></div></div>`;
@@ -1985,7 +1985,7 @@ document.addEventListener('change',async e=>{const x=e.target;if(x.id&&x.id.star
 /* ----- textos legales: mostrar texto/archivo adjunto ----- */
 const _pdfU={};
 function docBody(d){const url=d.file&&d.file.data?(_pdfU[d.ts]=_pdfU[d.ts]||(()=>{try{const b=atob(d.file.data.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'application/pdf'}))}catch(e){return''}})()):'';
-  return (d.text?`<div class="doctext">${esc(d.text)}</div>`:'')+(url?`<object data="${url}" type="application/pdf" class="docpdf"><p>${t('Tu navegador no puede mostrar el PDF aquí.','Your browser cannot show the PDF here.')}</p></object><a class="btn sm" href="${url}" download="${esc(d.file.name||'documento.pdf')}" style="align-self:flex-start">${t('Descargar PDF','Download PDF')}</a>`:'')}
+  return (d.text?`<div class="doctext rich">${docRich(d.text)}</div>`:'')+(url?`<object data="${url}" type="application/pdf" class="docpdf"><p>${t('Tu navegador no puede mostrar el PDF aquí.','Your browser cannot show the PDF here.')}</p></object><a class="btn sm" href="${url}" download="${esc(d.file.name||'documento.pdf')}" style="align-self:flex-start">${t('Descargar PDF','Download PDF')}</a>`:'')}
 async function docxText(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)return null;
   const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
   for(let i=0;i<n&&dv.getUint32(p,true)===0x02014b50;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true),name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
@@ -2475,7 +2475,7 @@ const dcLink=()=>{const s=(S.social||[]).find(x=>x.k==='discord');return s&&/^ht
 function dcPaint(){document.querySelectorAll('.dc').forEach(e=>{const h=dcHtml(e.dataset.priv==='1');if(e.innerHTML!==h)e.innerHTML=h})}
 setInterval(()=>{if(document.hidden||!document.querySelector('.dc'))return;if(Date.now()-DC.t>60000)dcLoad();else dcPaint()},3000);
 /* ----- Aviso informativo de almacenamiento local (solo técnico; no es un muro de consentimiento) ----- */
-const stoCard=()=>`<div class="card pad stack"><h2>${t('Cookies y almacenamiento local','Cookies and local storage')}</h2>
+const stoCard=()=>`<div class="card pad stack nvdoc" id="cookies"><h2>${t('Cookies y almacenamiento local','Cookies and local storage')}</h2>
   <p>${t('NEXORA AIR no usa cookies propias ni de publicidad, ni herramientas de analítica o seguimiento. Para funcionar guarda en tu navegador unos pocos datos técnicos (almacenamiento local), que no se envían a ningún servidor en cada visita:','NEXORA AIR uses no first-party, advertising, analytics or tracking cookies. To work it keeps a few technical items in your browser (local storage), which are not sent to any server on each visit:')}</p>
   ${tbl([t('Dato','Item'),t('Para qué','Purpose'),t('Duración','Duration')],[
    [t('Sesión','Session'),t('Mantenerte conectado (permiso temporal del servicio de cuentas, nunca tu contraseña).','Keep you signed in (a temporary token from the account service, never your password).'),t('Hasta cerrar sesión; solo hasta cerrar el navegador si no marcas «Recordarme».','Until you sign out; only until the browser closes if «Remember me» is off.')],
@@ -2899,7 +2899,7 @@ const rgpdBox=()=>`<section class="fb-rgpd stack" id="rgpd"><div style="display:
 const ageCheck=()=>`<label class="full" style="flex-direction:row;align-items:flex-start;gap:8px"><input type="checkbox" name="age16" required style="margin-top:3px"> <span>${t('Tengo 16 años o más.','I am 16 years old or older.')}</span></label>`;
 const rgpdCheck=()=>`<label class="full" style="flex-direction:row;align-items:flex-start;gap:8px"><input type="checkbox" name="rgpd" required style="margin-top:3px"> <span>${t('Consiento el tratamiento de mis datos según la ','I consent to the processing of my data under the ')}<a href="#normativa" target="_blank" rel="noopener">${t('política de privacidad','privacy policy')}</a>${t(' y acepto la normativa.',' and accept the rules.')}</span></label>`;
 /* Política antipiratería (visible en la normativa pública) */
-const piracyCard=()=>`<div class="card pad stack" id="antipirateria"><div style="display:flex;justify-content:space-between"><h2>${t('Política antipiratería','Anti-piracy policy')}</h2>${pill('v1.0','acc')}</div>
+const piracyCard=()=>`<div class="card pad stack nvdoc" id="antipirateria"><div style="display:flex;justify-content:space-between"><h2>${t('Política antipiratería','Anti-piracy policy')}</h2>${pill('v1.0','acc')}</div>
   <ol class="stack" style="margin:0;padding-left:20px">
   <li><b>${t('Prohibición.','Prohibition.')}</b> ${t('Está prohibido usar software contrario a su licencia, ya sea de forma deliberada o por descuido (software pirata, copias no autorizadas, claves ilegítimas).','Using software contrary to its license, whether deliberately or unintentionally (pirated software, unauthorised copies, illegitimate keys), is forbidden.')}</li>
   <li><b>${t('Licencias.','Licensing.')}</b> ${t('Todo el software usado por miembros, staff y recursos de la comunidad (web, servidor de Discord y similares) debe estar correctamente licenciado. Quien lo use debe conocer los términos de su licencia y, si no la recibió, pedirla al fabricante.','All software used by members, staff and community resources (website, Discord server and similar) must be properly licensed. Users must know their license terms and, if none was provided, request it from the vendor.')}</li>
@@ -4014,6 +4014,28 @@ Object.assign(A,{sbvload:async()=>{const inf=document.getElementById('sbv-info')
   catch(e){const b=document.getElementById('sbv-box');if(!b)return;const old=document.getElementById('sbv-paste');if(old)old.remove();
     const d=document.createElement('div');d.id='sbv-paste';d.innerHTML=`<p class="muted" style="margin:8px 0 4px">${t('El navegador no deja leer la lista directamente. Abre ','The browser does not let this page read the list directly. Open ')}<a href="${SBV_URL}" target="_blank" rel="noopener">${SBV_URL.replace('https://','')}</a>${t(', copia todo el texto (Ctrl+A, Ctrl+C) y pégalo aquí:',', copy all the text (Ctrl+A, Ctrl+C) and paste it here:')}</p><textarea id="sbv-ta" rows="3" style="width:100%" placeholder="{…}"></textarea><div style="margin-top:6px">${btn(t('Usar este texto','Use this text'),'sbvpaste','','sm')}</div>`;b.appendChild(d);if(inf)inf.textContent=''}},
  sbvpaste:()=>{const ta=document.getElementById('sbv-ta');try{const j=JSON.parse(ta.value);sbvApply(j);const p=document.getElementById('sbv-paste');if(p)p.remove()}catch(e){toast(t('El texto no es una lista válida de SimBrief.','That text is not a valid SimBrief list.'))}}});
+/* Normativa pública: el staff sigue escribiendo texto plano; aquí solo se muestra mejor (párrafos, apartados y listas).
+   Reglas (sin sintaxis nueva): línea en blanco = párrafo; «1.», «1)», «-», «•» = lista; línea corta sin punto final que empieza por «Artículo/Capítulo/Sección» o por número, en MAYÚSCULAS o acabada en «:» = apartado. */
+function docRich(txt){
+  const X=esc,mk=/^\s*(?:([-•*–])|(\d{1,3})[.)])\s+(.*)$/,hd=l=>{const s=l.trim();if(!s||s.length>90)return false;
+    if(/^(art[íi]culo|cap[íi]tulo|secci[óo]n|t[íi]tulo|anexo)\b/i.test(s)&&!/[.;]$/.test(s))return true;
+    if(/^\d{1,3}(\.\d{1,2})*[.)]?\s+\S/.test(s)&&!/[.;,]$/.test(s)&&s.length<=70)return true;
+    if(s.length>=4&&s===s.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]/.test(s)&&!/\d{3,}/.test(s))return true;
+    return /:$/.test(s)&&s.length<=70};
+  const blocks=String(txt||'').replace(/\r/g,'').split(/\n{2,}/).map(b=>b.replace(/^\n+|\n+$/g,'')).filter(b=>b.trim());let out='';
+  blocks.forEach(b=>{const L=b.split('\n');
+    if(L.length===1&&hd(L[0])&&!mk.test(L[0])||L.length===1&&hd(L[0])&&/^\d/.test(L[0].trim())&&L[0].trim().length<=70){out+=`<h3 class="dh">${X(L[0].trim())}</h3>`;return}
+    let i=0;while(i<L.length){
+      if(i===0&&L.length>1&&hd(L[0])&&(!mk.test(L[0])||(/^\d/.test(L[0].trim())&&!mk.test(L[1])))){out+=`<h3 class="dh">${X(L[0].trim())}</h3>`;i=1;continue}
+      const m=mk.exec(L[i]);
+      if(m){const num=!!m[2],items=[];let start=num?+m[2]:1;
+        while(i<L.length){const q=mk.exec(L[i]);if(q&&!!q[2]===num){items.push(q[3]);i++}else if(items.length&&L[i].trim()&&!q){items[items.length-1]+='\n'+L[i].trim();i++}else break}
+        out+=(num?`<ol class="dl" start="${start}">`:`<ul class="dl">`)+items.map(x=>`<li>${X(x).replace(/\n/g,'<br>')}</li>`).join('')+(num?'</ol>':'</ul>');continue}
+      const p=[];while(i<L.length&&!mk.test(L[i])){p.push(L[i].trim());i++}
+      out+=`<p class="dp">${p.map(X).join('<br>')}</p>`}});
+  return out||`<p class="dp">${X(String(txt||''))}</p>`}
+/* Índice de la página Normativa: desplaza hasta el apartado (los # de la web son rutas) */
+A.nvgo=(id)=>{const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})};
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

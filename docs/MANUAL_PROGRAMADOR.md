@@ -621,3 +621,6 @@ Cada 30 s (y al volver a la pestaña) `cloudPull` descargaba **todos** los `nx_d
 
 ### 5.35 Actividad pública de 90 días (nx_public_activity)
 La tabla «Actividad de los últimos 90 días» y «Últimos vuelos» de la página Pilotos usaba `S.log`, que es privado: un visitante veía 0. La migración 040 crea `nx_public_activity()` (agregados por red y 15 últimos vuelos, sin datos personales); `cloudPull` la guarda en `S.pubact` y `vapActivity()` la usa cuando no hay Logbook.
+
+### 5.36 Formato de la Normativa pública (docRich)
+El staff sigue escribiendo texto plano en Staff › Normativa. `docRich()` (src/11zk-normativa.js) lo muestra con párrafos (línea en blanco), apartados (línea corta sin punto final: «Artículo…», «1. Título», MAYÚSCULAS o acabada en «:») y listas («-», «•», «1.», «1)»). No hay sintaxis nueva: los textos ya publicados siguen válidos. La página lleva un índice (`A.nvgo` desplaza al apartado; los `#` de la web son rutas). Los PDF adjuntos no cambian.
