@@ -1,5 +1,5 @@
 /* ----- Aviso informativo de almacenamiento local (solo técnico; no es un muro de consentimiento) ----- */
-const stoCard=()=>`<div class="card pad stack"><h2>${t('Cookies y almacenamiento local','Cookies and local storage')}</h2>
+const stoCard=()=>`<div class="card pad stack nvdoc" id="cookies"><h2>${t('Cookies y almacenamiento local','Cookies and local storage')}</h2>
   <p>${t('NEXORA AIR no usa cookies propias ni de publicidad, ni herramientas de analítica o seguimiento. Para funcionar guarda en tu navegador unos pocos datos técnicos (almacenamiento local), que no se envían a ningún servidor en cada visita:','NEXORA AIR uses no first-party, advertising, analytics or tracking cookies. To work it keeps a few technical items in your browser (local storage), which are not sent to any server on each visit:')}</p>
   ${tbl([t('Dato','Item'),t('Para qué','Purpose'),t('Duración','Duration')],[
    [t('Sesión','Session'),t('Mantenerte conectado (permiso temporal del servicio de cuentas, nunca tu contraseña).','Keep you signed in (a temporary token from the account service, never your password).'),t('Hasta cerrar sesión; solo hasta cerrar el navegador si no marcas «Recordarme».','Until you sign out; only until the browser closes if «Remember me» is off.')],
