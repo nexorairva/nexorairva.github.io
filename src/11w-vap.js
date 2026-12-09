@@ -26,8 +26,10 @@ function vapRoster(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys).sor
   return card(t('Plantilla de pilotos','Pilot roster'),tbl([t('ID','ID'),t('Piloto','Pilot'),t('Rango','Rank'),'VATSIM','IVAO',t('Alta','Joined'),'>'+t('Horas','Hours')],rows),'')+(L.length>CAP?`<p class="muted">${t('Mostrando '+CAP+' de '+L.length+'.','Showing '+CAP+' of '+L.length+'.')}</p>`:'')}
 /* Actividad de los últimos 90 días e indicativos */
 function vapActivity(){const now=Date.now(),lim=now-90*864e5,L=S.log.filter(e=>e.status==='Completado'&&e.depTs>=lim&&e.depTs<=now),cs=e=>String(e.cs||e.no||'').toUpperCase();
-  const nets=['VATSIM','IVAO'].map(n=>{const x=L.filter(e=>e.platform===n);return[n,x.length,new Set(x.map(e=>e.pilot)).size]});
-  const last=L.filter(e=>e.platform==='VATSIM'||e.platform==='IVAO').sort((a,b)=>b.depTs-a.depTs).slice(0,15);
+  let nets=['VATSIM','IVAO'].map(n=>{const x=L.filter(e=>e.platform===n);return[n,x.length,new Set(x.map(e=>e.pilot)).size]});
+  let last=L.filter(e=>e.platform==='VATSIM'||e.platform==='IVAO').sort((a,b)=>b.depTs-a.depTs).slice(0,15);
+  /* Sin Logbook (visitante) se usan los datos agregados públicos de nx_public_activity */
+  const A=S.pubact;if(!L.length&&A&&Array.isArray(A.nets)){nets=['VATSIM','IVAO'].map(n=>{const r=A.nets.find(z=>z.n===n)||{};return[n,+r.fl||0,+r.pil||0]});last=(A.last||[]).map(x=>({cs:x.cs,from:x.from,to:x.to,depTs:+x.ts,platform:x.plat}))}
   return card(t('Indicativos','Callsigns'),`<div class="pad stack"><p>${t('Todos los vuelos de NEXORA AIR en las redes de vuelo usan el prefijo ICAO ','Every NEXORA AIR flight on the flight networks uses the ICAO prefix ')}<b class="mono">NXR</b> ${t('seguido del ID del piloto (por ejemplo ','followed by the pilot ID (for example ')}<b class="mono">NXR102</b>). ${t('Indicativo de radio: ','Radio callsign: ')}<b>${esc(typeof CALLSIGN!=='undefined'?CALLSIGN:'NEXO')}</b>. ${t('Código IATA: ','IATA code: ')}<b class="mono">ND</b>.</p></div>`)+
   card(t('Actividad de los últimos 90 días','Activity in the last 90 days'),tbl([t('Red','Network'),'>'+t('Vuelos','Flights'),'>'+t('Pilotos distintos','Distinct pilots')],nets.map(r=>[r[0],'>'+r[1],'>'+r[2]])),'')+
   card(t('Últimos vuelos','Latest flights'),tbl([t('Indicativo','Callsign'),t('Origen','From'),t('Destino','To'),t('Fecha (UTC)','Date (UTC)'),t('Red','Network')],last.map(e=>[`<span class="mono">${esc(cs(e))}</span>`,esc(icaoOf(e.from)||e.from),esc(icaoOf(e.to)||e.to),fd(e.depTs),esc(e.platform)]),t('Aún no hay vuelos registrados.','No flights recorded yet.')),'')}
