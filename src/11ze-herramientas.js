@@ -49,4 +49,4 @@ Object.assign(A,{
  rwgo:i=>rwRun(i)
 });
 Object.assign(F,{rwy:d=>rwRun(d.get('i'))});   /* «rwy» y no «rw»: «rw» es el formulario de insignias y lo pisaba */
-const toolsBlock=()=>sqCard()+rwCard();
+const toolsBlock=()=>sqCard()+rwCard()+(typeof cklCard==='function'?cklCard():'');
