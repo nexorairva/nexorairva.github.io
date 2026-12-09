@@ -90,7 +90,7 @@ begin
     where log_id = r.log_id;
   end loop;
 
-  -- 2) Vuelos nuevos de IVAO sin comprobar (los de los últimos 14 días, terminados hace más de 30 min)
+  -- 2) Vuelos nuevos de IVAO sin comprobar (los de los últimos 14 días, terminados hace más de 30 min; se encolan hasta 5, pero se consultan de uno en uno)
   for l in
     select x.id, x.data from public.nx_docs x
      where x.coll = 'log' and x.data->>'platform' = 'IVAO' and x.data->>'src' = 'net'
@@ -108,8 +108,10 @@ begin
               nullif(l.data->>'mins', '')::int, case when v_vid is null then now() end);
   end loop;
 
-  -- 3) Peticiones nuevas (máximo 5 por pasada)
-  for r in select * from public.ivao_check where state = 'pending' and req_id is null and next_at <= now() order by created_at limit 5 loop
+  -- 3) Peticiones nuevas. IVAO bloquea la IP si se le pregunta demasiado: solo UNA petición por pasada (máx. 12 a la hora)
+  --    y, si IVAO ha respondido con un error de acceso o de límite (401, 403, 429) en la última media hora, no se pide nada más.
+  if exists (select 1 from public.ivao_check where checked_at > now() - interval '30 minutes' and note ~ 'HTTP (401|403|429)') then return; end if;
+  for r in select * from public.ivao_check where state = 'pending' and req_id is null and next_at <= now() order by created_at limit 1 loop
     select data into d from public.nx_docs where coll = 'log' and id = r.log_id;
     continue when d is null;
     v_dep := to_timestamp((d->>'depTs')::numeric / 1000.0) - interval '2 hours'; v_arr := to_timestamp((d->>'arrTs')::numeric / 1000.0) + interval '2 hours';
