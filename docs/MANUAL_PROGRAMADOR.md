@@ -618,3 +618,6 @@ Corrección (5.20): el tracker de IVAO exige iniciar sesión con la cuenta del p
 
 ### 5.34 Sincronización incremental (pullRows)
 Cada 30 s (y al volver a la pestaña) `cloudPull` descargaba **todos** los `nx_docs` con su `data` (~1,8 MB en producción: flota 966 KB, marca 332 KB y socios 221 KB son fotos y logos en base64). Ahora `pullRows` (src/02b-cloud.js) pide solo `coll,id,updated_at` (unos 200 B por cada 3 documentos) y descarga el `data` de los que cambiaron (por colección, en bloques de 50 ids); los borrados desaparecen de la caché al no estar en la lista. La caché (`CL.rc`) nunca se entrega tal cual: se devuelve una copia profunda para que lo editado o derivado en local no la contamine (cada sincronización parte de lo que hay en la base, como antes). Requiere que `updated_at` se actualice en cada update (trigger de schema.sql). Pendiente de ahorrar: `profiles` y `profile_private` (con fotos) siguen bajándose enteros.
+
+### 5.35 Actividad pública de 90 días (nx_public_activity)
+La tabla «Actividad de los últimos 90 días» y «Últimos vuelos» de la página Pilotos usaba `S.log`, que es privado: un visitante veía 0. La migración 040 crea `nx_public_activity()` (agregados por red y 15 últimos vuelos, sin datos personales); `cloudPull` la guarda en `S.pubact` y `vapActivity()` la usa cuando no hay Logbook.
