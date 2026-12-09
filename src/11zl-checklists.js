@@ -54,11 +54,12 @@ const CKL_FAM=[
 {id:'pb',n:'Pistón bimotor y clásicos de hélice (Baron, Piper, Diamond DA42, DC-3 y similares)|Twin piston and classic prop aircraft (Baron, Piper, Diamond DA42, DC-3 and similar)',b:'PI',ty:'BE58 B58T C310 C337 C414 C404 PA34 PA44 PA31 PAY3 DA42 DA62 DA4N AEST AC11 F406 BE60 B60T BE6G P06T DC3 DC6 DC85 DC86 CONS CONI',
  add:{p4:['Arrancar los motores de uno en uno y comprobar cada uno|Start the engines one at a time and check each one'],p6:['Tener claro qué hacer si falla un motor: velocidad de seguridad y plan|Know what to do on an engine failure: safety speed and plan'],p9:['Evitar aproximaciones con un motor sin práctica previa|Avoid single-engine approaches without prior practice']}},
 {id:'gen',n:'Genérica (cualquier otro avión)|Generic (any other aircraft)',b:'JET',ty:''}];
-const CKL_NOTE='Procedimientos orientativos de NEXORA AIR, redactados con palabras propias a partir de las prácticas habituales. No sustituyen al manual ni a la checklist oficial de tu avión o addon. Solo simulación.|NEXORA AIR guidance procedures, written in our own words from common practice. They do not replace the manual or the official checklist for your aircraft or addon. Simulation only.';
+const CKL_NOTE='Checklists de NEXORA AIR escritas con palabras propias a partir de checklists de referencia de cada avión (la fuente se indica en cada ficha). Solo recogen procedimientos normales: para emergencias y anormales usa el QRH de tu avión. No sustituyen al manual de tu addon. Solo simulación.|NEXORA AIR checklists written in our own words from reference checklists for each aircraft (the source is shown on each sheet). They cover normal procedures only: for emergencies and abnormals use your aircraft QRH. They do not replace your addon manual. Simulation only.';
 const cklT=s=>{const i=s.indexOf('|');return t(s.slice(0,i),s.slice(i+1))};
+const cklI=s=>{const a=s.split('|');if(a.length<3)return esc(cklT(s));const r=a.length>3?t(a[2],a[3]):a[2].split('/').map(c=>CKL_RS[c]?t(...CKL_RS[c].split('|')):c).join(' / ');return esc(t(a[0],a[1]))+' <b class="ckl-r">— '+esc(r)+'</b>'};
 const cklFam=id=>CKL_FAM.find(f=>f.id===id)||CKL_FAM[CKL_FAM.length-1];
 const cklFor=code=>{const c=String(code||'').trim().toUpperCase();if(!c)return null;const f=CKL_FAM.find(x=>x.ty&&(' '+x.ty+' ').includes(' '+c+' '));return f?f.id:'gen'};
-const cklPh=f=>CKL_PH.map(([k,n])=>[k,n,[...(CKL_BASE[f.b][k]||[]),...(((f.add||{})[k])||[])]]);
+const cklPh=f=>f.ph?f.ph.map((p,i)=>['p'+i,p[0],p[1]]):CKL_PH.map(([k,n])=>[k,n,[...(CKL_BASE[f.b][k]||[]),...(((f.add||{})[k])||[])]]);
 const cklS=()=>(ui.ckl=ui.ckl||{f:'a32',q:''});
 const cklKey=f=>'nx_ckl_'+f;
 const cklGet=f=>{try{return JSON.parse(localStorage.getItem(cklKey(f))||'[]')}catch(e){return[]}};
@@ -66,12 +67,12 @@ const cklSet=(f,a)=>{try{localStorage.setItem(cklKey(f),JSON.stringify(a))}catch
 function cklCard(){const s=cklS(),f=cklFam(s.f),ph=cklPh(f),done=new Set(cklGet(f.id)),tot=ph.reduce((n,p)=>n+p[2].length,0);
   const chips=CKL_FAM.map(x=>btn(esc(cklT(x.n).split(' (')[0]),'cklfam',x.id,x.id===f.id?'pri sm':'sm')).join(' ');
   const body=ph.map(([k,n,it],pi)=>{const d=it.filter((_,i)=>done.has(k+'.'+i)).length;
-    return `<details class="ckl-ph"${pi<1?' open':''}><summary><b>${pi+1}. ${esc(cklT(n))}</b> <span class="muted ckl-c" data-p="${k}">${d}/${it.length}</span></summary><div class="stack" style="gap:2px;padding:6px 0 8px">${it.map((x,i)=>`<label class="ckl-i${done.has(k+'.'+i)?' on':''}"><input type="checkbox" data-ckl="${f.id}|${k}.${i}"${done.has(k+'.'+i)?' checked':''}><span>${esc(cklT(x))}</span></label>`).join('')}</div></details>`}).join('');
+    return `<details class="ckl-ph"${pi<1?' open':''}><summary><b>${pi+1}. ${esc(cklT(n))}</b> <span class="muted ckl-c" data-p="${k}">${d}/${it.length}</span></summary><div class="stack" style="gap:2px;padding:6px 0 8px">${it.map((x,i)=>`<label class="ckl-i${done.has(k+'.'+i)?' on':''}"><input type="checkbox" data-ckl="${f.id}|${k}.${i}"${done.has(k+'.'+i)?' checked':''}><span>${cklI(x)}</span></label>`).join('')}</div></details>`}).join('');
   return card(t('Checklists de procedimientos','Procedure checklists'),`<div class="pad stack">
   <p class="muted" style="margin:0">${esc(cklT(CKL_NOTE))}</p>
   <form data-f="cklq" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="q" class="mono" maxlength="4" value="${esc(s.q)}" placeholder="${t('Tipo OACI (A20N, B738…)','ICAO type (A20N, B738…)')}" style="max-width:190px;text-transform:uppercase"><button class="btn sm" type="submit">${t('Buscar familia','Find family')}</button></form>
   <div class="chips" style="gap:6px">${chips}</div>
-  <div><b>${esc(cklT(f.n))}</b>${f.ty?`<div class="muted mono" style="font-size:.8rem;word-break:break-word">${esc(f.ty)}</div>`:''}</div>
+  <div><b>${esc(cklT(f.n))}</b>${f.src?`<div class="muted" style="font-size:.82rem">${t('Fuente','Source')}: ${esc(cklT(f.src))}</div>`:`<div class="muted" style="font-size:.82rem">${t('Guía genérica orientativa, sin documento de referencia de este avión.','Generic guidance, with no reference document for this aircraft.')}</div>`}${f.ty?`<div class="muted mono" style="font-size:.8rem;word-break:break-word">${esc(f.ty)}</div>`:''}</div>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="ckl-bar"><i id="ckl-bar" style="width:${tot?Math.round(done.size*100/tot):0}%"></i></div><span class="muted mono" id="ckl-n">${done.size}/${tot}</span>${btn(t('Reiniciar','Reset'),'cklreset',f.id,'sm')}</div>
   ${body}</div>`)}
 document.addEventListener('change',e=>{const x=e.target;if(!x||!x.matches||!x.matches('input[data-ckl]'))return;
