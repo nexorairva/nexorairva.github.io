@@ -6,7 +6,7 @@ function lmApply(el){const V=lmv(el.dataset.o),s=el.querySelector('svg');if(!s)r
 function lmZoom(el,f,cx,cy){const V=lmv(el.dataset.o),r=el.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,u=V.x+fx*V.w,v=V.y+fy*lmH(V.w);V.w=Math.max(22,Math.min(360,V.w*f));V.x=u-fx*V.w;V.y=v-fy*lmH(V.w);lmClamp(V);lmApply(el)}
 function lmDraw(el){try{el.innerHTML=mapInner(JSON.parse(el.dataset.o))}catch(e){}}
 function lmSelect(el,id,center){const V=lmv(el.dataset.o);V.sel=id||null;if(id&&center&&lmGlobe(el.dataset.o)){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});G.lon=f.pos[1];G.lat=Math.max(-60,Math.min(60,f.pos[0]));G.idle=0}}else if(id&&center){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const p=px(f.pos[0],f.pos[1]);V.w=Math.min(V.w,90);V.x=p[0]-V.w/2;V.y=p[1]-lmH(V.w)/2;lmClamp(V)}}lmDraw(el)}
-document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||el.classList.contains('lmg')||e.target.closest('.lm-leg,.lm-ctl,.lm-info,.lm-att'))return;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||el.classList.contains('lmg')||e.target.closest('.lm-leg,.lm-mode,.lm-ctl,.lm-info,.lm-att'))return;
   if(!lmD||lmD.el!==el)lmD={el,pts:new Map(),moved:false,hit:null,sx:e.clientX,sy:e.clientY};
   if(lmD.pts.size===0){lmD.sx=e.clientX;lmD.sy=e.clientY;lmD.moved=false;const pl=e.target.closest('.pl');lmD.hit=pl?pl.dataset.id:null}else lmD.moved=true;
   lmD.pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
@@ -23,7 +23,7 @@ document.addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closes
   const V=lmv(el.dataset.o),dy=e.deltaY*(e.deltaMode===1?16:1);if(!dy||(!e.ctrlKey&&!e.metaKey&&dy>0&&V.w>=359.9))return;
   e.preventDefault();lmZoom(el,Math.exp(dy*(e.ctrlKey?.0025:.0016)),e.clientX,e.clientY)},{passive:false});
 /* Arrastrar mueve el mapa (ya funcionaba); se avisa una vez para quien no lo sepa */
-document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||el.classList.contains('lmg')||e.target.closest('.lm-leg,.lm-ctl,.lm-info,.lm-att'))return;lmZoom(el,.5,e.clientX,e.clientY)});
+document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('.lmap');if(!el||el.classList.contains('lmg')||e.target.closest('.lm-leg,.lm-mode,.lm-ctl,.lm-info,.lm-att'))return;lmZoom(el,.5,e.clientX,e.clientY)});
 document.addEventListener('keydown',e=>{const pl=e.target.closest&&e.target.closest('.lmap .pl');
   if(pl&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lmSelect(pl.closest('.lmap'),pl.dataset.id,true)}
   else if(e.key==='Escape'){document.querySelectorAll('.lmap').forEach(el=>{if(lmv(el.dataset.o).sel)lmSelect(el,null)})}});
