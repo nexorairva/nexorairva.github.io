@@ -22,7 +22,7 @@ const piracyCard=()=>`<div class="card pad stack nvdoc" id="antipirateria"><div 
 function vapRoster(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
   if(!L.length)return '';const CAP=300,pn=x=>String(x||'').replace(/[^0-9A-Za-z_-]/g,'').slice(0,20),pub=p=>{const q=p.pubnet||{};return{v:pn(p.vatsim||q.v),i:pn(p.ivao||q.i)}},
     nm=p=>{const w=String(p.name||'').trim().split(/\s+/).filter(Boolean);return w.length?esc(w[0])+(w.length>1?' ····':''):''},
-    rows=L.slice(0,CAP).map(p=>{const s=stats(p.id),q=pub(p);return[`<span class="mono">${esc(p.id)}</span>`,nm(p),esc(s.rank.n),q.v?`<span class="mono">${esc(q.v)}</span>`:'',q.i?ivaoLink(q.i):'',p.joined?fd(p.joined):'—','>'+nf(s.h)]});
+    rows=L.slice(0,CAP).map(p=>{const s=stats(p.id),q=pub(p);return[`<span class="mono">${esc(p.id)}</span>`,nm(p),rkTag(s),q.v?`<span class="mono">${esc(q.v)}</span>`:'',q.i?ivaoLink(q.i):'',p.joined?fd(p.joined):'—','>'+nf(s.h)]});
   return card(t('Plantilla de pilotos','Pilot roster'),tbl([t('ID','ID'),t('Piloto','Pilot'),t('Rango','Rank'),'VATSIM','IVAO',t('Alta','Joined'),'>'+t('Horas','Hours')],rows),'')+(L.length>CAP?`<p class="muted">${t('Mostrando '+CAP+' de '+L.length+'.','Showing '+CAP+' of '+L.length+'.')}</p>`:'')}
 /* Actividad de los últimos 90 días e indicativos */
 function vapActivity(){const now=Date.now(),lim=now-90*864e5,L=S.log.filter(e=>e.status==='Completado'&&e.depTs>=lim&&e.depTs<=now),cs=e=>String(e.cs||e.no||'').toUpperCase();
@@ -41,4 +41,5 @@ function platBlock(p){const use=k=>!!p[k.toLowerCase()];
   return `<div class="full"><span class="muted">${t('Plataformas de vuelo','Flight platforms')}</span><small class="muted" style="display:block">${t('Marca las redes donde vuelas e indica tu ID en cada una (al menos un ID es obligatorio). Si cambias un ID, el staff lo verificará.','Tick the networks you fly on and enter your ID for each (at least one ID is required). If you change an ID, staff will verify it.')}</small>
   <div class="stack" style="margin-top:6px">${['VATSIM','IVAO'].map(k=>{const l=k.toLowerCase();return`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="flex-direction:row;align-items:center;gap:6px;min-width:110px"><input id="prof-use-${l}" type="checkbox" name="use_${l}" value="1" ${use(k)?'checked':''}> <b>${k}</b></label><input id="prof-${l}" name="${l}" type="text" inputmode="numeric" pattern="[0-9]{5,8}" maxlength="8" placeholder="${t('ID de '+k,k+' ID')}" value="${esc(p[l]||'')}" style="max-width:180px"></div>`}).join('')}</div>
 </div>`}
-
+/* Rangos de la compañía con su hombrera y las horas necesarias (se ve también en la web pública) */
+function vapRangos(){return card(t('Rangos y hombreras','Ranks and epaulettes'),tbl([t('Rango','Rank'),'>'+t('Horas necesarias','Hours needed')],RANKS.map((r,k)=>[`<span class="rk-t">${epau(k,48)}<span>${esc(t(r[0],r[1]))}</span></span>`,'>'+(k===0?t('Al registrarte','On joining'):nd(rkMin(k))+' h')])))}
