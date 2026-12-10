@@ -656,3 +656,27 @@ El punto y el nombre del aeropuerto van ahora en el mismo grupo escalado (`<g cl
 ### 5.45 Contadores de la portada que suben al verse
 `countUp()` (`src/08c-views.js`) ya no arranca al dibujar la portada: observa cada cifra (`[data-count]`, con `data-cid`) con `IntersectionObserver` y la anima al entrar en pantalla, desde el valor anterior hasta el actual. `CU_DONE` recuerda el último valor animado por cifra, así que los redibujados posteriores muestran la cifra final sin repetir la animación (y con «reducir animaciones» se muestra directa). La línea fina inferior de cada cifra se llena con la variable CSS `--cu` (0→1). Sin migración.
 
+### 5.46 Mural de la comunidad (`vapMural`, portada)
+`vapMural()` (`src/11w-vap.js`) pinta en la portada, tras «Cómo funciona», hasta 12 pilotos activos con avatar grande (personaje, emoji, foto o inicial), nombre de pila (igual que la plantilla pública: sin apellidos), ID y hombrera, con anillo verde si el piloto vuela ahora (`liveFlights`). Usa `.avc` para que `avDeco` no añada un segundo avatar junto a los ID. Si hay más de 12 enlaza a la plantilla completa (`#pilotos`). Sin migración.
+
+### 5.47 Carné: brillo que sigue al ratón, avatar y descarga (`src/11zp-carne.js`)
+El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS `--mx/--my` (brillo `.idc-hol`) y `--tx/--ty` (inclinación de ±4-6°) solo con ratón (`hover:hover`) y sin «reducir animaciones». Si el piloto no tiene foto de carné pero sí avatar, el avatar ocupa el hueco de la foto (`.idc-av`). El botón «Descargar carné» (acción `cdl`, solo en el carné propio) genera con `carnetPng()` un PNG de 1080×680 dibujado en un `<canvas>` (sin librerías): foto, avatar (personaje, emoji o imagen), nombre, ID, rango, hombrera (`epau`), cifras y código de barras; el nombre del archivo es `NEXORA-<ID>.png`. Sin migración.
+
+### 5.48 Celebración al subir de rango (`src/11zq-celebracion.js`)
+`rkCheck()` (envuelve `render`) compara el rango actual del piloto con el último visto en este navegador (`localStorage` `nx_rk_<ID>`). Si es mayor abre `#rkcel` (`rkShow`): ventana con confeti CSS, hombrera anterior → nueva (`epau`), barra hacia el siguiente rango y botón «Descargar carné» (`cdl`). La primera vez en un navegador solo guarda el rango, y no se evalúa hasta que `CL.loaded` (datos de la nube cargados) para no felicitar por un rango antiguo; si el rango baja solo se actualiza el valor. Escape, clic fuera o «Cerrar» la cierran; con «reducir animaciones» no hay confeti. Sin migración.
+
+### 5.49 Línea de tiempo del piloto (`src/11zr-timeline.js`)
+`tlEvents(pid)` recorre los vuelos completados en orden y genera hitos: primer vuelo, primera ruta larga (≥3000 NM), ascenso a cada rango (fecha del vuelo en que se alcanzan las horas de `rkMin`, contando el ajuste positivo de horas), 100/250/500/1000 h, 10k/50k/100k NM y 10/50/100/250 vuelos. `vapTimeline(pid)` los pinta (tarjeta `.tl`) y añade al final el siguiente rango bloqueado. Se muestra en `vPerfil` bajo las medallas. No usa datos nuevos: sin migración.
+
+### 5.50 Pasaporte: mis destinos (`src/11zs-pasaporte.js`)
+`vapPasaporte(pid)` (tarjeta `.pp` en `vPerfil`, sobre la trayectoria) muestra aeropuertos, países, millas y vuelos del piloto, un globo con sus tramos volados y chips «sello» por país (bandera + nº de escalas). Reutiliza el globo de `11zo-globo.js`: el lienzo lleva `data-k='{"pass":"<ID>"}'`; en `glDraw`, si `o.pass`, no se dibujan vuelos en vivo (`F=[]`) y se trazan en dorado los tramos de `ppData(pid)` (vuelos completados, tramos A-B únicos) con sus aeropuertos. El lienzo necesita su propia regla `.pp-g canvas.glc` (position absolute 100 %). Sin migración.
+
+### 5.51 Flota: tarjetas con especificaciones (`acCard`, `src/11zt-flota.js`)
+`acCard` (flota pública y tira de la portada) muestra ahora asientos, alcance (NM) y velocidad (kt) tomados de `TYPES`, y el botón «Volar este avión» (`A.flyac`): fija `ui.fl.type` y lleva a la lista de vuelos (`p-vuelos` con sesión, `operaciones` sin ella), que ya filtraba por tipo. En la tira de portada (`.fleet-s`) se ocultan las especificaciones. La acción vive en `11zt-flota.js` porque `A` se define en `10-actions-forms.js` (después de `06-…`). Sin migración.
+
+### 5.52 Vuelo de bienvenida (globo de la portada)
+En `glDraw` (`src/11zo-globo.js`), solo para la clave `{}` (hero), un avión recorre una a una las rutas de `lmDeco()` (11 s por ruta, aceleración suave, estela lima y puntos de origen/destino). Es decorativo y no depende de vuelos reales. Con «reducir animaciones» queda quieto a mitad de la primera ruta. Sin migración.
+
+### 5.53 Sonidos opcionales (`src/11zu-sonidos.js`)
+Apagados por defecto; ajustes solo en el navegador (`localStorage` `nx_snd`: `on`, `vol`, `ev:{land,res,rank}`). Sonidos sintetizados con WebAudio (`sndPlay(k,force)`: campanilla de cabina, aviso, fanfarria), sin archivos. `sndWatch()` (envuelve `render`) avisa al completarse un vuelo del piloto (+ toast) y al llegar una notificación no leída; empieza a contar tras cargar los datos de la nube, así que no suena al abrir la web. La fanfarria se dispara desde `rkShow` (5.48). Tarjeta «Sonidos» (`vapSonidos`) en `vPerfil`; el volumen usa su propio listener `change` porque el despachador `data-a` solo escucha `click`. Sin migración.
+

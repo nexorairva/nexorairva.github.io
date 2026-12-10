@@ -43,3 +43,10 @@ function platBlock(p){const use=k=>!!p[k.toLowerCase()];
 </div>`}
 /* Rangos de la compañía con su hombrera y las horas necesarias (se ve también en la web pública) */
 function vapRangos(){return card(t('Rangos y hombreras','Ranks and epaulettes'),tbl([t('Rango','Rank'),'>'+t('Horas necesarias','Hours needed')],RANKS.map((r,k)=>[`<span class="rk-t">${epau(k,48)}<span>${esc(t(r[0],r[1]))}</span></span>`,'>'+(k===0?t('Al registrarte','On joining'):nd(rkMin(k))+' h')])))}
+/* Mural de la comunidad (portada): avatar grande, ID, nombre de pila y hombrera; anillo verde si vuela ahora. Mismos datos públicos que la plantilla (sin apellidos ni contacto). */
+function vapMural(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));if(L.length<2)return '';
+  const live=new Set(liveFlights().map(f=>f.pid)),CAP=12,fn=p=>{const w=String(p.name||'').trim().split(/\s+/).filter(Boolean);return w.length?esc(w[0])+(w.length>1?' ····':''):''};
+  const cell=p=>{const s=stats(p.id),h=p.avatar&&typeof avHtml==='function'?avHtml(p.avatar):'',ini=esc(String(p.name||p.id).trim().charAt(0).toUpperCase());
+    return `<div class="mu-c"><div class="mu-av${live.has(p.id)?' live':''}"${live.has(p.id)?` title="${t('Volando ahora','Flying now')}"`:''}>${h||`<span class="mu-ini">${ini}</span>`}</div><b>${fn(p)}</b><span class="mono muted">${esc(p.id)}</span><div class="mu-rk">${epau(s.rank.i,56)}</div></div>`};
+  return `<section class="mural avc" aria-label="${t('Comunidad','Community')}"><div class="mu-h"><h2>${t('La tripulación de ','The crew of ')}<span style="color:var(--lime)">NEXORA AIR</span></h2><span class="muted">${L.length} ${t('pilotos','pilots')}${live.size?' · '+live.size+' '+t('en vuelo ahora','flying now'):''}</span></div><div class="mu-g">${L.slice(0,CAP).map(cell).join('')}</div>${L.length>CAP?`<p class="mu-m"><a class="btn sm" href="#pilotos">${t('Ver toda la plantilla','See the whole roster')} →</a></p>`:''}</section>`}
+

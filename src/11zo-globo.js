@@ -29,7 +29,7 @@ function lmDeco(){if(typeof RT==='undefined'||!RT||!RT.length||!S.ap)return[];if
   const n=Math.min(22,L.length),out=[];for(let i=0;i<n;i++)out.push(L[Math.floor(i*L.length/n)]);_decoN=RT.length+Object.keys(S.ap).length;return _deco=out}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 function glDraw(cv,dt){
-  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=liveFlights().filter(f=>!o.only||f.pid===o.only);
+  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=o.pass?[]:liveFlights().filter(f=>!o.only||f.pid===o.only);
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
@@ -60,9 +60,19 @@ function glDraw(cv,dt){
   X.lineCap='round';
   /* rutas de la compañía (solo portada) */
   if(key==='{}'){X.strokeStyle='rgba(155,224,74,.20)';X.lineWidth=1.1;lmDeco().forEach(r=>trace(arc3(r[0],r[1],0,1,40)))}
+  /* vuelo de bienvenida (solo portada): un avión recorre una a una las rutas de la compañía; con «reducir animaciones» queda quieto a mitad de ruta */
+  if(key==='{}'){const D=lmDeco();if(D.length){const red=lmReduced(),tm=Date.now()/1000,per=11,idx=red?0:Math.floor(tm/per)%D.length,u=red?.5:(tm%per)/per,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,r=D[idx],A0=r[0],B0=r[1],
+    hh=.03+.11*glAng(A0,B0)/Math.PI,q=gcF(A0,B0)(e),P=pr(q[0],q[1],1+hh*Math.sin(Math.PI*e));
+    X.save();X.strokeStyle='#b8f56a';X.lineWidth=2.4;X.shadowColor='#7ED321';X.shadowBlur=10;trace(arc3(A0,B0,0,Math.max(.01,e),48));X.restore();
+    if(P[2]>.04){const q2=gcF(q,B0)(.02),P2=pr(q2[0],q2[1],1+hh*Math.sin(Math.PI*Math.min(1,e+.01))),ang=Math.atan2(P2[0]-P[0],-(P2[1]-P[1])),gl=X.createRadialGradient(P[0],P[1],0,P[0],P[1],20);gl.addColorStop(0,'rgba(184,245,106,.85)');gl.addColorStop(1,'rgba(184,245,106,0)');
+      X.fillStyle=gl;X.beginPath();X.arc(P[0],P[1],20,0,7);X.fill();X.save();X.translate(P[0],P[1]);X.rotate(ang);X.scale(2.1,2.1);X.fillStyle='#fff';X.shadowColor='#7ED321';X.shadowBlur=8;X.fill(new Path2D(PLANE_M));X.restore()}
+    [A0,B0].forEach(c=>{const d=pr(c[0],c[1]);if(d[2]<.04)return;X.fillStyle='rgba(184,245,106,.35)';X.beginPath();X.arc(d[0],d[1],8,0,7);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(d[0],d[1],2.8,0,7);X.fill()})}}
   /* reservas del piloto (mapa del portal) */
   const ap={};
   if(o.trail)S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){X.strokeStyle='rgba(190,240,120,.5)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,48));X.setLineDash([]);ap[r.from]=A;ap[r.to]=B}});
+  /* pasaporte: tramos volados por el piloto y aeropuertos visitados */
+  if(o.pass&&typeof ppData==='function'){const D=ppData(o.pass);X.strokeStyle='rgba(255,210,63,.75)';X.lineWidth=1.6;X.shadowColor='rgba(255,210,63,.6)';X.shadowBlur=6;
+    D.seg.forEach(r=>{const A=geo(r[0]),B=geo(r[1]);if(A&&B){trace(arc3(A,B,0,1,56));ap[r[0]]=A;ap[r[1]]=B}});X.shadowBlur=0}
   /* vuelos */
   const hits=[],plane=new Path2D(PLANE_M);
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const c=GLBC[f.pl]||'#fff',sel=V.sel===f.id,q=f.pos||gcF(A,B)(f.pr);ap[f.from]=A;ap[f.to]=B;

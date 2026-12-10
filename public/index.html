@@ -424,7 +424,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .vr{display:grid;gap:8px}.vr>div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}.vr>div:last-child{border:0;padding:0}.vr b{text-align:right;font-weight:600}
 .top2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:start;margin-bottom:18px}.top2.solo{grid-template-columns:minmax(0,420px)}.top2>.stack{display:flex;flex-direction:column;gap:18px}.top2 .dlive>.card,.top2>.dlive{height:auto}@media(max-width:1000px){.top2,.top2.solo{grid-template-columns:minmax(0,1fr)}}
 .idc{position:relative;overflow:hidden;border-radius:18px;padding:16px 18px 14px;color:#fff;display:flex;flex-direction:column;gap:12px;background:linear-gradient(135deg,#06231A 0%,#0B5E3B 62%,#3F8A0C 100%);box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.12)}
-.idc-hol{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(126,211,33,.14) 42%,rgba(120,200,255,.12) 50%,rgba(255,255,255,.1) 56%,transparent 68%)}
+.idc-hol{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,28%) var(--my,16%),rgba(255,255,255,.22),transparent 42%),linear-gradient(115deg,transparent 30%,rgba(126,211,33,.14) 42%,rgba(120,200,255,.12) 50%,rgba(255,255,255,.1) 56%,transparent 68%)}
 .idc>*{position:relative}.idc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:10px}.idc-brand{display:inline-flex;align-items:center;gap:8px;font:700 .8rem var(--display);letter-spacing:.14em}.idc-t{font:600 .62rem var(--mono);letter-spacing:.18em;color:var(--lime)}
 .idc-body{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:start}.idc-ph{display:flex;flex-direction:column;gap:6px;align-items:stretch}.idc-img{aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:2px solid rgba(255,255,255,.7);background:#0B2A1E;box-shadow:0 6px 16px rgba(0,0,0,.35)}.idc-img img,.idc-img svg{display:block;width:100%;height:100%;object-fit:cover}
 .idc-cam,.idc-del{font:600 .7rem var(--sans,inherit);border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:4px 8px;cursor:pointer}.idc-cam:hover,.idc-del:hover{background:rgba(255,255,255,.22)}.idc-del{background:transparent;border-color:transparent;text-decoration:underline;padding:0}
@@ -466,6 +466,38 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .lmap canvas.glc{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;display:block}.lmap canvas.glc.drag{cursor:grabbing}
 .lmg .lm-ctl{top:50px;bottom:auto}
 @media(max-width:559px){.lmap.lmg{height:400px}.lmg .lm-info{position:absolute;left:8px;right:8px;bottom:8px;width:auto;max-height:42%;overflow:auto;border-radius:14px;border-width:1px;box-shadow:0 10px 30px rgba(0,0,0,.45)}.lm-mode{top:46px;right:auto;left:10px}.lmg .lm-ctl{top:48px}}
+/* ----- Mural de la comunidad (portada) ----- */
+.mural{margin:26px 0}.mu-h{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}.mu-h h2{font-size:1.7rem;margin:0}.mu-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:22px 12px}
+.mu-c{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.mu-c b{font-size:.95rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-c .mono{font-size:.76rem}.mu-rk{margin-top:4px;display:flex;justify-content:center}
+.mu-av{width:84px;height:84px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--bg),0 0 0 5px color-mix(in srgb,var(--lime) 45%,transparent);display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--hero));margin-bottom:6px}.mu-av .nxav{width:100%;height:100%;margin:0;font-size:46px;background:none}.mu-av img.nxav{object-fit:cover}.mu-ini{font:700 2rem var(--display);color:#fff}
+.mu-av.live{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--lime),0 0 18px rgba(126,211,33,.55)}.mu-m{text-align:center;margin-top:20px}
+/* ----- Carné: inclinación suave con ratón y avatar en el hueco de la foto ----- */
+.idc{transform:perspective(900px) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .18s ease-out}
+.idc-av{display:grid;place-items:center;width:100%;height:100%}.idc-av .nxav{width:88%;height:auto;aspect-ratio:1;margin:0;font-size:3.4rem;background:none}.idc-av .nxav svg{width:100%;height:100%;display:block}.idc-av img.nxav{object-fit:cover}
+@media(prefers-reduced-motion:reduce){.idc{transform:none!important}}
+/* ----- Celebración al subir de rango ----- */
+#rkcel{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(2,8,5,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:16px;animation:rkin .25s ease-out}
+.rkc-card{position:relative;z-index:1;width:min(520px,100%);background:var(--surface);color:var(--fg);border:1px solid color-mix(in srgb,var(--lime) 40%,transparent);border-radius:22px;padding:30px 28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(126,211,33,.16)}
+.rkc-card h2{font-size:2rem;margin:6px 0 4px}.rkc-card .lime{color:var(--lime-ink)}.rkc-rk{display:flex;justify-content:center;align-items:center;gap:22px;margin:22px 0 16px}.rkc-rk b{color:var(--lime-ink);font-size:1.6rem}.rkc-old{opacity:.4}.rkc-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.rkc-cf{position:absolute;inset:0;overflow:hidden;pointer-events:none}.rkc-cf i{position:absolute;top:-4vh;left:var(--x);width:9px;height:14px;border-radius:2px;background:var(--c);opacity:0;animation:rkf var(--t) linear var(--d) 1 forwards}
+@keyframes rkf{0%{opacity:1;transform:translate3d(0,0,0) rotate(var(--r))}100%{opacity:.9;transform:translate3d(var(--dx),108vh,0) rotate(calc(var(--r) + 720deg))}}
+@keyframes rkin{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#rkcel{animation:none}}
+/* ----- Línea de tiempo del piloto ----- */
+.tl{margin:14px 0}.tl-l{list-style:none;margin:10px 0 0;padding:0 0 0 22px;position:relative}.tl-l:before{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--lime),color-mix(in srgb,var(--lime) 15%,transparent))}
+.tl-i{display:flex;gap:14px;align-items:flex-start;padding:7px 0;position:relative}.tl-d{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--lime);margin-left:-22px;z-index:1;font-size:1rem}
+.tl-i div{display:flex;flex-direction:column;gap:1px;min-width:0}.tl-i small,.tl-i time{color:var(--muted);font-size:.8rem}.tl-i.rk .tl-d{background:var(--lime);border-color:#d9b44a}.tl-i.rk b{color:var(--lime-ink)}.tl-i.lock{opacity:.6}.tl-i.lock .tl-d{border-style:dashed;border-color:var(--muted)}
+/* ----- Pasaporte ----- */
+.pp{margin:14px 0}.pp-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.pp-k div{background:color-mix(in srgb,var(--lime) 7%,transparent);border-radius:12px;padding:10px;text-align:center}.pp-k b{display:block;font-size:1.5rem;color:var(--lime-ink)}.pp-k span{font-size:.78rem;color:var(--muted)}
+.pp-g canvas.glc{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;display:block}.pp-g canvas.glc.drag{cursor:grabbing}
+.pp-g{position:relative;height:380px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#0a2a1c,#020a06)}.pp-l{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
+.pp-s{display:flex;align-items:center;gap:6px;border:1px dashed color-mix(in srgb,var(--lime) 50%,transparent);border-radius:10px;padding:5px 10px;transform:rotate(-1.2deg)}.pp-s:nth-child(even){transform:rotate(1.2deg)}.pp-s span{font-size:1.3rem}.pp-s small{color:var(--muted)}
+@media(max-width:560px){.pp-k{grid-template-columns:repeat(2,1fr)}.pp-g{height:300px}}
+/* ----- Flota: tarjetas con especificaciones ----- */
+.fc-sp{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 2px;padding:0}.fc-sp li{background:color-mix(in srgb,var(--lime) 7%,transparent);border-radius:10px;padding:7px 4px;text-align:center}.fc-sp b{display:block;font-size:1.05rem;color:var(--lime-ink)}.fc-sp span{font-size:.72rem;color:var(--muted)}.fleet-s .fc-sp,.fleet-s .fc-b .btn:not(.pri){display:none}.fc-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}.fc .in{flex:1}
+.grid>.fc{transition:transform .2s,box-shadow .2s}@media(hover:hover){.grid>.fc:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.28)}}@media(prefers-reduced-motion:reduce){.grid>.fc{transition:none}.grid>.fc:hover{transform:none}}
+/* ----- Sonidos ----- */
+.snd{margin:14px 0}.sn-r{display:flex;flex-direction:row;align-items:center;gap:8px;margin:6px 0}.sn-g{display:grid;gap:2px;margin:4px 0 8px 22px}.sn-v{display:flex;flex-direction:row;align-items:center;gap:12px;max-width:360px}.sn-v input{flex:1}.sn-t{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1267,7 +1299,8 @@ function vCharter(){const p=me(),mine=S.res.filter(r=>r.pilot===p.id&&r.kind==='
   <div class="full"><button class="btn pri" type="submit">${t('Crear vuelo charter','Create charter flight')}</button></div></form>`+
   card(t('Mis charters activos','My active charters'),tbl([t('Ruta','Route'),t('Avión','Aircraft'),t('Estado','Status'),''],mine.map(r=>[rt(r.from,r.to),esc(regLab(r)||TYPES[r.type].n),pill(stateLabel(r),'acc'),btn(t('Abrir vuelo','Open flight'),'case',r.id,'sm')]),t('Aún no has creado ningún charter.','No charters yet.')))}
 const acImg=(a,cls='im')=>a.img&&a.img.length?`<img class="${cls}" src="${esc(a.img[0])}" alt="${esc((TYPES[a.type]||{n:a.type}).n)} ${esc(a.reg)}" loading="lazy">`:`<div class="ph ${cls==='im'?'':'x'}" aria-hidden="true"><img src="${BR().mark||'img/brand-mark.png'}" alt="" style="height:46%;opacity:.45;width:auto"></div>`;
-const acCard=a=>`<div class="card fc">${acImg(a)}<div class="in"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc(((TYPES[a.type]||{mf:''}).mf+' '+(TYPES[a.type]||{n:a.type}).n).trim())}</h3><span class="mono muted">${esc(a.reg)}</span></div><p class="muted">«${esc(a.name)}»</p>${a.desc?`<p>${esc(a.desc)}</p>`:''}${a.img&&a.img.length>1?`<div>${btn(t('Galería','Gallery')+' ('+a.img.length+')','gal',a.reg,'sm')}</div>`:''}</div></div>`;
+const acCard=a=>{const T=TYPES[a.type]||{mf:'',n:a.type},sp=T.seats?`<ul class="fc-sp"><li><b>${nf(T.seats)}</b><span>${t('asientos','seats')}</span></li><li><b>${nf(T.r)}</b><span>${t('alcance NM','range NM')}</span></li><li><b>${nf(T.v)}</b><span>${t('velocidad kt','speed kt')}</span></li></ul>`:'';
+  return `<div class="card fc">${acImg(a)}<div class="in"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc((T.mf+' '+T.n).trim())}</h3><span class="mono muted">${esc(a.reg)}</span></div><p class="muted">«${esc(a.name)}»</p>${a.desc?`<p>${esc(a.desc)}</p>`:''}${sp}<div class="fc-b">${T.seats?`<button class="btn pri sm" type="button" data-a="flyac" data-id="${esc(a.type)}">${t('Volar este avión','Fly this aircraft')}</button>`:''}${a.img&&a.img.length>1?btn(t('Galería','Gallery')+' ('+a.img.length+')','gal',a.reg,'sm'):''}</div></div></div>`};
 const vFlota=()=>head(t('Flota','Fleet'),S.fleet.length+' '+t('aeronaves de Airbus, Boeing y Embraer.','aircraft from Airbus, Boeing and Embraer.'))+`<div class="grid">${S.fleet.map(acCard).join('')}</div>`;
 function vSFlota(){return head(t('Flota','Fleet'),t('Añade o edita aeronaves con fotos y descripción. Aparecen al instante en la web pública.','Add or edit aircraft with photos and a description. They appear instantly on the public site.'),btn(t('Añadir aeronave','Add aircraft'),'fnew','','pri'))+
   card(S.fleet.length+'',tbl([t('Foto','Photo'),t('Registro','Registration'),t('Modelo','Model'),t('Nombre','Name'),t('Descripción','Description'),''],S.fleet.map(a=>[a.img&&a.img.length?`<img src="${esc(a.img[0])}" alt="" style="width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block">`:'<span class="muted">—</span>',`<span class="mono">${esc(a.reg)}</span>`,TYPES[a.type].mf+' '+TYPES[a.type].n,esc(a.name),`<span class="muted">${esc((a.desc||'').slice(0,70))}${(a.desc||'').length>70?'…':''}</span>`,`<span class="nw">${btn(t('Editar','Edit'),'fedit',a.reg,'sm')} ${btn('✕','fdel',a.reg,'bad sm')}</span>`])))}
@@ -1297,7 +1330,7 @@ function vStats(){const p=me(),L=lE(p.id),ps=[['all',t('Histórico','All time')]
   return head(t('Estadísticas','Statistics'),t('Se actualizan en tiempo real con cada vuelo validado.','Updated in real time with every validated flight.'))+card(t('Resumen por periodo','Summary by period'),tbl([t('Métrica','Metric'),...ps.map(x=>'>'+x[1])],rows.map(r=>[r[0],...cols.map(c=>'>'+r[1](c))])))+
   card(t('Actividad mensual de la temporada','Monthly activity this season'),tbl([t('Mes','Month'),'>'+t('Vuelos','Flights'),'>'+t('Horas','Hours'),'>'+t('Millas','Miles')],by.map(k=>[k,'>'+mo[k].length,'>'+nd(metric(mo[k],'hours')),'>'+nf(metric(mo[k],'miles'))])))+
   card(t('Récords personales','Personal records'),tbl([t('Récord','Record'),'>'+t('Valor','Value')],[[t('Vuelo más largo','Longest flight'),'>'+(big?icaoOf(big.from)+'→'+icaoOf(big.to)+' · '+nf(big.nm)+' nm':'—')],[t('Mayor duración','Longest duration'),'>'+(lon?fh(lon.mins):'—')],[t('Mayor distancia en un mes','Most miles in a month'),'>'+(mm?nf(metric(mm[1],'miles'))+' nm':'—')],[t('Más vuelos en un mes','Most flights in a month'),'>'+(mx?mx[1].length:'—')]]))}
-function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+
+function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+(typeof vapPasaporte==='function'?vapPasaporte(p.id):'')+(typeof vapTimeline==='function'?vapTimeline(p.id):'')+(typeof vapSonidos==='function'?vapSonidos():'')+
   `<div class="cols"><form data-f="prof" class="card form pad" style="align-self:stretch"><h2 class="full">${t('Datos y preferencias','Details and preferences')}</h2>${fld('prof','name',t('Nombre','Name'),'text','required maxlength="60"',p.name)}${fld('prof','email','Email','email','required',p.email)}${fld('prof','born',t('Fecha de nacimiento (privada)','Date of birth (private)'),'date',`required min="1900-01-01" max="${bdMax()}"`,p.born||'')}${platBlock(p)}${sel('prof','hub',t('Hub preferido','Preferred hub'),Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>[k,k+' · '+S.ap[k][1]]),p.hub)}
   <div class="full"><span class="muted">${t('Aeronaves favoritas','Favourite aircraft')}</span><small class="muted" style="display:block">${t('Marca los aviones que más te gustan: al buscar vuelo te recomendaremos antes los vuelos que se operan con ellos.','Tick the aircraft you like most: when you search for a flight, we will recommend flights operated with them first.')}</small><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">${Object.keys(TYPES).map(k=>`<label style="flex-direction:row;align-items:center;gap:6px"><input id="prof-ft-${k}" type="checkbox" name="ft" value="${k}" ${p.favT.includes(k)?'checked':''}>${TYPES[k].n}</label>`).join('')}</div></div>
   <div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>
@@ -1596,6 +1629,7 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   ${hitoStrip()}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   ${comoFunciona()}
+  ${typeof vapMural==='function'?vapMural():''}
   ${bienv()}
   ${notamCard()}${dcCard(0)}
   <div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px"><h2 style="margin:0">${t('Nuestra flota','Our fleet')}</h2><a class="btn sm" href="#flota">${t('Ver toda la flota','See the whole fleet')}</a></div>
@@ -1613,7 +1647,7 @@ function pilotCard(p,s){const nx=s.rank.next,pc=nx?Math.min(100,(s.h-s.rank.min)
   f=(a,b)=>'<div><small>'+a+'</small><b>'+b+'</b></div>';
   return `<article class="idc"><div class="idc-hol" aria-hidden="true"></div>
   <header class="idc-top"><span class="idc-brand">${markImg(22)} NEXORA AIR</span><span class="idc-t">${t('CARNÉ DE PILOTO','PILOT ID CARD')}</span></header>
-  <div class="idc-body"><div class="idc-ph"><div class="idc-img">${p.photo?`<img src="${esc(p.photo)}" alt="${t('Foto de ','Photo of ')}${esc(p.name)}">`:sil}</div>${own?`<button class="idc-cam" data-a="pfoto" type="button">${p.photo?t('Cambiar foto','Change photo'):t('Añadir foto','Add photo')}</button><input id="pfoto-in" type="file" accept="image/*" hidden>${p.photo?`<button class="idc-del" data-a="pfotoDel" type="button">${t('Quitar','Remove')}</button>`:''}`:''}</div>
+  <div class="idc-body"><div class="idc-ph"><div class="idc-img">${p.photo?`<img src="${esc(p.photo)}" alt="${t('Foto de ','Photo of ')}${esc(p.name)}">`:(p.avatar&&typeof avHtml==='function'&&avHtml(p.avatar)?`<span class="idc-av">${avHtml(p.avatar)}</span>`:sil)}</div>${own?`<button class="idc-cam" data-a="pfoto" type="button">${p.photo?t('Cambiar foto','Change photo'):t('Añadir foto','Add photo')}</button><input id="pfoto-in" type="file" accept="image/*" hidden>${p.photo?`<button class="idc-del" data-a="pfotoDel" type="button">${t('Quitar','Remove')}</button>`:''}<button class="idc-cam" data-a="cdl" type="button">${t('Descargar carné','Download card')}</button>`:''}</div>
   <div class="idc-info"><div class="idc-nm"><small>${t('NOMBRE','NAME')}</small><h2>${esc(p.name)}</h2></div>
   <div class="idc-g">${f(t('ID DE PILOTO','PILOT ID'),'<span class="mono idc-no">'+esc(p.id)+'</span>')}${f(t('RANGO','RANK'),esc(s.rank.n))}${f(t('MIEMBRO DESDE','MEMBER SINCE'),p.joined?fd(p.joined):'—')}${f(t('ESTADO','STATUS'),stPill(p.status,p))}</div></div></div>
   <div class="idc-rk">${epau(s.rank.i,44)}<div class="idc-pr"><div class="bar"><i style="width:${pc}%"></i></div><small>${nx?t('Te faltan ','You need ')+nd(nx.min-s.h)+' h '+t('para ','for ')+nx.n:t('Rango máximo','Top rank')} · ${t('nivel','level')} ${s.lvl}</small></div></div>
@@ -2950,6 +2984,13 @@ function platBlock(p){const use=k=>!!p[k.toLowerCase()];
 </div>`}
 /* Rangos de la compañía con su hombrera y las horas necesarias (se ve también en la web pública) */
 function vapRangos(){return card(t('Rangos y hombreras','Ranks and epaulettes'),tbl([t('Rango','Rank'),'>'+t('Horas necesarias','Hours needed')],RANKS.map((r,k)=>[`<span class="rk-t">${epau(k,48)}<span>${esc(t(r[0],r[1]))}</span></span>`,'>'+(k===0?t('Al registrarte','On joining'):nd(rkMin(k))+' h')])))}
+/* Mural de la comunidad (portada): avatar grande, ID, nombre de pila y hombrera; anillo verde si vuela ahora. Mismos datos públicos que la plantilla (sin apellidos ni contacto). */
+function vapMural(){const L=S.pilots.filter(p=>p.status==='Active'&&!p.sys).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));if(L.length<2)return '';
+  const live=new Set(liveFlights().map(f=>f.pid)),CAP=12,fn=p=>{const w=String(p.name||'').trim().split(/\s+/).filter(Boolean);return w.length?esc(w[0])+(w.length>1?' ····':''):''};
+  const cell=p=>{const s=stats(p.id),h=p.avatar&&typeof avHtml==='function'?avHtml(p.avatar):'',ini=esc(String(p.name||p.id).trim().charAt(0).toUpperCase());
+    return `<div class="mu-c"><div class="mu-av${live.has(p.id)?' live':''}"${live.has(p.id)?` title="${t('Volando ahora','Flying now')}"`:''}>${h||`<span class="mu-ini">${ini}</span>`}</div><b>${fn(p)}</b><span class="mono muted">${esc(p.id)}</span><div class="mu-rk">${epau(s.rank.i,56)}</div></div>`};
+  return `<section class="mural avc" aria-label="${t('Comunidad','Community')}"><div class="mu-h"><h2>${t('La tripulación de ','The crew of ')}<span style="color:var(--lime)">NEXORA AIR</span></h2><span class="muted">${L.length} ${t('pilotos','pilots')}${live.size?' · '+live.size+' '+t('en vuelo ahora','flying now'):''}</span></div><div class="mu-g">${L.slice(0,CAP).map(cell).join('')}</div>${L.length>CAP?`<p class="mu-m"><a class="btn sm" href="#pilotos">${t('Ver toda la plantilla','See the whole roster')} →</a></p>`:''}</section>`}
+
 /* ----- Centro de operaciones: «Te recomendamos estos vuelos para hoy» (3 a la vez; el botón enseña otros 3) ----- */
 function recList(p){const now=Date.now(),mine=new Set(S.res.filter(r=>r.pilot===p.id&&r.status!=='cancelled'&&r.instId).map(r=>r.instId));
   let L=instances().filter(i=>!i.blocked&&i.free>0&&i.ts>now&&!mine.has(i.id)).sort((a,b)=>score(b,p)-score(a,p));
@@ -4344,7 +4385,7 @@ function lmDeco(){if(typeof RT==='undefined'||!RT||!RT.length||!S.ap)return[];if
   const n=Math.min(22,L.length),out=[];for(let i=0;i<n;i++)out.push(L[Math.floor(i*L.length/n)]);_decoN=RT.length+Object.keys(S.ap).length;return _deco=out}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 function glDraw(cv,dt){
-  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=liveFlights().filter(f=>!o.only||f.pid===o.only);
+  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=o.pass?[]:liveFlights().filter(f=>!o.only||f.pid===o.only);
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
@@ -4375,9 +4416,19 @@ function glDraw(cv,dt){
   X.lineCap='round';
   /* rutas de la compañía (solo portada) */
   if(key==='{}'){X.strokeStyle='rgba(155,224,74,.20)';X.lineWidth=1.1;lmDeco().forEach(r=>trace(arc3(r[0],r[1],0,1,40)))}
+  /* vuelo de bienvenida (solo portada): un avión recorre una a una las rutas de la compañía; con «reducir animaciones» queda quieto a mitad de ruta */
+  if(key==='{}'){const D=lmDeco();if(D.length){const red=lmReduced(),tm=Date.now()/1000,per=11,idx=red?0:Math.floor(tm/per)%D.length,u=red?.5:(tm%per)/per,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,r=D[idx],A0=r[0],B0=r[1],
+    hh=.03+.11*glAng(A0,B0)/Math.PI,q=gcF(A0,B0)(e),P=pr(q[0],q[1],1+hh*Math.sin(Math.PI*e));
+    X.save();X.strokeStyle='#b8f56a';X.lineWidth=2.4;X.shadowColor='#7ED321';X.shadowBlur=10;trace(arc3(A0,B0,0,Math.max(.01,e),48));X.restore();
+    if(P[2]>.04){const q2=gcF(q,B0)(.02),P2=pr(q2[0],q2[1],1+hh*Math.sin(Math.PI*Math.min(1,e+.01))),ang=Math.atan2(P2[0]-P[0],-(P2[1]-P[1])),gl=X.createRadialGradient(P[0],P[1],0,P[0],P[1],20);gl.addColorStop(0,'rgba(184,245,106,.85)');gl.addColorStop(1,'rgba(184,245,106,0)');
+      X.fillStyle=gl;X.beginPath();X.arc(P[0],P[1],20,0,7);X.fill();X.save();X.translate(P[0],P[1]);X.rotate(ang);X.scale(2.1,2.1);X.fillStyle='#fff';X.shadowColor='#7ED321';X.shadowBlur=8;X.fill(new Path2D(PLANE_M));X.restore()}
+    [A0,B0].forEach(c=>{const d=pr(c[0],c[1]);if(d[2]<.04)return;X.fillStyle='rgba(184,245,106,.35)';X.beginPath();X.arc(d[0],d[1],8,0,7);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(d[0],d[1],2.8,0,7);X.fill()})}}
   /* reservas del piloto (mapa del portal) */
   const ap={};
   if(o.trail)S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){X.strokeStyle='rgba(190,240,120,.5)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,48));X.setLineDash([]);ap[r.from]=A;ap[r.to]=B}});
+  /* pasaporte: tramos volados por el piloto y aeropuertos visitados */
+  if(o.pass&&typeof ppData==='function'){const D=ppData(o.pass);X.strokeStyle='rgba(255,210,63,.75)';X.lineWidth=1.6;X.shadowColor='rgba(255,210,63,.6)';X.shadowBlur=6;
+    D.seg.forEach(r=>{const A=geo(r[0]),B=geo(r[1]);if(A&&B){trace(arc3(A,B,0,1,56));ap[r[0]]=A;ap[r[1]]=B}});X.shadowBlur=0}
   /* vuelos */
   const hits=[],plane=new Path2D(PLANE_M);
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const c=GLBC[f.pl]||'#fff',sel=V.sel===f.id,q=f.pos||gcF(A,B)(f.pr);ap[f.from]=A;ap[f.to]=B;
@@ -4418,6 +4469,134 @@ document.addEventListener('pointerup',glEnd);document.addEventListener('pointerc
 document.addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(!G)return;const dy=e.deltaY*(e.deltaMode===1?16:1);if(!dy)return;
   if(!e.ctrlKey&&!e.metaKey&&dy>0&&G.k<=.601)return;e.preventDefault();G.k=Math.max(.6,Math.min(2.4,G.k*Math.exp(-dy*(e.ctrlKey?.0025:.0016))));G.idle=0},{passive:false});
 document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(G){G.k=Math.min(2.4,G.k*1.4);G.idle=0}});
+/* ===== Carné de piloto: brillo holográfico que sigue al puntero y descarga como imagen ===== */
+/* Brillo + ligera inclinación solo con ratón (hover) y sin «reducir animaciones» */
+(function(){let on=null;const ok=()=>{try{return matchMedia('(hover:hover)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}};
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ok())return;const c=e.target.closest&&e.target.closest('.idc');if(!c){if(on){on.style.removeProperty('--mx');on.style.removeProperty('--my');on.style.removeProperty('--tx');on.style.removeProperty('--ty');on=null}return}
+    on=c;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',(x*100).toFixed(1)+'%');c.style.setProperty('--my',(y*100).toFixed(1)+'%');c.style.setProperty('--tx',((y-.5)*-6).toFixed(2)+'deg');c.style.setProperty('--ty',((x-.5)*8).toFixed(2)+'deg')});
+  document.addEventListener('pointerleave',()=>{if(on){on.style.removeProperty('--mx');on.style.removeProperty('--my');on.style.removeProperty('--tx');on.style.removeProperty('--ty');on=null}},true)})();
+/* Imagen PNG del carné (1080×680) dibujada en un canvas: sin librerías */
+const cdImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const cdRR=(X,x,y,w,h,r)=>{X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath()};
+async function carnetPng(p){const s=stats(p.id),W=1080,H=680,c=document.createElement('canvas');c.width=W;c.height=H;const X=c.getContext('2d');
+  let g=X.createLinearGradient(0,0,W,H);g.addColorStop(0,'#06231A');g.addColorStop(.62,'#0B5E3B');g.addColorStop(1,'#3F8A0C');cdRR(X,0,0,W,H,44);X.fillStyle=g;X.fill();X.save();cdRR(X,0,0,W,H,44);X.clip();
+  g=X.createLinearGradient(0,0,W,H);g.addColorStop(.3,'rgba(255,255,255,0)');g.addColorStop(.46,'rgba(126,211,33,.16)');g.addColorStop(.52,'rgba(255,255,255,.14)');g.addColorStop(.7,'rgba(255,255,255,0)');X.fillStyle=g;X.fillRect(0,0,W,H);X.restore();
+  X.strokeStyle='rgba(255,255,255,.14)';X.lineWidth=2;cdRR(X,1,1,W-2,H-2,44);X.stroke();
+  const mk=await cdImg('img/brand-mark.png');if(mk)X.drawImage(mk,52,40,50,50);
+  X.fillStyle='#fff';X.font='800 34px Inter,system-ui,sans-serif';X.textBaseline='alphabetic';X.fillText('NEXORA AIR',112,78);
+  X.textAlign='right';X.font='600 22px ui-monospace,Menlo,monospace';X.fillStyle='#D7EEDF';X.fillText(t('CARNÉ DE PILOTO','PILOT ID CARD').split('').join(String.fromCharCode(8202)),W-52,76);X.textAlign='left';
+  X.strokeStyle='rgba(255,255,255,.2)';X.beginPath();X.moveTo(52,108);X.lineTo(W-52,108);X.stroke();
+  /* foto / avatar */
+  const bx=52,by=134,bw=270,bh=360;X.save();cdRR(X,bx,by,bw,bh,26);X.fillStyle='rgba(255,255,255,.09)';X.fill();X.clip();
+  const v=typeof avOk==='function'?avOk(p.avatar):null;let im=null;
+  if(p.photo)im=await cdImg(p.photo);
+  if(im){const k=Math.max(bw/im.width,bh/im.height),w=im.width*k,h=im.height*k;X.drawImage(im,bx+(bw-w)/2,by+(bh-h)/2,w,h)}
+  else if(v&&v.n){const a=await cdImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(AVN.nxSvg(v.n,256)));if(a)X.drawImage(a,bx+7,by+(bh-256)/2,256,256)}
+  else if(v&&v.i){const a=await cdImg(v.i);if(a){X.save();X.beginPath();X.arc(bx+bw/2,by+bh/2,120,0,7);X.clip();X.drawImage(a,bx+bw/2-120,by+bh/2-120,240,240);X.restore()}}
+  else if(v&&v.e){X.font='150px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';X.fillText(v.e,bx+bw/2,by+bh/2);X.textAlign='left';X.textBaseline='alphabetic'}
+  else{X.fillStyle='rgba(255,255,255,.28)';X.beginPath();X.arc(bx+bw/2,by+150,62,0,7);X.fill();X.beginPath();X.moveTo(bx+20,by+bh);X.bezierCurveTo(bx+20,by+250,bx+90,by+222,bx+bw/2,by+222);X.bezierCurveTo(bx+bw-90,by+222,bx+bw-20,by+250,bx+bw-20,by+bh);X.fill()}
+  X.restore();
+  /* datos */
+  const L=(txt,x,y)=>{X.font='600 18px ui-monospace,Menlo,monospace';X.fillStyle='#B8DCC6';X.fillText(txt.split('').join(String.fromCharCode(8202)),x,y)};
+  L(t('NOMBRE','NAME'),360,160);let fs=52,nm=String(p.name||'');X.font='800 '+fs+'px Inter,system-ui,sans-serif';while(X.measureText(nm).width>668&&fs>28){fs-=2;X.font='800 '+fs+'px Inter,system-ui,sans-serif'}X.fillStyle='#fff';X.fillText(nm,360,216);
+  L(t('ID DE PILOTO','PILOT ID'),360,262);X.font='800 58px ui-monospace,Menlo,monospace';X.fillStyle='#E9FFC9';X.fillText(String(p.id),360,322);
+  L(t('RANGO','RANK'),360,372);X.font='700 34px Inter,system-ui,sans-serif';X.fillStyle='#fff';X.fillText(s.rank.n,360,414);
+  L(t('MIEMBRO DESDE','MEMBER SINCE'),360,456);X.font='600 28px Inter,system-ui,sans-serif';X.fillStyle='#fff';X.fillText(p.joined?fd(p.joined):'—',360,490);
+  const ep=await cdImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(epau(s.rank.i,200).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')));if(ep)X.drawImage(ep,W-52-200,140,200,100);
+  /* cifras */
+  X.fillStyle='rgba(255,255,255,.1)';[[nd(s.h),'h'],[String(s.fl),t('vuelos','flights')],[nf(s.nm),'nm'],[nf(s.pts),'pts']].forEach((q,i)=>{const x=52+i*249;cdRR(X,x,524,233,76,16);X.fillStyle='rgba(255,255,255,.1)';X.fill();X.fillStyle='#fff';X.font='800 36px Inter,system-ui,sans-serif';X.fillText(q[0],x+18,570);const w=X.measureText(q[0]).width;X.font='600 20px Inter,system-ui,sans-serif';X.fillStyle='#B8DCC6';X.fillText(q[1],x+26+w,570)});
+  /* código de barras */
+  let h=7;String(p.id).split('').forEach(ch=>{h=(h*31+ch.charCodeAt(0))>>>0});X.fillStyle='rgba(255,255,255,.85)';let x=52;for(let i=0;i<46;i++){h=(h*1103515245+12345)>>>0;const w=1+(h>>>16)%4;X.fillRect(x,624,w,32);x+=w+2+((h>>>8)%3)}
+  X.font='500 16px Inter,system-ui,sans-serif';X.fillStyle='#D7EEDF';X.textAlign='right';X.fillText(t('Solo simulación. No válido para vuelo real.','Simulation only. Not valid for real flight.'),W-52,646);X.textAlign='left';
+  return c}
+Object.assign(A,{cdl:async()=>{const p=me();if(!p)return;try{const c=await carnetPng(p);c.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='NEXORA-'+String(p.id).replace(/[^A-Za-z0-9_-]/g,'')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(t('Carné descargado','Card downloaded'))},'image/png')}catch(e){toast(t('No se pudo crear la imagen','Could not create the image'))}}});
+/* ===== Celebración al subir de rango =====
+   Se recuerda en este navegador el último rango visto de cada piloto (localStorage «nx_rk_<ID>»). Al detectar uno mayor se abre una ventana con confeti
+   y las dos hombreras (antes → ahora). La primera vez en un navegador solo se guarda (no se felicita por un rango antiguo) y no se evalúa hasta que
+   los datos de la nube están cargados. Con «reducir animaciones» no hay confeti. */
+const RKC=id=>'nx_rk_'+String(id).replace(/[^A-Za-z0-9_-]/g,'');
+function rkCheck(){try{const p=S.session&&typeof me==='function'?me():null;if(!p||p.status!=='Active'||(CL.on&&!CL.loaded)||document.getElementById('rkcel'))return;
+  const i=stats(p.id).rank.i;let o=null;try{o=localStorage.getItem(RKC(p.id))}catch(e){}const set=v=>{try{localStorage.setItem(RKC(p.id),String(v))}catch(e){}};
+  if(o===null||!isFinite(+o)){set(i);return}const prev=+o;if(i>prev){set(i);rkShow(prev,i,p)}else if(i<prev)set(i)}catch(e){}}
+function rkShow(prev,i,p){const s=stats(p.id),nx=s.rank.next,red=(()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}})(),
+  C=['#7ED321','#FFD23F','#38BDF8','#FB7185','#FFFFFF','#FF9F1C'],cf=red?'':[...Array(70)].map((_,k)=>`<i style="--x:${(k*37)%100}%;--dx:${((k*53)%160)-80}px;--d:${((k*29)%24)/10}s;--t:${3+(k%5)*.5}s;--c:${C[k%6]};--r:${(k*47)%360}deg"></i>`).join(''),
+  el=document.createElement('div');el.id='rkcel';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',t('Has subido de rango','You ranked up'));
+  const nm=t(RANKS[i][0],RANKS[i][1]),pc=nx?Math.min(100,(s.h-s.rank.min)/(nx.min-s.rank.min)*100):100;
+  el.innerHTML=`<div class="rkc-cf" aria-hidden="true">${cf}</div><div class="rkc-card"><span class="eyebrow">${t('¡ENHORABUENA!','CONGRATULATIONS!')}</span><h2>${t('Has subido a ','You are now ')}<span class="lime">${esc(nm)}</span></h2><p class="muted">${nd(s.h)} ${t('horas de vuelo','flight hours')}</p>
+    <div class="rkc-rk"><span class="rkc-old">${epau(prev,96)}</span><b aria-hidden="true">→</b><span>${epau(i,96)}</span></div>
+    <div class="bar"><i style="width:${pc}%"></i></div><p class="muted" style="font-size:.85rem">${nx?t('Siguiente: ','Next: ')+esc(nx.n)+' · '+t('te faltan ','you need ')+nd(Math.max(0,nx.min-s.h))+' h':t('Has alcanzado el rango máximo','You reached the top rank')}</p>
+    <div class="rkc-b">${typeof A.cdl==='function'?`<button class="btn pri" data-a="cdl" type="button">${t('Descargar carné','Download card')}</button>`:''}<button class="btn" data-a="rkcx" type="button">${t('Cerrar','Close')}</button></div></div>`;
+  document.body.appendChild(el);if(typeof sndPlay==='function')sndPlay('rank');const b=el.querySelector('[data-a=rkcx]');if(b)b.focus()}
+Object.assign(A,{rkcx:()=>{const e=document.getElementById('rkcel');if(e)e.remove()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')A.rkcx()});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='rkcel')A.rkcx()});
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{rkCheck()}catch(e){}return r}}
+/* ===== Línea de tiempo del piloto =====
+   Hitos calculados solo con los vuelos completados (sin datos nuevos): primer vuelo, primera ruta larga (≥3000 NM), cada ascenso de rango
+   (fecha del vuelo en que se alcanzan las horas del rango), múltiplos de horas/vuelos/millas y el siguiente rango (bloqueado). */
+function tlEvents(pid){const s=stats(pid),L=s.L.slice().sort((a,b)=>a.depTs-b.depTs),ev=[],fm=n=>nd(n),ad=s.ad>0?s.ad:0;let h=ad,nm=0,rk=0,lg=false,ap=new Set(),fN=0;
+  const ST=[100,250,500,1000],NM=[10000,50000,100000],FL=[10,50,100,250];const hd=new Set(),nd2=new Set(),fd=new Set();
+  L.forEach((e,k)=>{h+=e.mins/60;nm+=e.nm;fN++;const d=e.depTs,r=`${e.from}→${e.to}`;
+    if(k===0)ev.push({ts:d,ic:'✈',t:t('Primer vuelo','First flight'),d:r+' · '+fm(e.nm)+' NM'});
+    if(!lg&&e.nm>=3000){lg=true;ev.push({ts:d,ic:'🌍',t:t('Primera ruta larga','First long-haul route'),d:r+' · '+fm(e.nm)+' NM'})}
+    for(let i=rk+1;i<RANKS.length;i++)if(h>=rkMin(i)){rk=i;ev.push({ts:d,ic:'⭐',t:t('Ascenso a ','Promoted to ')+t(RANKS[i][0],RANKS[i][1]),d:fm(rkMin(i))+' h',rk:i})}
+    ST.forEach(x=>{if(h>=x&&!hd.has(x)){hd.add(x);ev.push({ts:d,ic:'⏱',t:fm(x)+t(' horas de vuelo',' flight hours'),d:''})}});
+    NM.forEach(x=>{if(nm>=x&&!nd2.has(x)){nd2.add(x);ev.push({ts:d,ic:'📏',t:fm(x)+t(' millas náuticas',' nautical miles'),d:''})}});
+    FL.forEach(x=>{if(fN>=x&&!fd.has(x)){fd.add(x);ev.push({ts:d,ic:'🛬',t:fm(x)+t(' vuelos completados',' completed flights'),d:''})}})});
+  return{ev:ev.sort((a,b)=>a.ts-b.ts),s}}
+function vapTimeline(pid){const {ev,s}=tlEvents(pid),nx=s.rank.next;if(!ev.length&&!nx)return'';
+  const it=ev.map(e=>`<li class="tl-i${e.rk!=null?' rk':''}"><span class="tl-d" aria-hidden="true">${e.ic}</span><div><b>${esc(e.t)}</b>${e.d?`<small>${esc(e.d)}</small>`:''}<time>${fd(e.ts)}</time></div></li>`).join(''),
+    lock=nx?`<li class="tl-i lock"><span class="tl-d" aria-hidden="true">🔒</span><div><b>${t('Siguiente: ','Next: ')+esc(nx.n)}</b><small>${t('Te faltan ','You need ')+nd(Math.max(0,nx.min-s.h))} h</small></div></li>`:'';
+  return `<section class="card pad tl" aria-label="${t('Mi trayectoria','My journey')}"><h2>${t('Mi trayectoria','My journey')}</h2><ol class="tl-l">${it}${lock}</ol></section>`}
+/* ===== Pasaporte: mis destinos =====
+   Globo (el mismo módulo del mapa en vivo, clave {"pass":"<ID>"}) con los aeropuertos visitados y los tramos volados, más cifras y «sellos» por país.
+   Solo usa vuelos completados: sin datos nuevos. */
+const ppFlag=c=>/^[A-Za-z]{2}$/.test(c||'')?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0))):'🏳';
+function ppData(pid){const L=stats(pid).L,seg=new Map(),aps=new Map();
+  L.forEach(e=>{const k=[e.from,e.to].sort().join('-');seg.set(k,(seg.get(k)||0)+1);[e.from,e.to].forEach(c=>aps.set(c,(aps.get(c)||0)+1))});
+  const cs=new Map();aps.forEach((n,c)=>{const a=S.ap[c],cc=a&&a[2];if(cc)cs.set(cc,(cs.get(cc)||0)+n)});
+  return{L,seg:[...seg.keys()].map(k=>k.split('-')),aps,cs}}
+function vapPasaporte(pid){const d=ppData(pid),s=stats(pid);if(!d.L.length)return'';
+  const key=JSON.stringify({pass:pid}),top=[...d.cs.entries()].sort((a,b)=>b[1]-a[1]),
+    st=top.map(([c,n])=>`<li class="pp-s" title="${esc(c)} · ${n} ${t('escalas','calls')}"><span aria-hidden="true">${ppFlag(c)}</span><b>${esc(c)}</b><small>${n}</small></li>`).join('');
+  return `<section class="card pad pp" aria-label="${t('Mi pasaporte','My passport')}"><h2>${t('Mi pasaporte','My passport')}</h2>
+    <div class="pp-k"><div><b>${d.aps.size}</b><span>${t('aeropuertos','airports')}</span></div><div><b>${d.cs.size}</b><span>${t('países','countries')}</span></div><div><b>${nf(s.nm)}</b><span>${t('millas náuticas','nautical miles')}</span></div><div><b>${s.fl}</b><span>${t('vuelos','flights')}</span></div></div>
+    <div class="pp-g"><canvas class="glc" data-k='${esc(key)}' role="img" aria-label="${t('Globo con mis destinos y rutas volados','Globe with my visited destinations and routes')}"></canvas></div>
+    <ul class="pp-l">${st}</ul></section>`}
+/* Flota: «Volar este avión» filtra la lista de vuelos por el tipo de aeronave y lleva a ella (portal si hay sesión, web pública si no). */
+Object.assign(A,{flyac:id=>{ui.fl.type=id;go(S.session?'p-vuelos':'operaciones')}});
+/* ===== Sonidos opcionales =====
+   Apagados por defecto. Ajustes solo de este navegador (localStorage «nx_snd»: on, vol 0-100, ev:{land,res,rank} = 0/1). Se sintetizan con WebAudio (sin archivos).
+   - land: al completarse un vuelo del piloto (campanilla de cabina + aviso)
+   - res:  al llegar una notificación nueva
+   - rank: fanfarria al subir de rango (llamada desde rkShow)
+   Los contadores se inician en la primera evaluación con datos cargados, para no sonar al abrir la web. */
+const SND_D={on:0,vol:60,ev:{land:1,res:1,rank:1}};
+const sndCfg=()=>{try{const c=JSON.parse(localStorage.getItem('nx_snd')||'null')||{};return{on:c.on?1:0,vol:isFinite(+c.vol)?Math.max(0,Math.min(100,+c.vol)):SND_D.vol,ev:Object.assign({},SND_D.ev,c.ev||{})}}catch(e){return JSON.parse(JSON.stringify(SND_D))}};
+const sndSave=c=>{try{localStorage.setItem('nx_snd',JSON.stringify(c))}catch(e){}};
+let _sx=null;
+function sndTone(f,t0,d,g,ty){const X=_sx;const o=X.createOscillator(),a=X.createGain();o.type=ty||'sine';o.frequency.value=f;a.gain.setValueAtTime(0,X.currentTime+t0);a.gain.linearRampToValueAtTime(g,X.currentTime+t0+.02);a.gain.exponentialRampToValueAtTime(.0001,X.currentTime+t0+d);o.connect(a);a.connect(X.destination);o.start(X.currentTime+t0);o.stop(X.currentTime+t0+d+.05)}
+function sndPlay(k,force){try{const c=sndCfg();if(!force&&(!c.on||!c.ev[k]))return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!_sx)_sx=new AC();if(_sx.state==='suspended')_sx.resume();const v=c.vol/100*.35;if(v<=0)return;
+  if(k==='land'){sndTone(880,0,.9,v);sndTone(660,.45,1.1,v)}                       /* «ding-dong» de cabina */
+  else if(k==='res'){sndTone(1046,0,.35,v*.8,'triangle')}                              /* aviso breve */
+  else if(k==='rank'){[523,659,784,1046].forEach((f,i)=>sndTone(f,i*.14,.5,v,'triangle'));sndTone(1046,.6,1.2,v,'triangle')}}catch(e){}}
+function sndWatch(){try{const p=S.session&&typeof me==='function'?me():null;if(!p||(CL.on&&!CL.loaded))return;
+  const nl=lE(p.id).length,nn=(S.notes||[]).filter(n=>n.to===p.id&&!n.read).length,W=sndWatch.w||(sndWatch.w={});
+  if(W.id!==p.id){W.id=p.id;W.nl=nl;W.nn=nn;return}
+  if(nl>W.nl){sndPlay('land');if(sndCfg().on&&sndCfg().ev.land&&typeof toast==='function')toast(t('Aterrizaje registrado ✈','Landing logged ✈'))}
+  if(nn>W.nn)sndPlay('res');W.nl=nl;W.nn=nn}catch(e){}}
+function vapSonidos(){const c=sndCfg(),ck=(k,tx)=>`<label class="sn-r"><input type="checkbox" data-a="sndev" data-id="${k}" ${c.ev[k]?'checked':''} ${c.on?'':'disabled'}> ${tx}</label>`;
+  return `<section class="card pad snd" aria-label="${t('Sonidos','Sounds')}"><h2>${t('Sonidos','Sounds')}</h2><p class="muted">${t('Opcionales y apagados por defecto. Se guardan solo en este navegador.','Optional and off by default. Saved only in this browser.')}</p>
+    <label class="sn-r"><input type="checkbox" data-a="sndon" ${c.on?'checked':''}> <b>${t('Activar sonidos','Enable sounds')}</b></label>
+    <div class="sn-g">${ck('land',t('Aterrizaje (campanilla de cabina)','Landing (cabin chime)'))}${ck('res',t('Aviso nuevo','New notice'))}${ck('rank',t('Subida de rango (fanfarria)','Rank-up (fanfare)'))}</div>
+    <label class="sn-v">${t('Volumen','Volume')}<input type="range" min="0" max="100" step="5" value="${c.vol}" id="snd-vol" ${c.on?'':'disabled'} aria-label="${t('Volumen','Volume')}"></label>
+    <div class="sn-t">${['land','res','rank'].map(k=>`<button class="btn sm" type="button" data-a="sndtest" data-id="${k}">${t('Probar: ','Test: ')+({land:t('aterrizaje','landing'),res:t('aviso','notice'),rank:t('rango','rank')})[k]}</button>`).join(' ')}</div></section>`}
+Object.assign(A,{
+  sndon:(id,el)=>{const c=sndCfg();c.on=el.checked?1:0;sndSave(c);if(c.on)sndPlay('res',true);render()},
+  sndev:(id,el)=>{const c=sndCfg();c.ev[id]=el.checked?1:0;sndSave(c)},
+  sndtest:id=>sndPlay(id,true)});
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.id==='snd-vol'){const c=sndCfg();c.vol=+x.value;sndSave(c);sndPlay('res',true)}});
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{sndWatch()}catch(e){}return r}}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
