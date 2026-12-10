@@ -656,3 +656,6 @@ El punto y el nombre del aeropuerto van ahora en el mismo grupo escalado (`<g cl
 ### 5.45 Contadores de la portada que suben al verse
 `countUp()` (`src/08c-views.js`) ya no arranca al dibujar la portada: observa cada cifra (`[data-count]`, con `data-cid`) con `IntersectionObserver` y la anima al entrar en pantalla, desde el valor anterior hasta el actual. `CU_DONE` recuerda el último valor animado por cifra, así que los redibujados posteriores muestran la cifra final sin repetir la animación (y con «reducir animaciones» se muestra directa). La línea fina inferior de cada cifra se llena con la variable CSS `--cu` (0→1). Sin migración.
 
+### 5.46 Mural de la comunidad (`vapMural`, portada)
+`vapMural()` (`src/11w-vap.js`) pinta en la portada, tras «Cómo funciona», hasta 12 pilotos activos con avatar grande (personaje, emoji, foto o inicial), nombre de pila (igual que la plantilla pública: sin apellidos), ID y hombrera, con anillo verde si el piloto vuela ahora (`liveFlights`). Usa `.avc` para que `avDeco` no añada un segundo avatar junto a los ID. Si hay más de 12 enlaza a la plantilla completa (`#pilotos`). Sin migración.
+
