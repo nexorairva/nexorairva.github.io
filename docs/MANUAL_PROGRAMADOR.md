@@ -680,3 +680,6 @@ En `glDraw` (`src/11zo-globo.js`), solo para la clave `{}` (hero), un avión rec
 ### 5.53 Sonidos opcionales (`src/11zu-sonidos.js`)
 Apagados por defecto; ajustes solo en el navegador (`localStorage` `nx_snd`: `on`, `vol`, `ev:{land,res,rank}`). Sonidos sintetizados con WebAudio (`sndPlay(k,force)`: campanilla de cabina, aviso, fanfarria), sin archivos. `sndWatch()` (envuelve `render`) avisa al completarse un vuelo del piloto (+ toast) y al llegar una notificación no leída; empieza a contar tras cargar los datos de la nube, así que no suena al abrir la web. La fanfarria se dispara desde `rkShow` (5.48). Tarjeta «Sonidos» (`vapSonidos`) en `vPerfil`; el volumen usa su propio listener `change` porque el despachador `data-a` solo escucha `click`. Sin migración.
 
+### 5.54 Selector de avatar en Perfil
+`avCard(p)` (personajes Nexora, emojis, subir foto, quitar) se muestra ahora en `vPerfil` bajo las medallas; antes colgaba debajo del carné en el portal (`pilotCard`). El carné sigue ahí con su botón de descarga. Sin migración.
+
