@@ -60,6 +60,13 @@ function glDraw(cv,dt){
   X.lineCap='round';
   /* rutas de la compañía (solo portada) */
   if(key==='{}'){X.strokeStyle='rgba(155,224,74,.20)';X.lineWidth=1.1;lmDeco().forEach(r=>trace(arc3(r[0],r[1],0,1,40)))}
+  /* vuelo de bienvenida (solo portada): un avión recorre una a una las rutas de la compañía; con «reducir animaciones» queda quieto a mitad de ruta */
+  if(key==='{}'){const D=lmDeco();if(D.length){const red=lmReduced(),tm=Date.now()/1000,per=11,idx=red?0:Math.floor(tm/per)%D.length,u=red?.5:(tm%per)/per,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,r=D[idx],A0=r[0],B0=r[1],
+    hh=.03+.11*glAng(A0,B0)/Math.PI,q=gcF(A0,B0)(e),P=pr(q[0],q[1],1+hh*Math.sin(Math.PI*e));
+    X.save();X.strokeStyle='#b8f56a';X.lineWidth=2.4;X.shadowColor='#7ED321';X.shadowBlur=10;trace(arc3(A0,B0,0,Math.max(.01,e),48));X.restore();
+    if(P[2]>.04){const q2=gcF(q,B0)(.02),P2=pr(q2[0],q2[1],1+hh*Math.sin(Math.PI*Math.min(1,e+.01))),ang=Math.atan2(P2[0]-P[0],-(P2[1]-P[1])),gl=X.createRadialGradient(P[0],P[1],0,P[0],P[1],20);gl.addColorStop(0,'rgba(184,245,106,.85)');gl.addColorStop(1,'rgba(184,245,106,0)');
+      X.fillStyle=gl;X.beginPath();X.arc(P[0],P[1],20,0,7);X.fill();X.save();X.translate(P[0],P[1]);X.rotate(ang);X.scale(2.1,2.1);X.fillStyle='#fff';X.shadowColor='#7ED321';X.shadowBlur=8;X.fill(new Path2D(PLANE_M));X.restore()}
+    [A0,B0].forEach(c=>{const d=pr(c[0],c[1]);if(d[2]<.04)return;X.fillStyle='rgba(184,245,106,.35)';X.beginPath();X.arc(d[0],d[1],8,0,7);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(d[0],d[1],2.8,0,7);X.fill()})}}
   /* reservas del piloto (mapa del portal) */
   const ap={};
   if(o.trail)S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){X.strokeStyle='rgba(190,240,120,.5)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,48));X.setLineDash([]);ap[r.from]=A;ap[r.to]=B}});

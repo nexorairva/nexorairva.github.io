@@ -674,3 +674,6 @@ El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS 
 ### 5.51 Flota: tarjetas con especificaciones (`acCard`, `src/11zt-flota.js`)
 `acCard` (flota pública y tira de la portada) muestra ahora asientos, alcance (NM) y velocidad (kt) tomados de `TYPES`, y el botón «Volar este avión» (`A.flyac`): fija `ui.fl.type` y lleva a la lista de vuelos (`p-vuelos` con sesión, `operaciones` sin ella), que ya filtraba por tipo. En la tira de portada (`.fleet-s`) se ocultan las especificaciones. La acción vive en `11zt-flota.js` porque `A` se define en `10-actions-forms.js` (después de `06-…`). Sin migración.
 
+### 5.52 Vuelo de bienvenida (globo de la portada)
+En `glDraw` (`src/11zo-globo.js`), solo para la clave `{}` (hero), un avión recorre una a una las rutas de `lmDeco()` (11 s por ruta, aceleración suave, estela lima y puntos de origen/destino). Es decorativo y no depende de vuelos reales. Con «reducir animaciones» queda quieto a mitad de la primera ruta. Sin migración.
+
