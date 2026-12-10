@@ -496,6 +496,8 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 /* ----- Flota: tarjetas con especificaciones ----- */
 .fc-sp{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 2px;padding:0}.fc-sp li{background:color-mix(in srgb,var(--lime) 7%,transparent);border-radius:10px;padding:7px 4px;text-align:center}.fc-sp b{display:block;font-size:1.05rem;color:var(--lime-ink)}.fc-sp span{font-size:.72rem;color:var(--muted)}.fleet-s .fc-sp,.fleet-s .fc-b .btn:not(.pri){display:none}.fc-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}.fc .in{flex:1}
 .grid>.fc{transition:transform .2s,box-shadow .2s}@media(hover:hover){.grid>.fc:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.28)}}@media(prefers-reduced-motion:reduce){.grid>.fc{transition:none}.grid>.fc:hover{transform:none}}
+/* ----- Sonidos ----- */
+.snd{margin:14px 0}.sn-r{display:flex;flex-direction:row;align-items:center;gap:8px;margin:6px 0}.sn-g{display:grid;gap:2px;margin:4px 0 8px 22px}.sn-v{display:flex;flex-direction:row;align-items:center;gap:12px;max-width:360px}.sn-v input{flex:1}.sn-t{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1328,7 +1330,7 @@ function vStats(){const p=me(),L=lE(p.id),ps=[['all',t('Histórico','All time')]
   return head(t('Estadísticas','Statistics'),t('Se actualizan en tiempo real con cada vuelo validado.','Updated in real time with every validated flight.'))+card(t('Resumen por periodo','Summary by period'),tbl([t('Métrica','Metric'),...ps.map(x=>'>'+x[1])],rows.map(r=>[r[0],...cols.map(c=>'>'+r[1](c))])))+
   card(t('Actividad mensual de la temporada','Monthly activity this season'),tbl([t('Mes','Month'),'>'+t('Vuelos','Flights'),'>'+t('Horas','Hours'),'>'+t('Millas','Miles')],by.map(k=>[k,'>'+mo[k].length,'>'+nd(metric(mo[k],'hours')),'>'+nf(metric(mo[k],'miles'))])))+
   card(t('Récords personales','Personal records'),tbl([t('Récord','Record'),'>'+t('Valor','Value')],[[t('Vuelo más largo','Longest flight'),'>'+(big?icaoOf(big.from)+'→'+icaoOf(big.to)+' · '+nf(big.nm)+' nm':'—')],[t('Mayor duración','Longest duration'),'>'+(lon?fh(lon.mins):'—')],[t('Mayor distancia en un mes','Most miles in a month'),'>'+(mm?nf(metric(mm[1],'miles'))+' nm':'—')],[t('Más vuelos en un mes','Most flights in a month'),'>'+(mx?mx[1].length:'—')]]))}
-function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+(typeof vapPasaporte==='function'?vapPasaporte(p.id):'')+(typeof vapTimeline==='function'?vapTimeline(p.id):'')+
+function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+(typeof vapPasaporte==='function'?vapPasaporte(p.id):'')+(typeof vapTimeline==='function'?vapTimeline(p.id):'')+(typeof vapSonidos==='function'?vapSonidos():'')+
   `<div class="cols"><form data-f="prof" class="card form pad" style="align-self:stretch"><h2 class="full">${t('Datos y preferencias','Details and preferences')}</h2>${fld('prof','name',t('Nombre','Name'),'text','required maxlength="60"',p.name)}${fld('prof','email','Email','email','required',p.email)}${fld('prof','born',t('Fecha de nacimiento (privada)','Date of birth (private)'),'date',`required min="1900-01-01" max="${bdMax()}"`,p.born||'')}${platBlock(p)}${sel('prof','hub',t('Hub preferido','Preferred hub'),Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>[k,k+' · '+S.ap[k][1]]),p.hub)}
   <div class="full"><span class="muted">${t('Aeronaves favoritas','Favourite aircraft')}</span><small class="muted" style="display:block">${t('Marca los aviones que más te gustan: al buscar vuelo te recomendaremos antes los vuelos que se operan con ellos.','Tick the aircraft you like most: when you search for a flight, we will recommend flights operated with them first.')}</small><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">${Object.keys(TYPES).map(k=>`<label style="flex-direction:row;align-items:center;gap:6px"><input id="prof-ft-${k}" type="checkbox" name="ft" value="${k}" ${p.favT.includes(k)?'checked':''}>${TYPES[k].n}</label>`).join('')}</div></div>
   <div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>
@@ -4524,7 +4526,7 @@ function rkShow(prev,i,p){const s=stats(p.id),nx=s.rank.next,red=(()=>{try{retur
     <div class="rkc-rk"><span class="rkc-old">${epau(prev,96)}</span><b aria-hidden="true">→</b><span>${epau(i,96)}</span></div>
     <div class="bar"><i style="width:${pc}%"></i></div><p class="muted" style="font-size:.85rem">${nx?t('Siguiente: ','Next: ')+esc(nx.n)+' · '+t('te faltan ','you need ')+nd(Math.max(0,nx.min-s.h))+' h':t('Has alcanzado el rango máximo','You reached the top rank')}</p>
     <div class="rkc-b">${typeof A.cdl==='function'?`<button class="btn pri" data-a="cdl" type="button">${t('Descargar carné','Download card')}</button>`:''}<button class="btn" data-a="rkcx" type="button">${t('Cerrar','Close')}</button></div></div>`;
-  document.body.appendChild(el);const b=el.querySelector('[data-a=rkcx]');if(b)b.focus()}
+  document.body.appendChild(el);if(typeof sndPlay==='function')sndPlay('rank');const b=el.querySelector('[data-a=rkcx]');if(b)b.focus()}
 Object.assign(A,{rkcx:()=>{const e=document.getElementById('rkcel');if(e)e.remove()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')A.rkcx()});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='rkcel')A.rkcx()});
@@ -4563,6 +4565,38 @@ function vapPasaporte(pid){const d=ppData(pid),s=stats(pid);if(!d.L.length)retur
     <ul class="pp-l">${st}</ul></section>`}
 /* Flota: «Volar este avión» filtra la lista de vuelos por el tipo de aeronave y lleva a ella (portal si hay sesión, web pública si no). */
 Object.assign(A,{flyac:id=>{ui.fl.type=id;go(S.session?'p-vuelos':'operaciones')}});
+/* ===== Sonidos opcionales =====
+   Apagados por defecto. Ajustes solo de este navegador (localStorage «nx_snd»: on, vol 0-100, ev:{land,res,rank} = 0/1). Se sintetizan con WebAudio (sin archivos).
+   - land: al completarse un vuelo del piloto (campanilla de cabina + aviso)
+   - res:  al llegar una notificación nueva
+   - rank: fanfarria al subir de rango (llamada desde rkShow)
+   Los contadores se inician en la primera evaluación con datos cargados, para no sonar al abrir la web. */
+const SND_D={on:0,vol:60,ev:{land:1,res:1,rank:1}};
+const sndCfg=()=>{try{const c=JSON.parse(localStorage.getItem('nx_snd')||'null')||{};return{on:c.on?1:0,vol:isFinite(+c.vol)?Math.max(0,Math.min(100,+c.vol)):SND_D.vol,ev:Object.assign({},SND_D.ev,c.ev||{})}}catch(e){return JSON.parse(JSON.stringify(SND_D))}};
+const sndSave=c=>{try{localStorage.setItem('nx_snd',JSON.stringify(c))}catch(e){}};
+let _sx=null;
+function sndTone(f,t0,d,g,ty){const X=_sx;const o=X.createOscillator(),a=X.createGain();o.type=ty||'sine';o.frequency.value=f;a.gain.setValueAtTime(0,X.currentTime+t0);a.gain.linearRampToValueAtTime(g,X.currentTime+t0+.02);a.gain.exponentialRampToValueAtTime(.0001,X.currentTime+t0+d);o.connect(a);a.connect(X.destination);o.start(X.currentTime+t0);o.stop(X.currentTime+t0+d+.05)}
+function sndPlay(k,force){try{const c=sndCfg();if(!force&&(!c.on||!c.ev[k]))return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!_sx)_sx=new AC();if(_sx.state==='suspended')_sx.resume();const v=c.vol/100*.35;if(v<=0)return;
+  if(k==='land'){sndTone(880,0,.9,v);sndTone(660,.45,1.1,v)}                       /* «ding-dong» de cabina */
+  else if(k==='res'){sndTone(1046,0,.35,v*.8,'triangle')}                              /* aviso breve */
+  else if(k==='rank'){[523,659,784,1046].forEach((f,i)=>sndTone(f,i*.14,.5,v,'triangle'));sndTone(1046,.6,1.2,v,'triangle')}}catch(e){}}
+function sndWatch(){try{const p=S.session&&typeof me==='function'?me():null;if(!p||(CL.on&&!CL.loaded))return;
+  const nl=lE(p.id).length,nn=(S.notes||[]).filter(n=>n.to===p.id&&!n.read).length,W=sndWatch.w||(sndWatch.w={});
+  if(W.id!==p.id){W.id=p.id;W.nl=nl;W.nn=nn;return}
+  if(nl>W.nl){sndPlay('land');if(sndCfg().on&&sndCfg().ev.land&&typeof toast==='function')toast(t('Aterrizaje registrado ✈','Landing logged ✈'))}
+  if(nn>W.nn)sndPlay('res');W.nl=nl;W.nn=nn}catch(e){}}
+function vapSonidos(){const c=sndCfg(),ck=(k,tx)=>`<label class="sn-r"><input type="checkbox" data-a="sndev" data-id="${k}" ${c.ev[k]?'checked':''} ${c.on?'':'disabled'}> ${tx}</label>`;
+  return `<section class="card pad snd" aria-label="${t('Sonidos','Sounds')}"><h2>${t('Sonidos','Sounds')}</h2><p class="muted">${t('Opcionales y apagados por defecto. Se guardan solo en este navegador.','Optional and off by default. Saved only in this browser.')}</p>
+    <label class="sn-r"><input type="checkbox" data-a="sndon" ${c.on?'checked':''}> <b>${t('Activar sonidos','Enable sounds')}</b></label>
+    <div class="sn-g">${ck('land',t('Aterrizaje (campanilla de cabina)','Landing (cabin chime)'))}${ck('res',t('Aviso nuevo','New notice'))}${ck('rank',t('Subida de rango (fanfarria)','Rank-up (fanfare)'))}</div>
+    <label class="sn-v">${t('Volumen','Volume')}<input type="range" min="0" max="100" step="5" value="${c.vol}" id="snd-vol" ${c.on?'':'disabled'} aria-label="${t('Volumen','Volume')}"></label>
+    <div class="sn-t">${['land','res','rank'].map(k=>`<button class="btn sm" type="button" data-a="sndtest" data-id="${k}">${t('Probar: ','Test: ')+({land:t('aterrizaje','landing'),res:t('aviso','notice'),rank:t('rango','rank')})[k]}</button>`).join(' ')}</div></section>`}
+Object.assign(A,{
+  sndon:(id,el)=>{const c=sndCfg();c.on=el.checked?1:0;sndSave(c);if(c.on)sndPlay('res',true);render()},
+  sndev:(id,el)=>{const c=sndCfg();c.ev[id]=el.checked?1:0;sndSave(c)},
+  sndtest:id=>sndPlay(id,true)});
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.id==='snd-vol'){const c=sndCfg();c.vol=+x.value;sndSave(c);sndPlay('res',true)}});
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{sndWatch()}catch(e){}return r}}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
