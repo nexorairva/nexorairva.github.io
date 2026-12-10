@@ -424,7 +424,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .vr{display:grid;gap:8px}.vr>div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}.vr>div:last-child{border:0;padding:0}.vr b{text-align:right;font-weight:600}
 .top2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:start;margin-bottom:18px}.top2.solo{grid-template-columns:minmax(0,420px)}.top2>.stack{display:flex;flex-direction:column;gap:18px}.top2 .dlive>.card,.top2>.dlive{height:auto}@media(max-width:1000px){.top2,.top2.solo{grid-template-columns:minmax(0,1fr)}}
 .idc{position:relative;overflow:hidden;border-radius:18px;padding:16px 18px 14px;color:#fff;display:flex;flex-direction:column;gap:12px;background:linear-gradient(135deg,#06231A 0%,#0B5E3B 62%,#3F8A0C 100%);box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.12)}
-.idc-hol{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(126,211,33,.14) 42%,rgba(120,200,255,.12) 50%,rgba(255,255,255,.1) 56%,transparent 68%)}
+.idc-hol{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,28%) var(--my,16%),rgba(255,255,255,.22),transparent 42%),linear-gradient(115deg,transparent 30%,rgba(126,211,33,.14) 42%,rgba(120,200,255,.12) 50%,rgba(255,255,255,.1) 56%,transparent 68%)}
 .idc>*{position:relative}.idc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:10px}.idc-brand{display:inline-flex;align-items:center;gap:8px;font:700 .8rem var(--display);letter-spacing:.14em}.idc-t{font:600 .62rem var(--mono);letter-spacing:.18em;color:var(--lime)}
 .idc-body{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:start}.idc-ph{display:flex;flex-direction:column;gap:6px;align-items:stretch}.idc-img{aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:2px solid rgba(255,255,255,.7);background:#0B2A1E;box-shadow:0 6px 16px rgba(0,0,0,.35)}.idc-img img,.idc-img svg{display:block;width:100%;height:100%;object-fit:cover}
 .idc-cam,.idc-del{font:600 .7rem var(--sans,inherit);border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:4px 8px;cursor:pointer}.idc-cam:hover,.idc-del:hover{background:rgba(255,255,255,.22)}.idc-del{background:transparent;border-color:transparent;text-decoration:underline;padding:0}
@@ -471,6 +471,10 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .mu-c{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.mu-c b{font-size:.95rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-c .mono{font-size:.76rem}.mu-rk{margin-top:4px;display:flex;justify-content:center}
 .mu-av{width:84px;height:84px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--bg),0 0 0 5px color-mix(in srgb,var(--lime) 45%,transparent);display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--hero));margin-bottom:6px}.mu-av .nxav{width:100%;height:100%;margin:0;font-size:46px;background:none}.mu-av img.nxav{object-fit:cover}.mu-ini{font:700 2rem var(--display);color:#fff}
 .mu-av.live{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--lime),0 0 18px rgba(126,211,33,.55)}.mu-m{text-align:center;margin-top:20px}
+/* ----- Carné: inclinación suave con ratón y avatar en el hueco de la foto ----- */
+.idc{transform:perspective(900px) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .18s ease-out}
+.idc-av{display:grid;place-items:center;width:100%;height:100%}.idc-av .nxav{width:88%;height:auto;aspect-ratio:1;margin:0;font-size:3.4rem;background:none}.idc-av .nxav svg{width:100%;height:100%;display:block}.idc-av img.nxav{object-fit:cover}
+@media(prefers-reduced-motion:reduce){.idc{transform:none!important}}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1619,7 +1623,7 @@ function pilotCard(p,s){const nx=s.rank.next,pc=nx?Math.min(100,(s.h-s.rank.min)
   f=(a,b)=>'<div><small>'+a+'</small><b>'+b+'</b></div>';
   return `<article class="idc"><div class="idc-hol" aria-hidden="true"></div>
   <header class="idc-top"><span class="idc-brand">${markImg(22)} NEXORA AIR</span><span class="idc-t">${t('CARNÉ DE PILOTO','PILOT ID CARD')}</span></header>
-  <div class="idc-body"><div class="idc-ph"><div class="idc-img">${p.photo?`<img src="${esc(p.photo)}" alt="${t('Foto de ','Photo of ')}${esc(p.name)}">`:sil}</div>${own?`<button class="idc-cam" data-a="pfoto" type="button">${p.photo?t('Cambiar foto','Change photo'):t('Añadir foto','Add photo')}</button><input id="pfoto-in" type="file" accept="image/*" hidden>${p.photo?`<button class="idc-del" data-a="pfotoDel" type="button">${t('Quitar','Remove')}</button>`:''}`:''}</div>
+  <div class="idc-body"><div class="idc-ph"><div class="idc-img">${p.photo?`<img src="${esc(p.photo)}" alt="${t('Foto de ','Photo of ')}${esc(p.name)}">`:(p.avatar&&typeof avHtml==='function'&&avHtml(p.avatar)?`<span class="idc-av">${avHtml(p.avatar)}</span>`:sil)}</div>${own?`<button class="idc-cam" data-a="pfoto" type="button">${p.photo?t('Cambiar foto','Change photo'):t('Añadir foto','Add photo')}</button><input id="pfoto-in" type="file" accept="image/*" hidden>${p.photo?`<button class="idc-del" data-a="pfotoDel" type="button">${t('Quitar','Remove')}</button>`:''}<button class="idc-cam" data-a="cdl" type="button">${t('Descargar carné','Download card')}</button>`:''}</div>
   <div class="idc-info"><div class="idc-nm"><small>${t('NOMBRE','NAME')}</small><h2>${esc(p.name)}</h2></div>
   <div class="idc-g">${f(t('ID DE PILOTO','PILOT ID'),'<span class="mono idc-no">'+esc(p.id)+'</span>')}${f(t('RANGO','RANK'),esc(s.rank.n))}${f(t('MIEMBRO DESDE','MEMBER SINCE'),p.joined?fd(p.joined):'—')}${f(t('ESTADO','STATUS'),stPill(p.status,p))}</div></div></div>
   <div class="idc-rk">${epau(s.rank.i,44)}<div class="idc-pr"><div class="bar"><i style="width:${pc}%"></i></div><small>${nx?t('Te faltan ','You need ')+nd(nx.min-s.h)+' h '+t('para ','for ')+nx.n:t('Rango máximo','Top rank')} · ${t('nivel','level')} ${s.lvl}</small></div></div>
@@ -4431,6 +4435,47 @@ document.addEventListener('pointerup',glEnd);document.addEventListener('pointerc
 document.addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(!G)return;const dy=e.deltaY*(e.deltaMode===1?16:1);if(!dy)return;
   if(!e.ctrlKey&&!e.metaKey&&dy>0&&G.k<=.601)return;e.preventDefault();G.k=Math.max(.6,Math.min(2.4,G.k*Math.exp(-dy*(e.ctrlKey?.0025:.0016))));G.idle=0},{passive:false});
 document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(G){G.k=Math.min(2.4,G.k*1.4);G.idle=0}});
+/* ===== Carné de piloto: brillo holográfico que sigue al puntero y descarga como imagen ===== */
+/* Brillo + ligera inclinación solo con ratón (hover) y sin «reducir animaciones» */
+(function(){let on=null;const ok=()=>{try{return matchMedia('(hover:hover)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}};
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ok())return;const c=e.target.closest&&e.target.closest('.idc');if(!c){if(on){on.style.removeProperty('--mx');on.style.removeProperty('--my');on.style.removeProperty('--tx');on.style.removeProperty('--ty');on=null}return}
+    on=c;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',(x*100).toFixed(1)+'%');c.style.setProperty('--my',(y*100).toFixed(1)+'%');c.style.setProperty('--tx',((y-.5)*-6).toFixed(2)+'deg');c.style.setProperty('--ty',((x-.5)*8).toFixed(2)+'deg')});
+  document.addEventListener('pointerleave',()=>{if(on){on.style.removeProperty('--mx');on.style.removeProperty('--my');on.style.removeProperty('--tx');on.style.removeProperty('--ty');on=null}},true)})();
+/* Imagen PNG del carné (1080×680) dibujada en un canvas: sin librerías */
+const cdImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const cdRR=(X,x,y,w,h,r)=>{X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath()};
+async function carnetPng(p){const s=stats(p.id),W=1080,H=680,c=document.createElement('canvas');c.width=W;c.height=H;const X=c.getContext('2d');
+  let g=X.createLinearGradient(0,0,W,H);g.addColorStop(0,'#06231A');g.addColorStop(.62,'#0B5E3B');g.addColorStop(1,'#3F8A0C');cdRR(X,0,0,W,H,44);X.fillStyle=g;X.fill();X.save();cdRR(X,0,0,W,H,44);X.clip();
+  g=X.createLinearGradient(0,0,W,H);g.addColorStop(.3,'rgba(255,255,255,0)');g.addColorStop(.46,'rgba(126,211,33,.16)');g.addColorStop(.52,'rgba(255,255,255,.14)');g.addColorStop(.7,'rgba(255,255,255,0)');X.fillStyle=g;X.fillRect(0,0,W,H);X.restore();
+  X.strokeStyle='rgba(255,255,255,.14)';X.lineWidth=2;cdRR(X,1,1,W-2,H-2,44);X.stroke();
+  const mk=await cdImg('img/brand-mark.png');if(mk)X.drawImage(mk,52,40,50,50);
+  X.fillStyle='#fff';X.font='800 34px Inter,system-ui,sans-serif';X.textBaseline='alphabetic';X.fillText('NEXORA AIR',112,78);
+  X.textAlign='right';X.font='600 22px ui-monospace,Menlo,monospace';X.fillStyle='#D7EEDF';X.fillText(t('CARNÉ DE PILOTO','PILOT ID CARD').split('').join(String.fromCharCode(8202)),W-52,76);X.textAlign='left';
+  X.strokeStyle='rgba(255,255,255,.2)';X.beginPath();X.moveTo(52,108);X.lineTo(W-52,108);X.stroke();
+  /* foto / avatar */
+  const bx=52,by=134,bw=270,bh=360;X.save();cdRR(X,bx,by,bw,bh,26);X.fillStyle='rgba(255,255,255,.09)';X.fill();X.clip();
+  const v=typeof avOk==='function'?avOk(p.avatar):null;let im=null;
+  if(p.photo)im=await cdImg(p.photo);
+  if(im){const k=Math.max(bw/im.width,bh/im.height),w=im.width*k,h=im.height*k;X.drawImage(im,bx+(bw-w)/2,by+(bh-h)/2,w,h)}
+  else if(v&&v.n){const a=await cdImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(AVN.nxSvg(v.n,256)));if(a)X.drawImage(a,bx+7,by+(bh-256)/2,256,256)}
+  else if(v&&v.i){const a=await cdImg(v.i);if(a){X.save();X.beginPath();X.arc(bx+bw/2,by+bh/2,120,0,7);X.clip();X.drawImage(a,bx+bw/2-120,by+bh/2-120,240,240);X.restore()}}
+  else if(v&&v.e){X.font='150px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';X.fillText(v.e,bx+bw/2,by+bh/2);X.textAlign='left';X.textBaseline='alphabetic'}
+  else{X.fillStyle='rgba(255,255,255,.28)';X.beginPath();X.arc(bx+bw/2,by+150,62,0,7);X.fill();X.beginPath();X.moveTo(bx+20,by+bh);X.bezierCurveTo(bx+20,by+250,bx+90,by+222,bx+bw/2,by+222);X.bezierCurveTo(bx+bw-90,by+222,bx+bw-20,by+250,bx+bw-20,by+bh);X.fill()}
+  X.restore();
+  /* datos */
+  const L=(txt,x,y)=>{X.font='600 18px ui-monospace,Menlo,monospace';X.fillStyle='#B8DCC6';X.fillText(txt.split('').join(String.fromCharCode(8202)),x,y)};
+  L(t('NOMBRE','NAME'),360,160);let fs=52,nm=String(p.name||'');X.font='800 '+fs+'px Inter,system-ui,sans-serif';while(X.measureText(nm).width>668&&fs>28){fs-=2;X.font='800 '+fs+'px Inter,system-ui,sans-serif'}X.fillStyle='#fff';X.fillText(nm,360,216);
+  L(t('ID DE PILOTO','PILOT ID'),360,262);X.font='800 58px ui-monospace,Menlo,monospace';X.fillStyle='#E9FFC9';X.fillText(String(p.id),360,322);
+  L(t('RANGO','RANK'),360,372);X.font='700 34px Inter,system-ui,sans-serif';X.fillStyle='#fff';X.fillText(s.rank.n,360,414);
+  L(t('MIEMBRO DESDE','MEMBER SINCE'),360,456);X.font='600 28px Inter,system-ui,sans-serif';X.fillStyle='#fff';X.fillText(p.joined?fd(p.joined):'—',360,490);
+  const ep=await cdImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(epau(s.rank.i,200).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')));if(ep)X.drawImage(ep,W-52-200,140,200,100);
+  /* cifras */
+  X.fillStyle='rgba(255,255,255,.1)';[[nd(s.h),'h'],[String(s.fl),t('vuelos','flights')],[nf(s.nm),'nm'],[nf(s.pts),'pts']].forEach((q,i)=>{const x=52+i*249;cdRR(X,x,524,233,76,16);X.fillStyle='rgba(255,255,255,.1)';X.fill();X.fillStyle='#fff';X.font='800 36px Inter,system-ui,sans-serif';X.fillText(q[0],x+18,570);const w=X.measureText(q[0]).width;X.font='600 20px Inter,system-ui,sans-serif';X.fillStyle='#B8DCC6';X.fillText(q[1],x+26+w,570)});
+  /* código de barras */
+  let h=7;String(p.id).split('').forEach(ch=>{h=(h*31+ch.charCodeAt(0))>>>0});X.fillStyle='rgba(255,255,255,.85)';let x=52;for(let i=0;i<46;i++){h=(h*1103515245+12345)>>>0;const w=1+(h>>>16)%4;X.fillRect(x,624,w,32);x+=w+2+((h>>>8)%3)}
+  X.font='500 16px Inter,system-ui,sans-serif';X.fillStyle='#D7EEDF';X.textAlign='right';X.fillText(t('Solo simulación. No válido para vuelo real.','Simulation only. Not valid for real flight.'),W-52,646);X.textAlign='left';
+  return c}
+Object.assign(A,{cdl:async()=>{const p=me();if(!p)return;try{const c=await carnetPng(p);c.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='NEXORA-'+String(p.id).replace(/[^A-Za-z0-9_-]/g,'')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(t('Carné descargado','Card downloaded'))},'image/png')}catch(e){toast(t('No se pudo crear la imagen','Could not create the image'))}}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

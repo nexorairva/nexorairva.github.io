@@ -659,3 +659,6 @@ El punto y el nombre del aeropuerto van ahora en el mismo grupo escalado (`<g cl
 ### 5.46 Mural de la comunidad (`vapMural`, portada)
 `vapMural()` (`src/11w-vap.js`) pinta en la portada, tras «Cómo funciona», hasta 12 pilotos activos con avatar grande (personaje, emoji, foto o inicial), nombre de pila (igual que la plantilla pública: sin apellidos), ID y hombrera, con anillo verde si el piloto vuela ahora (`liveFlights`). Usa `.avc` para que `avDeco` no añada un segundo avatar junto a los ID. Si hay más de 12 enlaza a la plantilla completa (`#pilotos`). Sin migración.
 
+### 5.47 Carné: brillo que sigue al ratón, avatar y descarga (`src/11zp-carne.js`)
+El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS `--mx/--my` (brillo `.idc-hol`) y `--tx/--ty` (inclinación de ±4-6°) solo con ratón (`hover:hover`) y sin «reducir animaciones». Si el piloto no tiene foto de carné pero sí avatar, el avatar ocupa el hueco de la foto (`.idc-av`). El botón «Descargar carné» (acción `cdl`, solo en el carné propio) genera con `carnetPng()` un PNG de 1080×680 dibujado en un `<canvas>` (sin librerías): foto, avatar (personaje, emoji o imagen), nombre, ID, rango, hombrera (`epau`), cifras y código de barras; el nombre del archivo es `NEXORA-<ID>.png`. Sin migración.
+
