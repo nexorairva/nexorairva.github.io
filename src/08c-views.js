@@ -38,6 +38,7 @@ function vInicio(){const ops=Object.keys(S.ap),g=gstats(),fl=liveFlights();
   ${hitoStrip()}
   ${card(t('Salidas','Departures'),`<div class="pad">${board(boardRows(10))}</div>`,`<a class="btn sm" href="#operaciones">${t('Ver todos los vuelos','See all flights')}</a>`)}
   ${comoFunciona()}
+  ${typeof vapMural==='function'?vapMural():''}
   ${bienv()}
   ${notamCard()}${dcCard(0)}
   <div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px"><h2 style="margin:0">${t('Nuestra flota','Our fleet')}</h2><a class="btn sm" href="#flota">${t('Ver toda la flota','See the whole fleet')}</a></div>
