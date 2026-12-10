@@ -29,7 +29,7 @@ function lmDeco(){if(typeof RT==='undefined'||!RT||!RT.length||!S.ap)return[];if
   const n=Math.min(22,L.length),out=[];for(let i=0;i<n;i++)out.push(L[Math.floor(i*L.length/n)]);_decoN=RT.length+Object.keys(S.ap).length;return _deco=out}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 function glDraw(cv,dt){
-  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=liveFlights().filter(f=>!o.only||f.pid===o.only);
+  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=o.pass?[]:liveFlights().filter(f=>!o.only||f.pid===o.only);
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
@@ -63,6 +63,9 @@ function glDraw(cv,dt){
   /* reservas del piloto (mapa del portal) */
   const ap={};
   if(o.trail)S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){X.strokeStyle='rgba(190,240,120,.5)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,48));X.setLineDash([]);ap[r.from]=A;ap[r.to]=B}});
+  /* pasaporte: tramos volados por el piloto y aeropuertos visitados */
+  if(o.pass&&typeof ppData==='function'){const D=ppData(o.pass);X.strokeStyle='rgba(255,210,63,.75)';X.lineWidth=1.6;X.shadowColor='rgba(255,210,63,.6)';X.shadowBlur=6;
+    D.seg.forEach(r=>{const A=geo(r[0]),B=geo(r[1]);if(A&&B){trace(arc3(A,B,0,1,56));ap[r[0]]=A;ap[r[1]]=B}});X.shadowBlur=0}
   /* vuelos */
   const hits=[],plane=new Path2D(PLANE_M);
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const c=GLBC[f.pl]||'#fff',sel=V.sel===f.id,q=f.pos||gcF(A,B)(f.pr);ap[f.from]=A;ap[f.to]=B;
