@@ -4392,7 +4392,7 @@ function glDraw(cv,dt){
 let GL_T=0;function glFrame(now){requestAnimationFrame(glFrame);if(document.hidden)return;const dt=Math.min(.1,(now-GL_T)/1000||0);
   document.querySelectorAll('canvas.glc').forEach(cv=>{const r=cv.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return;if(cv._t&&now-cv._t<30)return;const d=Math.min(.1,(now-(cv._t||now))/1000);cv._t=now;try{glDraw(cv,d)}catch(e){}});GL_T=now}
 requestAnimationFrame(glFrame);
-/* Gestos: arrastrar gira, pellizco/Ctrl+rueda zoom, tocar un avión abre su ficha */
+/* Gestos: arrastrar gira, rueda/pellizco/doble clic zoom, tocar un avión abre su ficha */
 let GLD=null;
 document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv||(e.button&&e.button>0))return;try{cv.setPointerCapture(e.pointerId)}catch(x){}
   if(!GLD||GLD.cv!==cv)GLD={cv,pts:new Map(),moved:false,sx:e.clientX,sy:e.clientY};if(GLD.pts.size===0){GLD.sx=e.clientX;GLD.sy=e.clientY;GLD.moved=false}else GLD.moved=true;GLD.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv._drag=1;const G=lmv(cv.dataset.k).gl;if(G)G.idle=0});
@@ -4405,7 +4405,10 @@ const glEnd=e=>{if(!GLD||!GLD.pts.has(e.pointerId))return;const cv=GLD.cv;GLD.pt
     if(tap&&m){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=22;(cv._hits||[]).forEach(q=>{const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q}});
       if(b)lmSelect(m,b.id,true);else if(lmv(m.dataset.o).sel)lmSelect(m,null)}}};
 document.addEventListener('pointerup',glEnd);document.addEventListener('pointercancel',glEnd);
-document.addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv||!(e.ctrlKey||e.metaKey))return;e.preventDefault();const G=lmv(cv.dataset.k).gl;if(G){G.k=Math.max(.6,Math.min(2.4,G.k*Math.exp(-e.deltaY*.0025)));G.idle=0}},{passive:false});
+/* Rueda del ratón = zoom (como el mapa plano). Con el globo ya alejado al mínimo y la rueda hacia abajo no se captura, para poder seguir bajando por la página. Doble clic acerca. */
+document.addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(!G)return;const dy=e.deltaY*(e.deltaMode===1?16:1);if(!dy)return;
+  if(!e.ctrlKey&&!e.metaKey&&dy>0&&G.k<=.601)return;e.preventDefault();G.k=Math.max(.6,Math.min(2.4,G.k*Math.exp(-dy*(e.ctrlKey?.0025:.0016))));G.idle=0},{passive:false});
+document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(G){G.k=Math.min(2.4,G.k*1.4);G.idle=0}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
