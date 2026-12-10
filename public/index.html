@@ -487,6 +487,12 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .tl{margin:14px 0}.tl-l{list-style:none;margin:10px 0 0;padding:0 0 0 22px;position:relative}.tl-l:before{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--lime),color-mix(in srgb,var(--lime) 15%,transparent))}
 .tl-i{display:flex;gap:14px;align-items:flex-start;padding:7px 0;position:relative}.tl-d{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--lime);margin-left:-22px;z-index:1;font-size:1rem}
 .tl-i div{display:flex;flex-direction:column;gap:1px;min-width:0}.tl-i small,.tl-i time{color:var(--muted);font-size:.8rem}.tl-i.rk .tl-d{background:var(--lime);border-color:#d9b44a}.tl-i.rk b{color:var(--lime-ink)}.tl-i.lock{opacity:.6}.tl-i.lock .tl-d{border-style:dashed;border-color:var(--muted)}
+/* ----- Pasaporte ----- */
+.pp{margin:14px 0}.pp-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.pp-k div{background:color-mix(in srgb,var(--lime) 7%,transparent);border-radius:12px;padding:10px;text-align:center}.pp-k b{display:block;font-size:1.5rem;color:var(--lime-ink)}.pp-k span{font-size:.78rem;color:var(--muted)}
+.pp-g canvas.glc{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;display:block}.pp-g canvas.glc.drag{cursor:grabbing}
+.pp-g{position:relative;height:380px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#0a2a1c,#020a06)}.pp-l{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
+.pp-s{display:flex;align-items:center;gap:6px;border:1px dashed color-mix(in srgb,var(--lime) 50%,transparent);border-radius:10px;padding:5px 10px;transform:rotate(-1.2deg)}.pp-s:nth-child(even){transform:rotate(1.2deg)}.pp-s span{font-size:1.3rem}.pp-s small{color:var(--muted)}
+@media(max-width:560px){.pp-k{grid-template-columns:repeat(2,1fr)}.pp-g{height:300px}}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1318,7 +1324,7 @@ function vStats(){const p=me(),L=lE(p.id),ps=[['all',t('Histórico','All time')]
   return head(t('Estadísticas','Statistics'),t('Se actualizan en tiempo real con cada vuelo validado.','Updated in real time with every validated flight.'))+card(t('Resumen por periodo','Summary by period'),tbl([t('Métrica','Metric'),...ps.map(x=>'>'+x[1])],rows.map(r=>[r[0],...cols.map(c=>'>'+r[1](c))])))+
   card(t('Actividad mensual de la temporada','Monthly activity this season'),tbl([t('Mes','Month'),'>'+t('Vuelos','Flights'),'>'+t('Horas','Hours'),'>'+t('Millas','Miles')],by.map(k=>[k,'>'+mo[k].length,'>'+nd(metric(mo[k],'hours')),'>'+nf(metric(mo[k],'miles'))])))+
   card(t('Récords personales','Personal records'),tbl([t('Récord','Record'),'>'+t('Valor','Value')],[[t('Vuelo más largo','Longest flight'),'>'+(big?icaoOf(big.from)+'→'+icaoOf(big.to)+' · '+nf(big.nm)+' nm':'—')],[t('Mayor duración','Longest duration'),'>'+(lon?fh(lon.mins):'—')],[t('Mayor distancia en un mes','Most miles in a month'),'>'+(mm?nf(metric(mm[1],'miles'))+' nm':'—')],[t('Más vuelos en un mes','Most flights in a month'),'>'+(mx?mx[1].length:'—')]]))}
-function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+(typeof vapTimeline==='function'?vapTimeline(p.id):'')+
+function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+(typeof vapPasaporte==='function'?vapPasaporte(p.id):'')+(typeof vapTimeline==='function'?vapTimeline(p.id):'')+
   `<div class="cols"><form data-f="prof" class="card form pad" style="align-self:stretch"><h2 class="full">${t('Datos y preferencias','Details and preferences')}</h2>${fld('prof','name',t('Nombre','Name'),'text','required maxlength="60"',p.name)}${fld('prof','email','Email','email','required',p.email)}${fld('prof','born',t('Fecha de nacimiento (privada)','Date of birth (private)'),'date',`required min="1900-01-01" max="${bdMax()}"`,p.born||'')}${platBlock(p)}${sel('prof','hub',t('Hub preferido','Preferred hub'),Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>[k,k+' · '+S.ap[k][1]]),p.hub)}
   <div class="full"><span class="muted">${t('Aeronaves favoritas','Favourite aircraft')}</span><small class="muted" style="display:block">${t('Marca los aviones que más te gustan: al buscar vuelo te recomendaremos antes los vuelos que se operan con ellos.','Tick the aircraft you like most: when you search for a flight, we will recommend flights operated with them first.')}</small><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">${Object.keys(TYPES).map(k=>`<label style="flex-direction:row;align-items:center;gap:6px"><input id="prof-ft-${k}" type="checkbox" name="ft" value="${k}" ${p.favT.includes(k)?'checked':''}>${TYPES[k].n}</label>`).join('')}</div></div>
   <div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>
@@ -4373,7 +4379,7 @@ function lmDeco(){if(typeof RT==='undefined'||!RT||!RT.length||!S.ap)return[];if
   const n=Math.min(22,L.length),out=[];for(let i=0;i<n;i++)out.push(L[Math.floor(i*L.length/n)]);_decoN=RT.length+Object.keys(S.ap).length;return _deco=out}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 function glDraw(cv,dt){
-  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=liveFlights().filter(f=>!o.only||f.pid===o.only);
+  const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=o.pass?[]:liveFlights().filter(f=>!o.only||f.pid===o.only);
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
@@ -4407,6 +4413,9 @@ function glDraw(cv,dt){
   /* reservas del piloto (mapa del portal) */
   const ap={};
   if(o.trail)S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){X.strokeStyle='rgba(190,240,120,.5)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,48));X.setLineDash([]);ap[r.from]=A;ap[r.to]=B}});
+  /* pasaporte: tramos volados por el piloto y aeropuertos visitados */
+  if(o.pass&&typeof ppData==='function'){const D=ppData(o.pass);X.strokeStyle='rgba(255,210,63,.75)';X.lineWidth=1.6;X.shadowColor='rgba(255,210,63,.6)';X.shadowBlur=6;
+    D.seg.forEach(r=>{const A=geo(r[0]),B=geo(r[1]);if(A&&B){trace(arc3(A,B,0,1,56));ap[r[0]]=A;ap[r[1]]=B}});X.shadowBlur=0}
   /* vuelos */
   const hits=[],plane=new Path2D(PLANE_M);
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const c=GLBC[f.pl]||'#fff',sel=V.sel===f.id,q=f.pos||gcF(A,B)(f.pr);ap[f.from]=A;ap[f.to]=B;
@@ -4526,6 +4535,21 @@ function vapTimeline(pid){const {ev,s}=tlEvents(pid),nx=s.rank.next;if(!ev.lengt
   const it=ev.map(e=>`<li class="tl-i${e.rk!=null?' rk':''}"><span class="tl-d" aria-hidden="true">${e.ic}</span><div><b>${esc(e.t)}</b>${e.d?`<small>${esc(e.d)}</small>`:''}<time>${fd(e.ts)}</time></div></li>`).join(''),
     lock=nx?`<li class="tl-i lock"><span class="tl-d" aria-hidden="true">🔒</span><div><b>${t('Siguiente: ','Next: ')+esc(nx.n)}</b><small>${t('Te faltan ','You need ')+nd(Math.max(0,nx.min-s.h))} h</small></div></li>`:'';
   return `<section class="card pad tl" aria-label="${t('Mi trayectoria','My journey')}"><h2>${t('Mi trayectoria','My journey')}</h2><ol class="tl-l">${it}${lock}</ol></section>`}
+/* ===== Pasaporte: mis destinos =====
+   Globo (el mismo módulo del mapa en vivo, clave {"pass":"<ID>"}) con los aeropuertos visitados y los tramos volados, más cifras y «sellos» por país.
+   Solo usa vuelos completados: sin datos nuevos. */
+const ppFlag=c=>/^[A-Za-z]{2}$/.test(c||'')?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0))):'🏳';
+function ppData(pid){const L=stats(pid).L,seg=new Map(),aps=new Map();
+  L.forEach(e=>{const k=[e.from,e.to].sort().join('-');seg.set(k,(seg.get(k)||0)+1);[e.from,e.to].forEach(c=>aps.set(c,(aps.get(c)||0)+1))});
+  const cs=new Map();aps.forEach((n,c)=>{const a=S.ap[c],cc=a&&a[2];if(cc)cs.set(cc,(cs.get(cc)||0)+n)});
+  return{L,seg:[...seg.keys()].map(k=>k.split('-')),aps,cs}}
+function vapPasaporte(pid){const d=ppData(pid),s=stats(pid);if(!d.L.length)return'';
+  const key=JSON.stringify({pass:pid}),top=[...d.cs.entries()].sort((a,b)=>b[1]-a[1]),
+    st=top.map(([c,n])=>`<li class="pp-s" title="${esc(c)} · ${n} ${t('escalas','calls')}"><span aria-hidden="true">${ppFlag(c)}</span><b>${esc(c)}</b><small>${n}</small></li>`).join('');
+  return `<section class="card pad pp" aria-label="${t('Mi pasaporte','My passport')}"><h2>${t('Mi pasaporte','My passport')}</h2>
+    <div class="pp-k"><div><b>${d.aps.size}</b><span>${t('aeropuertos','airports')}</span></div><div><b>${d.cs.size}</b><span>${t('países','countries')}</span></div><div><b>${nf(s.nm)}</b><span>${t('millas náuticas','nautical miles')}</span></div><div><b>${s.fl}</b><span>${t('vuelos','flights')}</span></div></div>
+    <div class="pp-g"><canvas class="glc" data-k='${esc(key)}' role="img" aria-label="${t('Globo con mis destinos y rutas volados','Globe with my visited destinations and routes')}"></canvas></div>
+    <ul class="pp-l">${st}</ul></section>`}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

@@ -668,3 +668,6 @@ El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS 
 ### 5.49 Línea de tiempo del piloto (`src/11zr-timeline.js`)
 `tlEvents(pid)` recorre los vuelos completados en orden y genera hitos: primer vuelo, primera ruta larga (≥3000 NM), ascenso a cada rango (fecha del vuelo en que se alcanzan las horas de `rkMin`, contando el ajuste positivo de horas), 100/250/500/1000 h, 10k/50k/100k NM y 10/50/100/250 vuelos. `vapTimeline(pid)` los pinta (tarjeta `.tl`) y añade al final el siguiente rango bloqueado. Se muestra en `vPerfil` bajo las medallas. No usa datos nuevos: sin migración.
 
+### 5.50 Pasaporte: mis destinos (`src/11zs-pasaporte.js`)
+`vapPasaporte(pid)` (tarjeta `.pp` en `vPerfil`, sobre la trayectoria) muestra aeropuertos, países, millas y vuelos del piloto, un globo con sus tramos volados y chips «sello» por país (bandera + nº de escalas). Reutiliza el globo de `11zo-globo.js`: el lienzo lleva `data-k='{"pass":"<ID>"}'`; en `glDraw`, si `o.pass`, no se dibujan vuelos en vivo (`F=[]`) y se trazan en dorado los tramos de `ppData(pid)` (vuelos completados, tramos A-B únicos) con sus aeropuertos. El lienzo necesita su propia regla `.pp-g canvas.glc` (position absolute 100 %). Sin migración.
+
