@@ -643,3 +643,7 @@ Cada piloto puede elegir un emoji (lista `AV_EMO`) o subir una imagen pequeña (
 
 ### 5.41 Avatar: personajes Nexora, 40 px y foto 128 px (`src/11zn-avatar.js`, migración 044)
 Ampliación de 5.40. Además de emoji o foto, el piloto puede elegir uno de 16 **personajes Nexora** (SVG propios, catálogo `AVN.NXI`, dibujados con `AVN.nxSvg(clave,px)`). Se guarda solo la clave (`p.avatar='nx:avion'`); `avOk()` la acepta únicamente si existe en el catálogo, así que el SVG nunca sale del dato guardado. Tamaño único en toda la web: **40 px redondo** (`.nxav`), 64 px en la vista «Ahora» de la tarjeta (`.nxav-l`). La foto subida pasa de 72 a **128 px** (JPEG, límite `AV_IMG_MAX` = 30000 caracteres). La migración **044** sube el check `profiles_avatar_len` de 14000 a 30000 (not valid: solo escrituras nuevas). Los avatares ya guardados siguen valiendo. Para añadir un personaje: nueva entrada en `NXI` (clave solo letras minúsculas, 3-14) con `es`, `en`, `bg`, `s` (SVG en viewBox 64).
+
+### 5.42 Hombreras de rango en todas las vistas
+`rkTag(s,w)` (en `src/02-data-state.js`) pinta la hombrera (`epau`, 1 a 4 barras doradas; Comandante suma estrella) junto al nombre del rango (`.rk-t`). Se usa en la plantilla pública (`vapRoster`), la tabla de pilotos de staff, las tablas de ranking del portal, la ficha del piloto y el informe de revisión; el carné y «Rangos por horas» ya la llevaban. `vapRangos()` (`src/11w-vap.js`) añade en la web pública de Pilotos la tarjeta «Rangos y hombreras» con las horas de cada rango (`rkMin`, respeta los cambios de staff). Sin migración.
+
