@@ -569,8 +569,8 @@ const rkMin=k=>k===0?0:(S.rankCfg&&Array.isArray(S.rankCfg.h)&&S.rankCfg.h[k]!=n
 function epau(i,w=72){const n=Math.min(4,i+1),h=Math.round(w*.5),bars=[...Array(n)].map((_,k)=>`<rect x="${16+k*9}" y="0" width="5" height="32" fill="#d9b44a"/>`).join('');
   return `<svg class="epau" width="${w}" height="${h}" viewBox="0 0 72 36" role="img" aria-label="${t(RANKS[i][0],RANKS[i][1])}"><rect x=".5" y="2" width="71" height="32" rx="4" fill="#0b1f3a" stroke="#d9b44a" stroke-opacity=".55"/><g transform="translate(0 2)">${bars}</g>${i>=4?'<path d="m58 9 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8z" fill="#d9b44a"/>':''}<circle cx="6" cy="18" r="2.2" fill="#d9b44a"/></svg>`}
 function rankOf(h){let i=0;RANKS.forEach((r,k)=>{if(h>=rkMin(k))i=k});const nx=RANKS[i+1];return{i,n:t(RANKS[i][0],RANKS[i][1]),next:nx?{n:t(nx[0],nx[1]),min:rkMin(i+1)}:null,min:rkMin(i)}}
-function stats(pid){const L=lE(pid),hl=metric(L,'hours'),ad=+((S.pilots.find(p=>p.id===pid)||{}).hAdj)||0,h=Math.max(0,hl+ad);const tx=S.tx.filter(x=>x.pilot===pid);const xp=tx.reduce((a,x)=>a+x.xp,0);
-  return{L,h,hl,ad,fl:L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
+function stats(pid){const L=lE(pid),pp=!L.length?(S.pubph||{})[pid]:null,hl=pp?(+pp.m||0)/60:metric(L,'hours'),ad=+((S.pilots.find(p=>p.id===pid)||{}).hAdj)||0,h=Math.max(0,hl+ad);const tx=S.tx.filter(x=>x.pilot===pid);const xp=tx.reduce((a,x)=>a+x.xp,0);
+  return{L,h,hl,ad,fl:pp?(+pp.f||0):L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
   const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
   for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type));if(!e)break;st.push(e);after=e.depTs}
@@ -696,6 +696,7 @@ async function cloudPull(){const sb=CL.sb;
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
   try{const pa=await sb.rpc('nx_public_activity');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
+  try{const ph=await sb.rpc('nx_public_pilot_hours');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
   try{const ps=await sb.rpc('nx_public_stats');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
   const sess=S.session;
   try{S.ivchk={};if(CL.uid&&sess&&sess.staff){const ic=await fetchAll(()=>sb.from('ivao_check').select('log_id,state,our_mins,ivao_mins,note'));ic.forEach(x=>{S.ivchk[x.log_id]=x})}}catch(e){S.ivchk=S.ivchk||{}}   /* comprobación de vuelos con IVAO, solo staff (migración 041) */
