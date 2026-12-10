@@ -653,3 +653,6 @@ Todos los mapas en vivo (`liveMap`: portada, portal del piloto, web pública) ll
 ### 5.44 Etiquetas de aeropuerto del mapa plano
 El punto y el nombre del aeropuerto van ahora en el mismo grupo escalado (`<g class="ks">`) y `.apl` ya no escala su tamaño de letra con `--k`: antes el texto se separaba del punto al acercar el zoom (el desplazamiento de 2,6 unidades no escalaba con `--k` y el punto sí).
 
+### 5.45 Contadores de la portada que suben al verse
+`countUp()` (`src/08c-views.js`) ya no arranca al dibujar la portada: observa cada cifra (`[data-count]`, con `data-cid`) con `IntersectionObserver` y la anima al entrar en pantalla, desde el valor anterior hasta el actual. `CU_DONE` recuerda el último valor animado por cifra, así que los redibujados posteriores muestran la cifra final sin repetir la animación (y con «reducir animaciones» se muestra directa). La línea fina inferior de cada cifra se llena con la variable CSS `--cu` (0→1). Sin migración.
+
