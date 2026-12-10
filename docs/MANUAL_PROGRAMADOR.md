@@ -671,3 +671,6 @@ El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS 
 ### 5.50 Pasaporte: mis destinos (`src/11zs-pasaporte.js`)
 `vapPasaporte(pid)` (tarjeta `.pp` en `vPerfil`, sobre la trayectoria) muestra aeropuertos, países, millas y vuelos del piloto, un globo con sus tramos volados y chips «sello» por país (bandera + nº de escalas). Reutiliza el globo de `11zo-globo.js`: el lienzo lleva `data-k='{"pass":"<ID>"}'`; en `glDraw`, si `o.pass`, no se dibujan vuelos en vivo (`F=[]`) y se trazan en dorado los tramos de `ppData(pid)` (vuelos completados, tramos A-B únicos) con sus aeropuertos. El lienzo necesita su propia regla `.pp-g canvas.glc` (position absolute 100 %). Sin migración.
 
+### 5.51 Flota: tarjetas con especificaciones (`acCard`, `src/11zt-flota.js`)
+`acCard` (flota pública y tira de la portada) muestra ahora asientos, alcance (NM) y velocidad (kt) tomados de `TYPES`, y el botón «Volar este avión» (`A.flyac`): fija `ui.fl.type` y lleva a la lista de vuelos (`p-vuelos` con sesión, `operaciones` sin ella), que ya filtraba por tipo. En la tira de portada (`.fleet-s`) se ocultan las especificaciones. La acción vive en `11zt-flota.js` porque `A` se define en `10-actions-forms.js` (después de `06-…`). Sin migración.
+
