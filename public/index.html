@@ -475,6 +475,14 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .idc{transform:perspective(900px) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .18s ease-out}
 .idc-av{display:grid;place-items:center;width:100%;height:100%}.idc-av .nxav{width:88%;height:auto;aspect-ratio:1;margin:0;font-size:3.4rem;background:none}.idc-av .nxav svg{width:100%;height:100%;display:block}.idc-av img.nxav{object-fit:cover}
 @media(prefers-reduced-motion:reduce){.idc{transform:none!important}}
+/* ----- Celebración al subir de rango ----- */
+#rkcel{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(2,8,5,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:16px;animation:rkin .25s ease-out}
+.rkc-card{position:relative;z-index:1;width:min(520px,100%);background:var(--surface);color:var(--fg);border:1px solid color-mix(in srgb,var(--lime) 40%,transparent);border-radius:22px;padding:30px 28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(126,211,33,.16)}
+.rkc-card h2{font-size:2rem;margin:6px 0 4px}.rkc-card .lime{color:var(--lime-ink)}.rkc-rk{display:flex;justify-content:center;align-items:center;gap:22px;margin:22px 0 16px}.rkc-rk b{color:var(--lime-ink);font-size:1.6rem}.rkc-old{opacity:.4}.rkc-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.rkc-cf{position:absolute;inset:0;overflow:hidden;pointer-events:none}.rkc-cf i{position:absolute;top:-4vh;left:var(--x);width:9px;height:14px;border-radius:2px;background:var(--c);opacity:0;animation:rkf var(--t) linear var(--d) 1 forwards}
+@keyframes rkf{0%{opacity:1;transform:translate3d(0,0,0) rotate(var(--r))}100%{opacity:.9;transform:translate3d(var(--dx),108vh,0) rotate(calc(var(--r) + 720deg))}}
+@keyframes rkin{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#rkcel{animation:none}}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -4476,6 +4484,27 @@ async function carnetPng(p){const s=stats(p.id),W=1080,H=680,c=document.createEl
   X.font='500 16px Inter,system-ui,sans-serif';X.fillStyle='#D7EEDF';X.textAlign='right';X.fillText(t('Solo simulación. No válido para vuelo real.','Simulation only. Not valid for real flight.'),W-52,646);X.textAlign='left';
   return c}
 Object.assign(A,{cdl:async()=>{const p=me();if(!p)return;try{const c=await carnetPng(p);c.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='NEXORA-'+String(p.id).replace(/[^A-Za-z0-9_-]/g,'')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(t('Carné descargado','Card downloaded'))},'image/png')}catch(e){toast(t('No se pudo crear la imagen','Could not create the image'))}}});
+/* ===== Celebración al subir de rango =====
+   Se recuerda en este navegador el último rango visto de cada piloto (localStorage «nx_rk_<ID>»). Al detectar uno mayor se abre una ventana con confeti
+   y las dos hombreras (antes → ahora). La primera vez en un navegador solo se guarda (no se felicita por un rango antiguo) y no se evalúa hasta que
+   los datos de la nube están cargados. Con «reducir animaciones» no hay confeti. */
+const RKC=id=>'nx_rk_'+String(id).replace(/[^A-Za-z0-9_-]/g,'');
+function rkCheck(){try{const p=S.session&&typeof me==='function'?me():null;if(!p||p.status!=='Active'||(CL.on&&!CL.loaded)||document.getElementById('rkcel'))return;
+  const i=stats(p.id).rank.i;let o=null;try{o=localStorage.getItem(RKC(p.id))}catch(e){}const set=v=>{try{localStorage.setItem(RKC(p.id),String(v))}catch(e){}};
+  if(o===null||!isFinite(+o)){set(i);return}const prev=+o;if(i>prev){set(i);rkShow(prev,i,p)}else if(i<prev)set(i)}catch(e){}}
+function rkShow(prev,i,p){const s=stats(p.id),nx=s.rank.next,red=(()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}})(),
+  C=['#7ED321','#FFD23F','#38BDF8','#FB7185','#FFFFFF','#FF9F1C'],cf=red?'':[...Array(70)].map((_,k)=>`<i style="--x:${(k*37)%100}%;--dx:${((k*53)%160)-80}px;--d:${((k*29)%24)/10}s;--t:${3+(k%5)*.5}s;--c:${C[k%6]};--r:${(k*47)%360}deg"></i>`).join(''),
+  el=document.createElement('div');el.id='rkcel';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',t('Has subido de rango','You ranked up'));
+  const nm=t(RANKS[i][0],RANKS[i][1]),pc=nx?Math.min(100,(s.h-s.rank.min)/(nx.min-s.rank.min)*100):100;
+  el.innerHTML=`<div class="rkc-cf" aria-hidden="true">${cf}</div><div class="rkc-card"><span class="eyebrow">${t('¡ENHORABUENA!','CONGRATULATIONS!')}</span><h2>${t('Has subido a ','You are now ')}<span class="lime">${esc(nm)}</span></h2><p class="muted">${nd(s.h)} ${t('horas de vuelo','flight hours')}</p>
+    <div class="rkc-rk"><span class="rkc-old">${epau(prev,96)}</span><b aria-hidden="true">→</b><span>${epau(i,96)}</span></div>
+    <div class="bar"><i style="width:${pc}%"></i></div><p class="muted" style="font-size:.85rem">${nx?t('Siguiente: ','Next: ')+esc(nx.n)+' · '+t('te faltan ','you need ')+nd(Math.max(0,nx.min-s.h))+' h':t('Has alcanzado el rango máximo','You reached the top rank')}</p>
+    <div class="rkc-b">${typeof A.cdl==='function'?`<button class="btn pri" data-a="cdl" type="button">${t('Descargar carné','Download card')}</button>`:''}<button class="btn" data-a="rkcx" type="button">${t('Cerrar','Close')}</button></div></div>`;
+  document.body.appendChild(el);const b=el.querySelector('[data-a=rkcx]');if(b)b.focus()}
+Object.assign(A,{rkcx:()=>{const e=document.getElementById('rkcel');if(e)e.remove()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')A.rkcx()});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='rkcel')A.rkcx()});
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{rkCheck()}catch(e){}return r}}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
