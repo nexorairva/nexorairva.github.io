@@ -677,3 +677,6 @@ El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS 
 ### 5.52 Vuelo de bienvenida (globo de la portada)
 En `glDraw` (`src/11zo-globo.js`), solo para la clave `{}` (hero), un avión recorre una a una las rutas de `lmDeco()` (11 s por ruta, aceleración suave, estela lima y puntos de origen/destino). Es decorativo y no depende de vuelos reales. Con «reducir animaciones» queda quieto a mitad de la primera ruta. Sin migración.
 
+### 5.53 Sonidos opcionales (`src/11zu-sonidos.js`)
+Apagados por defecto; ajustes solo en el navegador (`localStorage` `nx_snd`: `on`, `vol`, `ev:{land,res,rank}`). Sonidos sintetizados con WebAudio (`sndPlay(k,force)`: campanilla de cabina, aviso, fanfarria), sin archivos. `sndWatch()` (envuelve `render`) avisa al completarse un vuelo del piloto (+ toast) y al llegar una notificación no leída; empieza a contar tras cargar los datos de la nube, así que no suena al abrir la web. La fanfarria se dispara desde `rkShow` (5.48). Tarjeta «Sonidos» (`vapSonidos`) en `vPerfil`; el volumen usa su propio listener `change` porque el despachador `data-a` solo escucha `click`. Sin migración.
+

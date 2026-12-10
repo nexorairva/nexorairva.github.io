@@ -14,7 +14,7 @@ function rkShow(prev,i,p){const s=stats(p.id),nx=s.rank.next,red=(()=>{try{retur
     <div class="rkc-rk"><span class="rkc-old">${epau(prev,96)}</span><b aria-hidden="true">→</b><span>${epau(i,96)}</span></div>
     <div class="bar"><i style="width:${pc}%"></i></div><p class="muted" style="font-size:.85rem">${nx?t('Siguiente: ','Next: ')+esc(nx.n)+' · '+t('te faltan ','you need ')+nd(Math.max(0,nx.min-s.h))+' h':t('Has alcanzado el rango máximo','You reached the top rank')}</p>
     <div class="rkc-b">${typeof A.cdl==='function'?`<button class="btn pri" data-a="cdl" type="button">${t('Descargar carné','Download card')}</button>`:''}<button class="btn" data-a="rkcx" type="button">${t('Cerrar','Close')}</button></div></div>`;
-  document.body.appendChild(el);const b=el.querySelector('[data-a=rkcx]');if(b)b.focus()}
+  document.body.appendChild(el);if(typeof sndPlay==='function')sndPlay('rank');const b=el.querySelector('[data-a=rkcx]');if(b)b.focus()}
 Object.assign(A,{rkcx:()=>{const e=document.getElementById('rkcel');if(e)e.remove()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')A.rkcx()});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='rkcel')A.rkcx()});
