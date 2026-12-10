@@ -483,6 +483,10 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 @keyframes rkf{0%{opacity:1;transform:translate3d(0,0,0) rotate(var(--r))}100%{opacity:.9;transform:translate3d(var(--dx),108vh,0) rotate(calc(var(--r) + 720deg))}}
 @keyframes rkin{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#rkcel{animation:none}}
+/* ----- Línea de tiempo del piloto ----- */
+.tl{margin:14px 0}.tl-l{list-style:none;margin:10px 0 0;padding:0 0 0 22px;position:relative}.tl-l:before{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--lime),color-mix(in srgb,var(--lime) 15%,transparent))}
+.tl-i{display:flex;gap:14px;align-items:flex-start;padding:7px 0;position:relative}.tl-d{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--lime);margin-left:-22px;z-index:1;font-size:1rem}
+.tl-i div{display:flex;flex-direction:column;gap:1px;min-width:0}.tl-i small,.tl-i time{color:var(--muted);font-size:.8rem}.tl-i.rk .tl-d{background:var(--lime);border-color:#d9b44a}.tl-i.rk b{color:var(--lime-ink)}.tl-i.lock{opacity:.6}.tl-i.lock .tl-d{border-style:dashed;border-color:var(--muted)}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1314,7 +1318,7 @@ function vStats(){const p=me(),L=lE(p.id),ps=[['all',t('Histórico','All time')]
   return head(t('Estadísticas','Statistics'),t('Se actualizan en tiempo real con cada vuelo validado.','Updated in real time with every validated flight.'))+card(t('Resumen por periodo','Summary by period'),tbl([t('Métrica','Metric'),...ps.map(x=>'>'+x[1])],rows.map(r=>[r[0],...cols.map(c=>'>'+r[1](c))])))+
   card(t('Actividad mensual de la temporada','Monthly activity this season'),tbl([t('Mes','Month'),'>'+t('Vuelos','Flights'),'>'+t('Horas','Hours'),'>'+t('Millas','Miles')],by.map(k=>[k,'>'+mo[k].length,'>'+nd(metric(mo[k],'hours')),'>'+nf(metric(mo[k],'miles'))])))+
   card(t('Récords personales','Personal records'),tbl([t('Récord','Record'),'>'+t('Valor','Value')],[[t('Vuelo más largo','Longest flight'),'>'+(big?icaoOf(big.from)+'→'+icaoOf(big.to)+' · '+nf(big.nm)+' nm':'—')],[t('Mayor duración','Longest duration'),'>'+(lon?fh(lon.mins):'—')],[t('Mayor distancia en un mes','Most miles in a month'),'>'+(mm?nf(metric(mm[1],'miles'))+' nm':'—')],[t('Más vuelos en un mes','Most flights in a month'),'>'+(mx?mx[1].length:'—')]]))}
-function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+
+function vPerfil(){const p=me(),s=stats(p.id);return head(t('Perfil','Profile'),p.name+' · '+p.id)+medalsCard(p.id)+(typeof vapTimeline==='function'?vapTimeline(p.id):'')+
   `<div class="cols"><form data-f="prof" class="card form pad" style="align-self:stretch"><h2 class="full">${t('Datos y preferencias','Details and preferences')}</h2>${fld('prof','name',t('Nombre','Name'),'text','required maxlength="60"',p.name)}${fld('prof','email','Email','email','required',p.email)}${fld('prof','born',t('Fecha de nacimiento (privada)','Date of birth (private)'),'date',`required min="1900-01-01" max="${bdMax()}"`,p.born||'')}${platBlock(p)}${sel('prof','hub',t('Hub preferido','Preferred hub'),Object.keys(S.ap).filter(k=>S.ap[k][6]).map(k=>[k,k+' · '+S.ap[k][1]]),p.hub)}
   <div class="full"><span class="muted">${t('Aeronaves favoritas','Favourite aircraft')}</span><small class="muted" style="display:block">${t('Marca los aviones que más te gustan: al buscar vuelo te recomendaremos antes los vuelos que se operan con ellos.','Tick the aircraft you like most: when you search for a flight, we will recommend flights operated with them first.')}</small><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">${Object.keys(TYPES).map(k=>`<label style="flex-direction:row;align-items:center;gap:6px"><input id="prof-ft-${k}" type="checkbox" name="ft" value="${k}" ${p.favT.includes(k)?'checked':''}>${TYPES[k].n}</label>`).join('')}</div></div>
   <div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>
@@ -4505,6 +4509,23 @@ Object.assign(A,{rkcx:()=>{const e=document.getElementById('rkcel');if(e)e.remov
 document.addEventListener('keydown',e=>{if(e.key==='Escape')A.rkcx()});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='rkcel')A.rkcx()});
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{rkCheck()}catch(e){}return r}}
+/* ===== Línea de tiempo del piloto =====
+   Hitos calculados solo con los vuelos completados (sin datos nuevos): primer vuelo, primera ruta larga (≥3000 NM), cada ascenso de rango
+   (fecha del vuelo en que se alcanzan las horas del rango), múltiplos de horas/vuelos/millas y el siguiente rango (bloqueado). */
+function tlEvents(pid){const s=stats(pid),L=s.L.slice().sort((a,b)=>a.depTs-b.depTs),ev=[],fm=n=>nd(n),ad=s.ad>0?s.ad:0;let h=ad,nm=0,rk=0,lg=false,ap=new Set(),fN=0;
+  const ST=[100,250,500,1000],NM=[10000,50000,100000],FL=[10,50,100,250];const hd=new Set(),nd2=new Set(),fd=new Set();
+  L.forEach((e,k)=>{h+=e.mins/60;nm+=e.nm;fN++;const d=e.depTs,r=`${e.from}→${e.to}`;
+    if(k===0)ev.push({ts:d,ic:'✈',t:t('Primer vuelo','First flight'),d:r+' · '+fm(e.nm)+' NM'});
+    if(!lg&&e.nm>=3000){lg=true;ev.push({ts:d,ic:'🌍',t:t('Primera ruta larga','First long-haul route'),d:r+' · '+fm(e.nm)+' NM'})}
+    for(let i=rk+1;i<RANKS.length;i++)if(h>=rkMin(i)){rk=i;ev.push({ts:d,ic:'⭐',t:t('Ascenso a ','Promoted to ')+t(RANKS[i][0],RANKS[i][1]),d:fm(rkMin(i))+' h',rk:i})}
+    ST.forEach(x=>{if(h>=x&&!hd.has(x)){hd.add(x);ev.push({ts:d,ic:'⏱',t:fm(x)+t(' horas de vuelo',' flight hours'),d:''})}});
+    NM.forEach(x=>{if(nm>=x&&!nd2.has(x)){nd2.add(x);ev.push({ts:d,ic:'📏',t:fm(x)+t(' millas náuticas',' nautical miles'),d:''})}});
+    FL.forEach(x=>{if(fN>=x&&!fd.has(x)){fd.add(x);ev.push({ts:d,ic:'🛬',t:fm(x)+t(' vuelos completados',' completed flights'),d:''})}})});
+  return{ev:ev.sort((a,b)=>a.ts-b.ts),s}}
+function vapTimeline(pid){const {ev,s}=tlEvents(pid),nx=s.rank.next;if(!ev.length&&!nx)return'';
+  const it=ev.map(e=>`<li class="tl-i${e.rk!=null?' rk':''}"><span class="tl-d" aria-hidden="true">${e.ic}</span><div><b>${esc(e.t)}</b>${e.d?`<small>${esc(e.d)}</small>`:''}<time>${fd(e.ts)}</time></div></li>`).join(''),
+    lock=nx?`<li class="tl-i lock"><span class="tl-d" aria-hidden="true">🔒</span><div><b>${t('Siguiente: ','Next: ')+esc(nx.n)}</b><small>${t('Te faltan ','You need ')+nd(Math.max(0,nx.min-s.h))} h</small></div></li>`:'';
+  return `<section class="card pad tl" aria-label="${t('Mi trayectoria','My journey')}"><h2>${t('Mi trayectoria','My journey')}</h2><ol class="tl-l">${it}${lock}</ol></section>`}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

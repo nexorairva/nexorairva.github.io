@@ -665,3 +665,6 @@ El carné (`pilotCard`, `src/08c-views.js`) reacciona al puntero: variables CSS 
 ### 5.48 Celebración al subir de rango (`src/11zq-celebracion.js`)
 `rkCheck()` (envuelve `render`) compara el rango actual del piloto con el último visto en este navegador (`localStorage` `nx_rk_<ID>`). Si es mayor abre `#rkcel` (`rkShow`): ventana con confeti CSS, hombrera anterior → nueva (`epau`), barra hacia el siguiente rango y botón «Descargar carné» (`cdl`). La primera vez en un navegador solo guarda el rango, y no se evalúa hasta que `CL.loaded` (datos de la nube cargados) para no felicitar por un rango antiguo; si el rango baja solo se actualiza el valor. Escape, clic fuera o «Cerrar» la cierran; con «reducir animaciones» no hay confeti. Sin migración.
 
+### 5.49 Línea de tiempo del piloto (`src/11zr-timeline.js`)
+`tlEvents(pid)` recorre los vuelos completados en orden y genera hitos: primer vuelo, primera ruta larga (≥3000 NM), ascenso a cada rango (fecha del vuelo en que se alcanzan las horas de `rkMin`, contando el ajuste positivo de horas), 100/250/500/1000 h, 10k/50k/100k NM y 10/50/100/250 vuelos. `vapTimeline(pid)` los pinta (tarjeta `.tl`) y añade al final el siguiente rango bloqueado. Se muestra en `vPerfil` bajo las medallas. No usa datos nuevos: sin migración.
+
