@@ -698,3 +698,6 @@ Sin migración.
 ### 5.58 Tarjeta «Tu avatar» reorganizada
 `avCard` (`src/11zn-avatar.js`) pasa a dos columnas (`.avc2`): a la izquierda vista previa grande del avatar actual (132 px), su tipo (personaje, emoji o foto), zona de «Subir imagen» (botón con borde discontinuo, mismo `#av-in` y `A.avimg`) y «Quitar avatar»; a la derecha, personajes Nexora (58 px) y emojis, con el elegido marcado (`.on`, también en emojis). La nota de uso va debajo, a todo el ancho. En móvil se apila. Los manejadores (`avnx`, `avemo`, `avimg`, `avdel`) no cambian. Sin migración.
 
+### 5.59 Organigrama: «Co-CEO» pasa a «Director ejecutivo»
+En `ORG_ROLES` (`src/11y-organigrama.js`) el cargo con clave `coceo` ahora se muestra como «Director ejecutivo» / «Executive director». Se mantiene la clave, así que quien ya tuviera ese cargo asignado lo ve renombrado sin tocar nada (si el cargo se guardó como clave, no como texto libre). Sin migración.
+
