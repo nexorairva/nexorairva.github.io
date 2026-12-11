@@ -15,3 +15,5 @@ function vapTimeline(pid){const {ev,s}=tlEvents(pid),nx=s.rank.next;if(!ev.lengt
   const it=ev.map(e=>`<li class="tl-i${e.rk!=null?' rk':''}"><span class="tl-d" aria-hidden="true">${e.ic}</span><div><b>${esc(e.t)}</b>${e.d?`<small>${esc(e.d)}</small>`:''}<time>${fd(e.ts)}</time></div></li>`).join(''),
     lock=nx?`<li class="tl-i lock"><span class="tl-d" aria-hidden="true">🔒</span><div><b>${t('Siguiente: ','Next: ')+esc(nx.n)}</b><small>${t('Te faltan ','You need ')+nd(Math.max(0,nx.min-s.h))} h</small></div></li>`:'';
   return `<section class="card pad tl" aria-label="${t('Mi trayectoria','My journey')}"><h2>${t('Mi trayectoria','My journey')}</h2><ol class="tl-l">${it}${lock}</ol></section>`}
+/* en pantallas estrechas, al pintarse la fila se desplaza hasta el último hito (el candado queda a la vista); en anchas empieza por el primero */
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{document.querySelectorAll('.tl-l').forEach(l=>{if(l.dataset.sc)return;l.dataset.sc=1;if(l.clientWidth<700)l.scrollLeft=l.scrollWidth})}catch(e){}return r}}
