@@ -686,3 +686,6 @@ Apagados por defecto; ajustes solo en el navegador (`localStorage` `nx_snd`: `on
 ### 5.55 Trayectoria en horizontal
 La tarjeta «Mi trayectoria» (5.49) pasa de lista vertical a una fila horizontal (`.tl-l` flex con scroll lateral, hitos de 150 px unidos por una línea). En móvil se desplaza sola al último hito; en pantallas anchas empieza por el primero. Solo CSS y un pequeño ajuste en `11zr-timeline.js`. Sin migración.
 
+### 5.57 Revisión: aviso a todo el staff cuando se ha pedido una explicación (`src/11zw-revision-aviso.js`)
+`A.vask` («Pedir explicación») marca el vuelo con `e.ask={by,n,ts,j0}` (`j0` = justificación que había en ese momento). `askOpen(e)` es verdadero mientras el piloto no haya cambiado su justificación. La marca se ve para todo el staff en la lista de revisión (`askTag`, columna Justificación) y en el reporte del vuelo (`askBox`). `A.vap` y `A.vrj` pasan por `askGuard`: si otro miembro del staff (no quien pidió la explicación) intenta aprobar o rechazar con la explicación pendiente, se le pide confirmación («Aprobar/Rechazar igualmente»). No bloquea, solo avisa. Las acciones originales se conservan como `vapx`/`vrjx`. Sin migración.
+

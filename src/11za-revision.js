@@ -41,6 +41,7 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
     ${trk}
     ${ivBlock}
     <div><b>${t('Anomalías detectadas','Detected anomalies')}</b>${e.an&&e.an.length?'<ul>'+e.an.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>':'<p class="muted" style="margin:4px 0 0">'+t('Ninguna.','None.')+'</p>'}</div>
+    ${typeof askBox==='function'?askBox(e):''}
     <div><b>${t('Justificación del piloto','Pilot explanation')}</b><p style="margin:4px 0 0">${e.just?esc(e.just):'<span class="muted">'+t('El piloto aún no ha enviado justificación.','The pilot has not sent an explanation yet.')+'</span>'}</p></div>
     ${e.pn?`<div><b>${t('Notas del piloto','Pilot notes')}</b><p style="margin:4px 0 0">${esc(e.pn)}</p></div>`:''}
     ${rev?`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${btn(t('Pedir explicación','Ask for explanation'),'vask',e.id,'')} ${btn(t('Rechazar','Reject'),'vrj',e.id,'bad')} ${btn(t('Aprobar','Approve'),'vap',e.id,'good')}</div>`:''}</div>`,true)};
@@ -51,5 +52,6 @@ A.vask=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
   u.draft=t('Hola '+nm+':\n\nAl registrar tu vuelo '+cs+' ('+ruta+', '+fd(e.depTs)+') hemos visto algunas diferencias con tu reserva. No es ninguna reclamación: queremos asegurarnos de que queda bien registrado.','Hi '+nm+':\n\nWhen recording your flight '+cs+' ('+ruta+', '+fd(e.depTs)+') we noticed some differences with your booking. This is not a complaint: we just want to make sure it is recorded correctly.')+lst+
    (e.platform==='IVAO'?t('\n\nSi puedes, adjunta una captura de tu conexión en el tracker de IVAO (tracker.ivao.aero) con este vuelo.','\n\nIf you can, attach a screenshot of your connection on the IVAO tracker (tracker.ivao.aero) for this flight.'):'')+
    t('\n\n¿Nos cuentas cómo fue? Por ejemplo, si encadenaste varios tramos o reservaste otro vuelo distinto. Con tu respuesta lo dejamos bien.\n\nGracias,\nEl staff de NEXORA AIR','\n\nCould you tell us how it went? For example, if you chained several legs or booked a different flight. With your answer we will sort it out.\n\nThanks,\nNEXORA AIR staff');
+  e.ask={by:me().id,n:me().name,ts:Date.now(),j0:e.just||''};save();
   aud('Pidió explicación de un vuelo en revisión',cs+' '+e.pilot);modal();location.hash='p-mensajes';render()};
 Object.assign(F,{vrjc:d=>{const e=S.log.find(x=>x.id===d.get('id'));if(!e)return;aud('Rechazó vuelo en revisión',(e.cs||e.no)+' '+e.pilot);rejectEntry(e);done(t('Vuelo rechazado y efectos revertidos','Flight rejected, effects reverted'))}});
