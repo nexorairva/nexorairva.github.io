@@ -694,3 +694,7 @@ Sin migración.
 
 ### 5.57 Revisión: aviso a todo el staff cuando se ha pedido una explicación (`src/11zw-revision-aviso.js`)
 `A.vask` («Pedir explicación») marca el vuelo con `e.ask={by,n,ts,j0}` (`j0` = justificación que había en ese momento). `askOpen(e)` es verdadero mientras el piloto no haya cambiado su justificación. La marca se ve para todo el staff en la lista de revisión (`askTag`, columna Justificación) y en el reporte del vuelo (`askBox`). `A.vap` y `A.vrj` pasan por `askGuard`: si otro miembro del staff (no quien pidió la explicación) intenta aprobar o rechazar con la explicación pendiente, se le pide confirmación («Aprobar/Rechazar igualmente»). No bloquea, solo avisa. Las acciones originales se conservan como `vapx`/`vrjx`. Sin migración.
+
+### 5.58 Tarjeta «Tu avatar» reorganizada
+`avCard` (`src/11zn-avatar.js`) pasa a dos columnas (`.avc2`): a la izquierda vista previa grande del avatar actual (132 px), su tipo (personaje, emoji o foto), zona de «Subir imagen» (botón con borde discontinuo, mismo `#av-in` y `A.avimg`) y «Quitar avatar»; a la derecha, personajes Nexora (58 px) y emojis, con el elegido marcado (`.on`, también en emojis). La nota de uso va debajo, a todo el ancho. En móvil se apila. Los manejadores (`avnx`, `avemo`, `avimg`, `avdel`) no cambian. Sin migración.
+
