@@ -2607,7 +2607,7 @@ function vSReportes(){const f=ui.rep||{},L=repList(),sts=[...new Set(S.log.map(e
   return head(t('Reportes de vuelos','Flight reports'),t('Historial de vuelos con filtros. Descarga el resultado en CSV.','Flight history with filters. Download the result as CSV.'),btn(t('Descargar CSV','Download CSV'),'repcsv','','sm'))+
   `<form data-f="repf" class="card form pad">${sel('repf','st',t('Estado','Status'),[['',t('Todos','All')],...sts],f.st||'')}${sel('repf','pl',t('Red','Network'),[['',t('Todas','All')],'VATSIM','IVAO'],f.pl||'')}${fld('repf','d0',t('Desde','From'),'date','',f.d0||'')}${fld('repf','d1',t('Hasta','To'),'date','',f.d1||'')}${fld('repf','q',t('Piloto, vuelo o aeropuerto','Pilot, flight or airport'),'search','maxlength="40"',f.q||'')}<div class="full" style="display:flex;gap:8px"><button class="btn pri sm" type="submit">${t('Filtrar','Filter')}</button>${btn(t('Limpiar','Clear'),'repclr','','sm')}</div></form>`+
   `<div class="card tiles"><div><b>${L.length}</b><span>${t('vuelos','flights')}</span></div><div><b>${nf(tot)}</b><span>${t('horas','hours')}</span></div><div><b>${nf(nm)}</b><span>${t('millas','miles')}</span></div><div><b>${rv}</b><span>${t('en revisión','under review')}</span></div></div>`+
-  card(t('Vuelos','Flights'),tbl([t('Fecha','Date'),t('Piloto','Pilot'),t('Vuelo','Flight'),t('Ruta','Route'),t('Red','Network'),'>'+t('Duración','Duration'),'>nm',t('Estado','Status')],L.slice(0,200).map(e=>[fd(e.depTs||0),`<button class="plk" data-a="vrep" data-id="${esc(e.id)}" title="${t('Ver el reporte del vuelo','View the flight report')}">${esc((pilot(e.pilot)||{}).name||e.pilot)}</button>`,`<span class="mono">${esc(e.no||'')}</span>`,esc(icaoOf(e.from))+' → '+esc(icaoOf(e.to)),esc(e.platform||'—'),'>'+fh(e.mins),'>'+nf(e.nm||0),pill(e.status,e.status==='Completado'?'good':'warn')]),t('Sin vuelos con estos filtros.','No flights match these filters.'))+(L.length>200?`<div class="pad muted">${t('Se muestran 200 de ','Showing 200 of ')}${L.length}${t('. El CSV incluye todos.','. The CSV includes all.')}</div>`:''))}
+  card(t('Vuelos','Flights'),tbl([t('Fecha','Date'),t('Piloto','Pilot'),t('Vuelo','Flight'),t('Ruta','Route'),t('Red','Network'),'>'+t('Duración','Duration'),'>nm',t('Estado','Status'),...(isAdmin(me())?['']:[])],L.slice(0,200).map(e=>[fd(e.depTs||0),`<button class="plk" data-a="vrep" data-id="${esc(e.id)}" title="${t('Ver el reporte del vuelo','View the flight report')}">${esc((pilot(e.pilot)||{}).name||e.pilot)}</button>`,`<span class="mono">${esc(e.no||'')}</span>`,esc(icaoOf(e.from))+' → '+esc(icaoOf(e.to)),esc(e.platform||'—'),'>'+fh(e.mins),'>'+nf(e.nm||0),pill(e.status,e.status==='Completado'?'good':'warn'),...(isAdmin(me())?[`<span class="nw">${btn(t('Editar','Edit'),'vedt',e.id,'sm')} ${btn('✕','vdel',e.id,'bad sm')}</span>`]:[])]),t('Sin vuelos con estos filtros.','No flights match these filters.'))+(L.length>200?`<div class="pad muted">${t('Se muestran 200 de ','Showing 200 of ')}${L.length}${t('. El CSV incluye todos.','. The CSV includes all.')}</div>`:''))}
 
 /* ---------- Insignias (antes «recompensas»): catálogo único para tours, eventos, retos y vuelos ---------- */
 const medalImg=(src,n,sz=64)=>src?`<img class="medal" src="${esc(src)}" alt="${esc(n||'')}" width="${sz}" height="${sz}" loading="lazy">`:'';
@@ -4603,6 +4603,43 @@ Object.assign(A,{
   sndtest:id=>sndPlay(id,true)});
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.id==='snd-vol'){const c=sndCfg();c.vol=+x.value;sndSave(c);sndPlay('res',true)}});
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{sndWatch()}catch(e){}return r}}
+/* ===== Reportes de vuelos: editar y borrar (solo Admin) =====
+   Editar: ruta, fecha/hora de salida (UTC), duración (min) y distancia (NM). Se recalcula el apunte de puntos/XP del vuelo (ref «fl:<id>»), se avisa al piloto y queda en la auditoría con el motivo.
+   Borrar: quita el vuelo y sus puntos (horas, millas y rango se recalculan solos), avisa al piloto y deja constancia en la auditoría con el motivo. */
+const vAdm=()=>isAdmin(me());
+const vIso=ts=>new Date(ts).toISOString();
+Object.assign(A,{
+ vedt:id=>{if(!vAdm())return;const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)||{},iso=vIso(e.depTs||0);
+  modal(t('Editar reporte ','Edit report ')+esc(e.cs||e.no),`<form data-f="vedt" class="form pad"><input type="hidden" name="id" value="${esc(e.id)}">
+   <div class="full muted">${esc(p.name||e.pilot)} · <span class="mono">${esc(e.pilot)}</span>. ${t('Al guardar se recalculan sus horas, millas y puntos.','Saving recalculates their hours, miles and points.')}</div>
+   ${fld('vedt','from',t('Origen (ICAO)','From (ICAO)'),'text','required maxlength="4" autocapitalize="characters"',icaoOf(e.from))}${fld('vedt','to',t('Destino (ICAO)','To (ICAO)'),'text','required maxlength="4" autocapitalize="characters"',icaoOf(e.to))}
+   ${fld('vedt','d',t('Fecha de salida (UTC)','Departure date (UTC)'),'date','required',iso.slice(0,10))}${fld('vedt','h',t('Hora de salida (UTC)','Departure time (UTC)'),'time','required',iso.slice(11,16))}
+   ${fld('vedt','mins',t('Duración (minutos)','Duration (minutes)'),'number','required min="1" max="2400" step="1"',String(Math.round(e.mins)))}${fld('vedt','nm',t('Distancia (NM)','Distance (NM)'),'number','required min="1" max="20000" step="1"',String(Math.round(e.nm||0)))}
+   ${fld('vedt','why',t('Motivo (queda en la auditoría)','Reason (kept in the audit log)'),'text','required maxlength="140"')}
+   <label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="nt" value="1" checked> ${t('Avisar al piloto','Notify the pilot')}</label>
+   <div class="full err" id="vedt-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Guardar cambios','Save changes')}</button></div></form>`)},
+ vdel:id=>{if(!vAdm())return;const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)||{};
+  modal(t('Borrar reporte ','Delete report ')+esc(e.cs||e.no),`<form data-f="vdel" class="form pad"><input type="hidden" name="id" value="${esc(e.id)}">
+   <p class="full">${t('Se borrará el vuelo ','The flight will be deleted: ')}<b>${esc(e.cs||e.no)}</b> ${esc(icaoOf(e.from))} → ${esc(icaoOf(e.to))} (${fd(e.depTs||0)}, ${fh(e.mins)}, ${nf(e.nm||0)} NM) ${t('de ','of ')}<b>${esc(p.name||e.pilot)}</b>. ${t('Se le quitan las horas, millas y puntos de este vuelo. No se puede deshacer.','Its hours, miles and points are removed. This cannot be undone.')}</p>
+   ${fld('vdel','why',t('Motivo (queda en la auditoría; se le indica al piloto si lo avisas)','Reason (kept in the audit log; shown to the pilot if notified)'),'text','required maxlength="140"')}
+   <label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="nt" value="1" checked> ${t('Avisar al piloto','Notify the pilot')}</label>
+   <div class="full err" id="vdel-err" hidden></div><div class="full"><button class="btn bad" type="submit">${t('Borrar definitivamente','Delete permanently')}</button> ${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)}});
+Object.assign(F,{
+ vedt:d=>{if(!vAdm())return;const e=S.log.find(x=>x.id===d.get('id'));if(!e)return;
+  const fr=norm(d.get('from')),to=norm(d.get('to')),mins=Math.round(+d.get('mins')),nm=Math.round(+d.get('nm')),why=(d.get('why')||'').trim(),ts=Date.parse(d.get('d')+'T'+d.get('h')+':00Z');
+  if(!geo(fr))return err('vedt-err',t('El origen no es un aeropuerto conocido.','The origin is not a known airport.'));if(!geo(to))return err('vedt-err',t('El destino no es un aeropuerto conocido.','The destination is not a known airport.'));
+  if(!isFinite(ts))return err('vedt-err',t('Fecha u hora no válidas.','Invalid date or time.'));if(!(mins>=1&&mins<=2400)||!(nm>=1&&nm<=20000))return err('vedt-err',t('Duración o distancia fuera de rango.','Duration or distance out of range.'));if(!why)return err('vedt-err',t('Indica el motivo.','Enter a reason.'));
+  const old=icaoOf(e.from)+'→'+icaoOf(e.to)+' '+fd(e.depTs||0)+' '+fh(e.mins)+' '+nf(e.nm||0)+'nm';
+  e.from=fr;e.to=to;e.depTs=ts;e.mins=mins;e.arrTs=ts+mins*MIN;e.nm=nm;e.ed={by:me().id,ts:Date.now(),why};
+  S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);if(e.status==='Completado')flightTx(e);settle();
+  aud('Editó reporte de vuelo',(e.cs||e.no)+' '+e.pilot+' · antes: '+old+' · '+why+(d.get('nt')?'':' · sin aviso al piloto'));
+  if(d.get('nt'))notify(e.pilot,t('Tu vuelo ','Your flight ')+(e.cs||e.no)+t(' ha sido corregido por el staff ('+icaoOf(e.from)+' → '+icaoOf(e.to)+', '+fh(e.mins)+', '+nf(e.nm)+' NM). Motivo: '+why,' was corrected by staff ('+icaoOf(e.from)+' → '+icaoOf(e.to)+', '+fh(e.mins)+', '+nf(e.nm)+' NM). Reason: '+why));
+  done(t('Reporte actualizado y puntos recalculados','Report updated and points recalculated'))},
+ vdel:d=>{if(!vAdm())return;const e=S.log.find(x=>x.id===d.get('id'));if(!e)return;const why=(d.get('why')||'').trim();if(!why)return err('vdel-err',t('Indica el motivo.','Enter a reason.'));
+  S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=(S.res||[]).find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();
+  aud('Borró reporte de vuelo',(e.cs||e.no)+' '+e.pilot+' · '+icaoOf(e.from)+'→'+icaoOf(e.to)+' '+fd(e.depTs||0)+' · '+why+(d.get('nt')?'':' · sin aviso al piloto'));
+  if(d.get('nt'))notify(e.pilot,t('Tu vuelo ','Your flight ')+(e.cs||e.no)+t(' ha sido eliminado por el staff. Se han revertido sus horas, millas y puntos. Motivo: ',' was deleted by staff. Its hours, miles and points were reverted. Reason: ')+why);
+  done(t('Reporte borrado y efectos revertidos','Report deleted and effects reverted'))}});
 /* ===== Vuelos en revisión: aviso a todo el staff cuando se ha pedido una explicación =====
    «Pedir explicación» marca el vuelo (e.ask={by,n,ts,j0}; j0 = justificación que había entonces). La marca se ve en la lista de revisión y en el reporte, y si otro miembro del staff
    intenta aprobar o rechazar mientras el piloto no haya respondido (e.just distinta de j0) se le pide confirmación. Quien pidió la explicación no recibe el aviso. Sin migración. */
