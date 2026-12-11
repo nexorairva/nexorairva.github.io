@@ -686,3 +686,9 @@ Apagados por defecto; ajustes solo en el navegador (`localStorage` `nx_snd`: `on
 ### 5.55 Trayectoria en horizontal
 La tarjeta «Mi trayectoria» (5.49) pasa de lista vertical a una fila horizontal (`.tl-l` flex con scroll lateral, hitos de 150 px unidos por una línea). En móvil se desplaza sola al último hito; en pantallas anchas empieza por el primero. Solo CSS y un pequeño ajuste en `11zr-timeline.js`. Sin migración.
 
+### 5.56 Reportes de vuelos: editar y borrar (`src/11zv-reportes-admin.js`)
+Solo Admin (`isAdmin(me())`, comprobado en la tabla y en cada acción/formulario). En `vSReportes` (`11m-staff-extra.js`) hay una columna con «Editar» y «✕».
+- **Editar** (`A.vedt`/`F.vedt`): origen y destino (ICAO, validados con `geo`), fecha y hora de salida UTC, duración (min) y distancia (NM), con motivo obligatorio. Se recalcula `arrTs`, se elimina el apunte `fl:<id>` de `S.tx` y se regenera con `flightTx(e)` (si el vuelo está «Completado»), se marca `e.ed={by,ts,why}`, se llama a `settle()`, se avisa al piloto y se audita con los valores anteriores.
+- **Borrar** (`A.vdel`/`F.vdel`): motivo obligatorio; quita el vuelo de `S.log`, su apunte de `S.tx`, oculta la reserva asociada (`entryId`), recalcula con `settle()`, avisa al piloto con el motivo y audita. Horas, millas y rango se derivan de `S.log`, así que se actualizan solos.
+Sin migración.
+
