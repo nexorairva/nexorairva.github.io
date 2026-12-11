@@ -683,3 +683,6 @@ Apagados por defecto; ajustes solo en el navegador (`localStorage` `nx_snd`: `on
 ### 5.54 Selector de avatar en Perfil
 `avCard(p)` (personajes Nexora, emojis, subir foto, quitar) se muestra ahora en `vPerfil` bajo las medallas; antes colgaba debajo del carné en el portal (`pilotCard`). El carné sigue ahí con su botón de descarga. Sin migración.
 
+### 5.55 Trayectoria en horizontal
+La tarjeta «Mi trayectoria» (5.49) pasa de lista vertical a una fila horizontal (`.tl-l` flex con scroll lateral, hitos de 150 px unidos por una línea). En móvil se desplaza sola al último hito; en pantallas anchas empieza por el primero. Solo CSS y un pequeño ajuste en `11zr-timeline.js`. Sin migración.
+
