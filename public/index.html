@@ -1053,13 +1053,15 @@ function importRoutes(txt){const L=txt.split(/\r?\n/).filter(Boolean),p=new Map(
 const holds=pid=>S.res.filter(r=>r.pilot===pid&&r.kind==='route'&&['reserved','checkedin','flying'].includes(r.status));
 function compat(nm,mask){return Object.keys(TYPES).filter(k=>TYPES[k].r*.9>=nm).sort((a,b)=>((mask&bitOf(b))?1:0)-((mask&bitOf(a))?1:0))}
 const bitOf=k=>{const b=BITS.find(x=>x[0]===k);return b?b[1]:0};
-function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyNot(p);if(e){toast(e);return}const nm=dist(a,b);
+function openRoute(a,b,mask,tid){const p=me();if(!p){go('login');return}const e=whyNot(p);if(e){toast(e);return}const nm=dist(a,b);
+  const tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid])){toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));return}
   if(!nm){toast(t('Faltan las coordenadas de un aeropuerto. Importa airports.dat desde Staff › Aeropuertos.','Airport coordinates are missing. Import airports.dat from Staff › Airports.'));return}
   if(holds(p.id).length>=3){toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));return}
   if(holds(p.id).some(r=>r.from===a&&r.to===b)){toast(t('Ya tienes esta ruta reservada.','You already hold this route.'));return}
-  const ty=compat(nm,mask);if(!ty.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
+  const ty0=compat(nm,mask),ty=tr?ty0.filter(k=>acReqOk(tr.ac,k)):ty0;if(!ty0.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
+  if(!ty.length){toast(t('Ninguna aeronave que cumpla el requisito del tour alcanza esta distancia.','No aircraft meeting the tour requirement can fly this distance.'));return}
   const ac=S.fleet.filter(x=>ty.includes(x.type)).sort((x,y)=>ty.indexOf(x.type)-ty.indexOf(y.type));
-  modal(t('Reservar ruta','Book route'),`<form data-f="rte" data-id="${a}|${b}" data-mask="${mask}" class="form pad"><div class="full">${rt(a,b)}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${esc(apName(a))} → ${esc(apName(b))} · ${nf(nm)} nm</p><p class="muted">${t('La reserva se mantiene 24 horas. Si no vuelas en ese plazo, caduca.','The booking is held for 24 hours. If you do not fly in that time it expires.')}</p></div>
+  modal(t('Reservar ruta','Book route'),`<form data-f="rte" data-id="${a}|${b}" data-mask="${mask}"${tr?` data-tour="${esc(tr.id)}"`:''} class="form pad"><div class="full">${rt(a,b)}${tr?`<p class="muted">${t('Etapa del tour ','Tour leg: ')}<b>${esc(tr.n)}</b></p>`:''}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${esc(apName(a))} → ${esc(apName(b))} · ${nf(nm)} nm</p><p class="muted">${t('La reserva se mantiene 24 horas. Si no vuelas en ese plazo, caduca.','The booking is held for 24 hours. If you do not fly in that time it expires.')}</p></div>
    ${acSel('rte',ac,ty,nm)}${sel('rte','platform',t('Plataforma','Platform'),myPlats(p),p.platform)}
    <div class="full"><button class="btn pri" type="submit">${t('Reservar 24 horas','Book for 24 hours')}</button></div></form>`)}
 /* aeronave de una reserva: de la flota (reg) o propia del piloto («own:TIPO» + matrícula opcional) */
@@ -1963,7 +1965,7 @@ document.addEventListener('change',e=>{const f=e.target.closest('form[data-f="fl
 /* ===== routes, charter, fleet and tour builder actions ===== */
 Object.assign(A,{
  rtreset:async()=>{try{localStorage.removeItem('nexora-va-rt')}catch(e){}await loadData();toast(t('Catálogo del sitio restaurado','Site catalogue restored'))},
- rte:id=>{const[a,b,m]=id.split('|');openRoute(a,b,+m)},
+ rte:id=>{const[a,b,m,tid]=id.split('|');openRoute(a,b,+m,tid||'')},
  rpg:id=>{ui.rt.pg=Math.max(0,ui.rt.pg+(+id));render();window.scrollTo(0,0)},
  gal:id=>{const a=S.fleet.find(x=>x.reg===id);modal(a.reg+' · '+a.name,`<div class="gal">${a.img.map(s=>`<img src="${esc(s)}" alt="">`).join('')}</div>`)},
  fnew:()=>{ui.fd={isNew:true,reg:'',type:Object.keys(TYPES)[0]||'',name:'',desc:'',img:[]};modal(t('Añadir aeronave','Add aircraft'),fdForm())},
@@ -1991,7 +1993,8 @@ document.addEventListener('input',e=>{const x=e.target;if(ui.tb&&x&&/^tb[ft]-\d+
 Object.assign(F,{
  rtf:d=>{['a','b','type','hub','max','tm','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
-  const nmr=dist(a,b),pk=pickAc(d,compat(nmr,+f.dataset.mask||0),nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0));
+  const tid=f.dataset.tour||'',tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid]))return toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));
+  const nmr=dist(a,b),tys=compat(nmr,+f.dataset.mask||0).filter(k=>!tr||acReqOk(tr.ac,k)),pk=pickAc(d,tys,nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0)+(tid?'|'+tid:''));
   const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24);save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
  cht:d=>{const a=norm(d.get('from')),b=norm(d.get('to')),pk=pickAc(d,Object.keys(TYPES));if(pk.bad)return acPopup(pk.bad);
   const rg=pk.reg,ac=rg.indexOf('own:')===0?{type:rg.slice(4),reg:rg}:S.fleet.find(x=>x.reg===rg);if(!ac)return err('cht-err',t('Elige una aeronave válida.','Choose a valid aircraft.'));
@@ -3372,9 +3375,11 @@ document.addEventListener('change',async e=>{const x=e.target;if(!x||x.id!=='tbi
   TOURS=S.tours;settle();aud('Importó tours',r.ok.map(o=>o.n).join(' · '));
   done(t(r.ok.length+' tours importados'+(nb?' · '+nb+' insignias nuevas':'')+(r.bad.length?' · descartados: '+r.bad.join(', '):''),r.ok.length+' tours imported'+(nb?' · '+nb+' new badges':'')+(r.bad.length?' · skipped: '+r.bad.join(', '):'')))});
 
+/* siguiente etapa del tour: cada ruta válida es un botón que abre la reserva de esa ruta (las etapas se vuelan en orden, por eso solo la siguiente) */
+const tcGo=(s,tid)=>s.map(r=>`<button type="button" class="chip" data-a="rte" data-id="${esc(r[0]+'|'+r[1]+'|0|'+tid)}" title="${t('Reservar esta etapa','Book this leg')}" style="padding:3px 10px;cursor:pointer;font:inherit;border:1px solid var(--lime,#7ed321)">✈ ${esc(icaoOf(r[0]))}→${esc(icaoOf(r[1]))}</button>`).join(' ');
 /* tarjetas de tours del piloto: las etapas se ven en una ventana, así la cuadrícula no se mueve */
-A.tourtog=id=>{const x=TOURS.find(y=>y.id===id),p=me();if(!x||!p)return;const g=tourProg(x,p.id),rm=remD(remFix(x.remark,'tour'));
-  modal(esc(x.n),`<div class="pad stack"><p class="muted" style="margin:0">${g.st.length}/${x.stages.length} ${t('etapas','stages')}</p><div class="chips">${x.stages.map((s,i)=>tcChip(!!g.st[i],s)).join('')}</div><p class="muted" style="margin:0;font-size:.85rem;word-break:break-word">Remark: <code class="mono">${esc(rm)}</code> ${btn(t('Copiar','Copy'),'copy',remFix(x.remark,'tour'),'sm')}</p></div>`,1)};
+A.tourtog=id=>{const x=TOURS.find(y=>y.id===id),p=me();if(!x||!p)return;const g=tourProg(x,p.id),rm=remD(remFix(x.remark,'tour')),nx=g.done?-1:g.st.length;
+  modal(esc(x.n),`<div class="pad stack"><p class="muted" style="margin:0">${g.st.length}/${x.stages.length} ${t('etapas','stages')}</p><div class="chips">${x.stages.map((s,i)=>i===nx?tcGo(s,x.id):tcChip(!!g.st[i],s)).join('')}</div>${nx>=0?`<p class="muted" style="margin:0;font-size:.85rem">${t('Pulsa la siguiente etapa para reservarla y generar su briefing.','Tap the next leg to book it and generate its briefing.')}</p>`:''}<p class="muted" style="margin:0;font-size:.85rem;word-break:break-word">Remark: <code class="mono">${esc(rm)}</code> ${btn(t('Copiar','Copy'),'copy',remFix(x.remark,'tour'),'sm')}</p></div>`,1)};
 /* ----- Staff · Certificados: emitir a mano, reenviar el aviso, ver/descargar y revocar -----
    Los certificados automáticos salen de settle() (02-data-state.js) cuando el piloto cumple un tour, evento o desafío. Aquí el staff
    puede emitir uno a mano (ref 'cm:<tipo>:<id>', settle() no los toca) o volver a avisar al piloto si algo falló. Escribir en tx

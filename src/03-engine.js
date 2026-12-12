@@ -80,13 +80,15 @@ function importRoutes(txt){const L=txt.split(/\r?\n/).filter(Boolean),p=new Map(
 const holds=pid=>S.res.filter(r=>r.pilot===pid&&r.kind==='route'&&['reserved','checkedin','flying'].includes(r.status));
 function compat(nm,mask){return Object.keys(TYPES).filter(k=>TYPES[k].r*.9>=nm).sort((a,b)=>((mask&bitOf(b))?1:0)-((mask&bitOf(a))?1:0))}
 const bitOf=k=>{const b=BITS.find(x=>x[0]===k);return b?b[1]:0};
-function openRoute(a,b,mask){const p=me();if(!p){go('login');return}const e=whyNot(p);if(e){toast(e);return}const nm=dist(a,b);
+function openRoute(a,b,mask,tid){const p=me();if(!p){go('login');return}const e=whyNot(p);if(e){toast(e);return}const nm=dist(a,b);
+  const tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid])){toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));return}
   if(!nm){toast(t('Faltan las coordenadas de un aeropuerto. Importa airports.dat desde Staff › Aeropuertos.','Airport coordinates are missing. Import airports.dat from Staff › Airports.'));return}
   if(holds(p.id).length>=3){toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));return}
   if(holds(p.id).some(r=>r.from===a&&r.to===b)){toast(t('Ya tienes esta ruta reservada.','You already hold this route.'));return}
-  const ty=compat(nm,mask);if(!ty.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
+  const ty0=compat(nm,mask),ty=tr?ty0.filter(k=>acReqOk(tr.ac,k)):ty0;if(!ty0.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
+  if(!ty.length){toast(t('Ninguna aeronave que cumpla el requisito del tour alcanza esta distancia.','No aircraft meeting the tour requirement can fly this distance.'));return}
   const ac=S.fleet.filter(x=>ty.includes(x.type)).sort((x,y)=>ty.indexOf(x.type)-ty.indexOf(y.type));
-  modal(t('Reservar ruta','Book route'),`<form data-f="rte" data-id="${a}|${b}" data-mask="${mask}" class="form pad"><div class="full">${rt(a,b)}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${esc(apName(a))} → ${esc(apName(b))} · ${nf(nm)} nm</p><p class="muted">${t('La reserva se mantiene 24 horas. Si no vuelas en ese plazo, caduca.','The booking is held for 24 hours. If you do not fly in that time it expires.')}</p></div>
+  modal(t('Reservar ruta','Book route'),`<form data-f="rte" data-id="${a}|${b}" data-mask="${mask}"${tr?` data-tour="${esc(tr.id)}"`:''} class="form pad"><div class="full">${rt(a,b)}${tr?`<p class="muted">${t('Etapa del tour ','Tour leg: ')}<b>${esc(tr.n)}</b></p>`:''}<p class="muted">${t('Código de vuelo asignado: ','Assigned flight code: ')}<b class="mono">${me().id}</b></p><p class="muted">${esc(apName(a))} → ${esc(apName(b))} · ${nf(nm)} nm</p><p class="muted">${t('La reserva se mantiene 24 horas. Si no vuelas en ese plazo, caduca.','The booking is held for 24 hours. If you do not fly in that time it expires.')}</p></div>
    ${acSel('rte',ac,ty,nm)}${sel('rte','platform',t('Plataforma','Platform'),myPlats(p),p.platform)}
    <div class="full"><button class="btn pri" type="submit">${t('Reservar 24 horas','Book for 24 hours')}</button></div></form>`)}
 /* aeronave de una reserva: de la flota (reg) o propia del piloto («own:TIPO» + matrícula opcional) */
