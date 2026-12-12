@@ -2,7 +2,7 @@
 /* ===== routes, charter, fleet and tour builder actions ===== */
 Object.assign(A,{
  rtreset:async()=>{try{localStorage.removeItem('nexora-va-rt')}catch(e){}await loadData();toast(t('Catálogo del sitio restaurado','Site catalogue restored'))},
- rte:id=>{const[a,b,m]=id.split('|');openRoute(a,b,+m)},
+ rte:id=>{const[a,b,m,tid]=id.split('|');openRoute(a,b,+m,tid||'')},
  rpg:id=>{ui.rt.pg=Math.max(0,ui.rt.pg+(+id));render();window.scrollTo(0,0)},
  gal:id=>{const a=S.fleet.find(x=>x.reg===id);modal(a.reg+' · '+a.name,`<div class="gal">${a.img.map(s=>`<img src="${esc(s)}" alt="">`).join('')}</div>`)},
  fnew:()=>{ui.fd={isNew:true,reg:'',type:Object.keys(TYPES)[0]||'',name:'',desc:'',img:[]};modal(t('Añadir aeronave','Add aircraft'),fdForm())},
@@ -30,7 +30,8 @@ document.addEventListener('input',e=>{const x=e.target;if(ui.tb&&x&&/^tb[ft]-\d+
 Object.assign(F,{
  rtf:d=>{['a','b','type','hub','max','tm','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
-  const nmr=dist(a,b),pk=pickAc(d,compat(nmr,+f.dataset.mask||0),nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0));
+  const tid=f.dataset.tour||'',tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid]))return toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));
+  const nmr=dist(a,b),tys=compat(nmr,+f.dataset.mask||0).filter(k=>!tr||acReqOk(tr.ac,k)),pk=pickAc(d,tys,nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0)+(tid?'|'+tid:''));
   const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24);save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
  cht:d=>{const a=norm(d.get('from')),b=norm(d.get('to')),pk=pickAc(d,Object.keys(TYPES));if(pk.bad)return acPopup(pk.bad);
   const rg=pk.reg,ac=rg.indexOf('own:')===0?{type:rg.slice(4),reg:rg}:S.fleet.find(x=>x.reg===rg);if(!ac)return err('cht-err',t('Elige una aeronave válida.','Choose a valid aircraft.'));
