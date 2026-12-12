@@ -135,6 +135,8 @@ Ejemplo real: `11z3-auditorias.js`.
 | `11z3-auditorias.js` | Auditorías VATSIM/IVAO: requisitos, PDF, CSV, cuenta atrás y alertas en Resumen. |
 | `11z4-tours-importar.js` | Importador JSON de tours + modal de etapas (`A.tourtog`). |
 
+**Tours: remark y LEG.** Cada tour lleva su remark (`RMK/TOUR <nombre>`; si no tiene nombre propio se usa el del tour) y cada etapa añade `LEG N` (N = posición de la etapa, desde 1): `RMK/TOUR OPERACION NAVIDAD LEG 3`. `tourProg` (`02-data-state.js`) cuenta una etapa solo si el vuelo completado tiene la ruta de la etapa **y** su `log.rmk` (remark real del plan, leído de IVAO/VATSIM) contiene el remark del tour y `LEG N` con la N de esa etapa; sin remark no cuenta. Los vuelos anteriores a `TOUR_RMK_DESDE` (13/12/2026 00:00, Madrid) siguen contando solo por ruta para no quitar etapas ni certificados ya logrados. `remOf` añade el `LEG N` al remark de la reserva (y lo guarda en `r.leg` mientras la reserva está viva); la etapa se elige como la primera pendiente que coincide con la ruta. La reserva desde la ventana de etapas (`A.tourtog` → `openRoute(a,b,mask,tourId)`) abre «Reservar ruta» solo con las aeronaves que cumplen el requisito del tour.
+
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
 
 ---
