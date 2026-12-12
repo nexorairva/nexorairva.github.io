@@ -137,6 +137,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Tours: remark y LEG.** Cada tour lleva su remark (`RMK/TOUR <nombre>`; si no tiene nombre propio se usa el del tour) y cada etapa añade `LEG N` (N = posición de la etapa, desde 1): `RMK/TOUR OPERACION NAVIDAD LEG 3`. `tourProg` (`02-data-state.js`) cuenta una etapa solo si el vuelo completado tiene la ruta de la etapa **y** su `log.rmk` (remark real del plan, leído de IVAO/VATSIM) contiene el remark del tour y `LEG N` con la N de esa etapa; sin remark no cuenta. Los vuelos anteriores a `TOUR_RMK_DESDE` (13/12/2026 00:00, Madrid) siguen contando solo por ruta para no quitar etapas ni certificados ya logrados. `remOf` añade el `LEG N` al remark de la reserva (y lo guarda en `r.leg` mientras la reserva está viva); la etapa se elige como la primera pendiente que coincide con la ruta. La reserva desde la ventana de etapas (`A.tourtog` → `openRoute(a,b,mask,tourId)`) abre «Reservar ruta» solo con las aeronaves que cumplen el requisito del tour.
 
+**Editor de reportes y remark (Admin).** «Editar reporte» (`11zv-reportes-admin.js`) incluye el remark del plan de vuelo (`log.rmk`). Sirve para ayudar a un piloto que olvidó ponerlo cuando el vuelo está bien hecho: si está inscrito en un tour cuya etapa coincide con la ruta, sugiere el remark con su `LEG N` y un botón lo rellena. Queda en la auditoría (con el remark anterior y el motivo) y avisa al piloto si se marca. El progreso del tour se recalcula solo.
+
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
 
 ---
