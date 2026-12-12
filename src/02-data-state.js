@@ -109,9 +109,20 @@ const rkTag=(s,w=40)=>`<span class="rk-t">${epau(s.rank.i,w)}<span>${esc(s.rank.
 function rankOf(h){let i=0;RANKS.forEach((r,k)=>{if(h>=rkMin(k))i=k});const nx=RANKS[i+1];return{i,n:t(RANKS[i][0],RANKS[i][1]),next:nx?{n:t(nx[0],nx[1]),min:rkMin(i+1)}:null,min:rkMin(i)}}
 function stats(pid){const L=lE(pid),pp=!L.length?(S.pubph||{})[pid]:null,hl=pp?(+pp.m||0)/60:metric(L,'hours'),ad=+((S.pilots.find(p=>p.id===pid)||{}).hAdj)||0,h=Math.max(0,hl+ad);const tx=S.tx.filter(x=>x.pilot===pid);const xp=tx.reduce((a,x)=>a+x.xp,0);
   return{L,h,hl,ad,fl:pp?(+pp.f||0):L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
+/* ----- Tours: el remark del plan de vuelo identifica el tour y la etapa -----
+   Cada tour tiene su remark (RMK/TOUR <nombre>) y cada etapa añade «LEG N» (N = posición de la etapa, desde 1): RMK/TOUR OPERACION NAVIDAD LEG 3.
+   Una etapa cuenta si el vuelo tiene la ruta de la etapa Y el remark real (log.rmk, leído de IVAO/VATSIM) lleva el remark del tour y LEG N.
+   Los vuelos anteriores a TOUR_RMK_DESDE se siguen contando solo por ruta, para no quitar etapas ni certificados ya logrados. */
+const TOUR_RMK_DESDE=Date.UTC(2026,11,12,23,0,0);   /* 13/12/2026 00:00 (Madrid) */
+const rmNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 \/-]/g,' ').replace(/\s+/g,' ').trim();
+const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x+=' '+remName(tr.n);return x};   /* sin nombre propio, usa el nombre del tour */
+const tourKey=tr=>{const m=rmNorm(tourRem(tr)).match(/RMK\/(.*)$/);return m?m[1].trim():''};
+const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>r[0]===from&&r[1]===to))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
+const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=h[i-1],b=h[i+w.length];if(!(a&&/[A-Z0-9]/.test(a))&&!(b&&/[A-Z0-9]/.test(b)))return true;i=h.indexOf(w,i+1)}return false};
+function tourRmkOk(tr,e,i){if(e.depTs<TOUR_RMK_DESDE)return true;const real=rmNorm(e.rmk);if(!real||!hasWord(real,tourKey(tr)))return false;const m=real.match(/(^|[^A-Z0-9])LEG\s*0*(\d+)(?![0-9])/);return !!m&&+m[2]===i+1}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
   const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
-  for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type));if(!e)break;st.push(e);after=e.depTs}
+  for(let i=0;i<tr.stages.length;i++){const s=tr.stages[i],e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,i));if(!e)break;st.push(e);after=e.depTs}
   return{en,st,done:st.length===tr.stages.length}}
 
 /* ===== state ===== */

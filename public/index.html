@@ -625,9 +625,20 @@ const rkTag=(s,w=40)=>`<span class="rk-t">${epau(s.rank.i,w)}<span>${esc(s.rank.
 function rankOf(h){let i=0;RANKS.forEach((r,k)=>{if(h>=rkMin(k))i=k});const nx=RANKS[i+1];return{i,n:t(RANKS[i][0],RANKS[i][1]),next:nx?{n:t(nx[0],nx[1]),min:rkMin(i+1)}:null,min:rkMin(i)}}
 function stats(pid){const L=lE(pid),pp=!L.length?(S.pubph||{})[pid]:null,hl=pp?(+pp.m||0)/60:metric(L,'hours'),ad=+((S.pilots.find(p=>p.id===pid)||{}).hAdj)||0,h=Math.max(0,hl+ad);const tx=S.tx.filter(x=>x.pilot===pid);const xp=tx.reduce((a,x)=>a+x.xp,0);
   return{L,h,hl,ad,fl:pp?(+pp.f||0):L.length,nm:metric(L,'miles'),pts:tx.reduce((a,x)=>a+x.pts,0)-(S.redeem||[]).filter(x=>x.pilot===pid&&x.st!=='Rechazado').reduce((a,x)=>a+x.cost,0),xp,lvl:Math.floor(Math.sqrt(xp/50))+1,rank:rankOf(h)}}
+/* ----- Tours: el remark del plan de vuelo identifica el tour y la etapa -----
+   Cada tour tiene su remark (RMK/TOUR <nombre>) y cada etapa añade «LEG N» (N = posición de la etapa, desde 1): RMK/TOUR OPERACION NAVIDAD LEG 3.
+   Una etapa cuenta si el vuelo tiene la ruta de la etapa Y el remark real (log.rmk, leído de IVAO/VATSIM) lleva el remark del tour y LEG N.
+   Los vuelos anteriores a TOUR_RMK_DESDE se siguen contando solo por ruta, para no quitar etapas ni certificados ya logrados. */
+const TOUR_RMK_DESDE=Date.UTC(2026,11,12,23,0,0);   /* 13/12/2026 00:00 (Madrid) */
+const rmNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 \/-]/g,' ').replace(/\s+/g,' ').trim();
+const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x+=' '+remName(tr.n);return x};   /* sin nombre propio, usa el nombre del tour */
+const tourKey=tr=>{const m=rmNorm(tourRem(tr)).match(/RMK\/(.*)$/);return m?m[1].trim():''};
+const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>r[0]===from&&r[1]===to))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
+const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=h[i-1],b=h[i+w.length];if(!(a&&/[A-Z0-9]/.test(a))&&!(b&&/[A-Z0-9]/.test(b)))return true;i=h.indexOf(w,i+1)}return false};
+function tourRmkOk(tr,e,i){if(e.depTs<TOUR_RMK_DESDE)return true;const real=rmNorm(e.rmk);if(!real||!hasWord(real,tourKey(tr)))return false;const m=real.match(/(^|[^A-Z0-9])LEG\s*0*(\d+)(?![0-9])/);return !!m&&+m[2]===i+1}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
   const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
-  for(const s of tr.stages){const e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type));if(!e)break;st.push(e);after=e.depTs}
+  for(let i=0;i<tr.stages.length;i++){const s=tr.stages[i],e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,i));if(!e)break;st.push(e);after=e.depTs}
   return{en,st,done:st.length===tr.stages.length}}
 
 /* ===== state ===== */
@@ -1093,7 +1104,7 @@ const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\
 const evOf=r=>(S.events||[]).find(ev=>ev.part&&ev.part[r.pilot]&&r.depTs>=(ev.rng?ev.s:ev.s-DAY)&&r.depTs<=(ev.rng?ev.e:ev.e+DAY)&&acReqOk(ev.ac,r.type));
 const regOf=r=>String((r&&r.reg)||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 /* remark según el tipo de vuelo: charter (libre) > tour > evento > vuelo oficial; devuelve la plantilla con la matrícula ya puesta */
-function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr){x=remFix(trr.remark,'tour');k='TOUR'}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
+function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr){x=tourRem(trr);k='TOUR';const g=tourProg(trr,r.pilot);let li=r.leg?r.leg-1:tourLegOf(trr,r.from,r.to,g.done?0:g.st.length);if(li>=0){if(!r.leg&&['reserved','checkedin','flying'].includes(r.status))r.leg=li+1;x=x.replace(/\s*\bLEG\s*\d+\s*$/,'')+' LEG '+(li+1)}}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
   if(!/\sRMK\//.test(x))x+=' RMK/'+k;   /* el remark siempre lleva el tipo de vuelo */
   const g=regOf(r);return g?x.replace(/\{REG\}/g,g):x}
 const radioCs=r=>CALLSIGN+String(r.no).replace(/\D/g,'').slice(0,4);
@@ -1365,7 +1376,7 @@ function vLogros(){const p=me(),L=lE(p.id),cs=[...BASE,...CHALL,...MISS].map(c=>
   ${pend.length?`<h2 class="rt-h">${t('Por conseguir','To achieve')}</h2><div class="grid">${pend.map(todoCard).join('')}</div>`:''}
   ${(extra.length||p.badges.length)?`<h2 class="rt-h">${t('Insignias y títulos','Badges and titles')}</h2><div class="grid">${extra.map(x=>`<div class="card pad stack rt-done"><div style="display:flex;justify-content:space-between;gap:8px"><div style="display:flex;align-items:center;gap:10px">${medalOr(x.img,'',44)}<h3>${esc(x.n)}</h3></div>${pill(/^tour:/.test(x.ref)?'Tour':/^ev:/.test(x.ref)?t('Evento','Event'):t('Vuelo','Flight'),'acc')}</div><p class="muted">${esc(x.why)}</p>${x.cert?btn(t('Ver certificado','View certificate'),'certview',x.ref,'sm'):''}</div>`).join('')}${p.badges.map(b=>`<div class="card pad stack rt-done"><div style="display:flex;justify-content:space-between"><h3>${esc(typeof b==='string'?b:(b.n||b.id||'?'))}</h3>${pill('Staff','acc')}</div><p class="muted">${t('Título concedido por el staff.','Title awarded by staff.')}</p></div>`).join('')}</div>`:''}`}
 /* Tours del piloto: tarjetas compactas; las etapas salen plegadas (se despliegan con «Ver etapas») */
-const tcChip=(on,s)=>`<span class="chip" style="padding:3px 10px;${on?'':'opacity:.55'}">${on?'✔ ':''}${s.map(r=>esc(icaoOf(r[0]))+'→'+esc(icaoOf(r[1]))).join(' / ')}</span>`;
+const tcChip=(on,s,i)=>`<span class="chip" style="padding:3px 10px;${on?'':'opacity:.55'}">${on?'✔ ':''}${i>=0?'<b>LEG '+(i+1)+'</b> · ':''}${s.map(r=>esc(icaoOf(r[0]))+'→'+esc(icaoOf(r[1]))).join(' / ')}</span>`;
 function vPTours(){const p=me();return head('Tours',t('Inscripción libre. Solo cuentan vuelos NEXORA oficiales, en orden de etapas.','Free enrolment. Only official NEXORA flights count, in stage order.'))+
   `<div class="grid">${TOURS.map(x=>{const g=tourProg(x,p.id),ps=perSt(x.from,x.to),n=x.stages.length,next=g.st.length<n&&!g.done?x.stages[g.st.length]:null;
    return`<div class="card pad stack tc" style="gap:8px">${tourBnImg(x)}<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(x.n)}</h3>${g.done?pill(t('Completado','Completed'),'good'):g.en?(ps==='ended'?pill(t('Finalizado','Ended')):pill(t('En curso','In progress'),'acc')):(x.from||x.to)&&ps!=='open'?perPill(ps):pill(t('Sin inscribir','Not enrolled'))}</div>
@@ -3376,10 +3387,10 @@ document.addEventListener('change',async e=>{const x=e.target;if(!x||x.id!=='tbi
   done(t(r.ok.length+' tours importados'+(nb?' · '+nb+' insignias nuevas':'')+(r.bad.length?' · descartados: '+r.bad.join(', '):''),r.ok.length+' tours imported'+(nb?' · '+nb+' new badges':'')+(r.bad.length?' · skipped: '+r.bad.join(', '):'')))});
 
 /* siguiente etapa del tour: cada ruta válida es un botón que abre la reserva de esa ruta (las etapas se vuelan en orden, por eso solo la siguiente) */
-const tcGo=(s,tid)=>s.map(r=>`<button type="button" class="chip" data-a="rte" data-id="${esc(r[0]+'|'+r[1]+'|0|'+tid)}" title="${t('Reservar esta etapa','Book this leg')}" style="padding:3px 10px;cursor:pointer;font:inherit;border:1px solid var(--lime,#7ed321)">✈ ${esc(icaoOf(r[0]))}→${esc(icaoOf(r[1]))}</button>`).join(' ');
+const tcGo=(s,tid,i)=>s.map(r=>`<button type="button" class="chip" data-a="rte" data-id="${esc(r[0]+'|'+r[1]+'|0|'+tid)}" title="${t('Reservar esta etapa','Book this leg')}" style="padding:3px 10px;cursor:pointer;font:inherit;border:1px solid var(--lime,#7ed321)">✈ <b>LEG ${i+1}</b> · ${esc(icaoOf(r[0]))}→${esc(icaoOf(r[1]))}</button>`).join(' ');
 /* tarjetas de tours del piloto: las etapas se ven en una ventana, así la cuadrícula no se mueve */
-A.tourtog=id=>{const x=TOURS.find(y=>y.id===id),p=me();if(!x||!p)return;const g=tourProg(x,p.id),rm=remD(remFix(x.remark,'tour')),nx=g.done?-1:g.st.length;
-  modal(esc(x.n),`<div class="pad stack"><p class="muted" style="margin:0">${g.st.length}/${x.stages.length} ${t('etapas','stages')}</p><div class="chips">${x.stages.map((s,i)=>i===nx?tcGo(s,x.id):tcChip(!!g.st[i],s)).join('')}</div>${nx>=0?`<p class="muted" style="margin:0;font-size:.85rem">${t('Pulsa la siguiente etapa para reservarla y generar su briefing.','Tap the next leg to book it and generate its briefing.')}</p>`:''}<p class="muted" style="margin:0;font-size:.85rem;word-break:break-word">Remark: <code class="mono">${esc(rm)}</code> ${btn(t('Copiar','Copy'),'copy',remFix(x.remark,'tour'),'sm')}</p></div>`,1)};
+A.tourtog=id=>{const x=TOURS.find(y=>y.id===id),p=me();if(!x||!p)return;const g=tourProg(x,p.id),rm=remD(tourRem(x)),nx=g.done?-1:g.st.length;
+  modal(esc(x.n),`<div class="pad stack"><p class="muted" style="margin:0">${g.st.length}/${x.stages.length} ${t('etapas','stages')}</p><div class="chips">${x.stages.map((s,i)=>i===nx?tcGo(s,x.id,i):tcChip(!!g.st[i],s,i)).join('')}</div>${nx>=0?`<p class="muted" style="margin:0;font-size:.85rem">${t('Pulsa la siguiente etapa para reservarla y generar su briefing. Para que cuente, el remark de tu plan de vuelo debe llevar el del tour y «LEG N» de esa etapa (al reservar ya se rellena).','Tap the next leg to book it and generate its briefing. To count, your flight-plan remark must include the tour remark and «LEG N» for that leg (it is filled in when you book).')}</p>`:''}<p class="muted" style="margin:0;font-size:.85rem;word-break:break-word">Remark: <code class="mono">${esc(rm)}</code> ${btn(t('Copiar','Copy'),'copy',remFix(x.remark,'tour'),'sm')}</p></div>`,1)};
 /* ----- Staff · Certificados: emitir a mano, reenviar el aviso, ver/descargar y revocar -----
    Los certificados automáticos salen de settle() (02-data-state.js) cuando el piloto cumple un tour, evento o desafío. Aquí el staff
    puede emitir uno a mano (ref 'cm:<tipo>:<id>', settle() no los toca) o volver a avisar al piloto si algo falló. Escribir en tx

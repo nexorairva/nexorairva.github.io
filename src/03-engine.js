@@ -120,7 +120,7 @@ const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\
 const evOf=r=>(S.events||[]).find(ev=>ev.part&&ev.part[r.pilot]&&r.depTs>=(ev.rng?ev.s:ev.s-DAY)&&r.depTs<=(ev.rng?ev.e:ev.e+DAY)&&acReqOk(ev.ac,r.type));
 const regOf=r=>String((r&&r.reg)||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 /* remark según el tipo de vuelo: charter (libre) > tour > evento > vuelo oficial; devuelve la plantilla con la matrícula ya puesta */
-function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr){x=remFix(trr.remark,'tour');k='TOUR'}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
+function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr){x=tourRem(trr);k='TOUR';const g=tourProg(trr,r.pilot);let li=r.leg?r.leg-1:tourLegOf(trr,r.from,r.to,g.done?0:g.st.length);if(li>=0){if(!r.leg&&['reserved','checkedin','flying'].includes(r.status))r.leg=li+1;x=x.replace(/\s*\bLEG\s*\d+\s*$/,'')+' LEG '+(li+1)}}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
   if(!/\sRMK\//.test(x))x+=' RMK/'+k;   /* el remark siempre lleva el tipo de vuelo */
   const g=regOf(r);return g?x.replace(/\{REG\}/g,g):x}
 const radioCs=r=>CALLSIGN+String(r.no).replace(/\D/g,'').slice(0,4);
