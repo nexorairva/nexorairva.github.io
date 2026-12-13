@@ -51,10 +51,6 @@ function tourPilotsTbl(tr,f,q){const now=Date.now(),n=tr.stages.length;
       r.last?'<b>LEG '+r.k+'</b> · '+esc(r.last.from)+'→'+esc(r.last.to)+' <span class="muted">'+fd(r.last.depTs)+'</span>':'<span class="muted">—</span>',
       r.done?'—':'<b>LEG '+(r.k+1)+'</b> · '+esc(rt(tr.stages[r.k])),fd(r.g.en),
       r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn')]),''):''}}
-function toursProgreso(){const f=ui.tpf||'curso',q=(ui.tpq||'').trim().toLowerCase();
-  const blocks=TOURS.map(tr=>{const r=tourPilotsTbl(tr,f,q);return r.n?card(esc(tr.n)+' <span class="muted" style="font-weight:400">· '+r.n+' '+t('pilotos','pilots')+' · '+tr.stages.length+' '+t('etapas','stages')+'</span>',r.html):''}).join('');
-  return `<div class="card pad" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${t('Filtro','Filter')}</b>${[['curso',t('En curso','In progress')],['hechos',t('Completados','Completed')],['all',t('Todos','All')]].map(x=>`<button class="btn sm ${f===x[0]?'pri':''}" data-a="tpf" data-id="${x[0]}">${x[1]}</button>`).join('')}<input id="tpq" type="search" value="${esc(ui.tpq||'')}" placeholder="${t('Buscar piloto','Search pilot')}" style="max-width:200px" oninput="ui.tpq=this.value;clearTimeout(window._tpq);window._tpq=setTimeout(()=>{render();const e=document.getElementById('tpq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></div>`
-    +(blocks||card(t('Tours','Tours'),`<p class="pad muted">${t('Nadie coincide con este filtro.','Nobody matches this filter.')}</p>`))}
 /* botón «En curso» de cada tour: ventana con los pilotos de ese tour y su etapa */
 A.tbprog=id=>{const tr=TOURS.find(x=>x.id===id);if(!tr)return;const r=tourPilotsTbl(tr,'all','');
   modal(esc(tr.n)+' · '+t('En curso','In progress'),`<div class="pad stack"><p class="muted" style="margin:0">${r.n} ${t('pilotos inscritos','enrolled pilots')} · ${tr.stages.length} ${t('etapas','stages')}</p>${r.html||`<p class="muted" style="margin:0">${t('Aún no hay pilotos inscritos en este tour.','No pilots enrolled in this tour yet.')}</p>`}</div>`,1)};
@@ -117,7 +113,7 @@ Object.assign(A,{
  expfl:()=>{csvDownload('vuelos-nexora',['Fecha','Piloto','Nombre','Vuelo','Origen','Destino','Avión','Red','Minutos','Millas','Estado'],S.log.slice().sort((a,b)=>(b.depTs||0)-(a.depTs||0)).map(e=>[e.depTs?new Date(e.depTs).toISOString().slice(0,16).replace('T',' '):'',e.pilot,(pilot(e.pilot)||{}).name||'',e.no||'',e.from,e.to,e.type||'',e.platform||'',e.mins,Math.round(e.nm||0),e.status]));aud('Exportó vuelos (CSV)','');save()},
  repcsv:()=>{csvDownload('reportes-vuelos',['Fecha','Piloto','Nombre','Vuelo','Origen','Destino','Avión','Red','Minutos','Millas','Estado'],repList().map(e=>[e.depTs?new Date(e.depTs).toISOString().slice(0,16).replace('T',' '):'',e.pilot,(pilot(e.pilot)||{}).name||'',e.no||'',e.from,e.to,e.type||'',e.platform||'',e.mins,Math.round(e.nm||0),e.status]))},
  repclr:()=>{ui.rep=null;render()},
- actf:id=>{ui.act=id;render()},tpf:id=>{ui.tpf=id;render()},
+ actf:id=>{ui.act=id;render()},
  actrem:id=>{const p=pilot(id);if(!p)return;notify(id,t('Hace tiempo que no vuelas con NEXORA AIR. ¡Te echamos de menos! Reserva tu próximo vuelo cuando quieras.','You have not flown with NEXORA AIR for a while. We miss you! Book your next flight whenever you like.'));aud('Recordatorio de actividad a '+p.name,id);done(t('Recordatorio enviado','Reminder sent'),1)},
  rwedit:id=>{const r=(S.rew||[]).find(x=>x.id===id);if(!r)return;ui.rw=Object.assign({},r);ui.rwImg=undefined;render();scrollEnd()},rwcancel:()=>{ui.rw=null;ui.rwImg=undefined;render()},
  rwimgdel:()=>{ui.rwImg=null;render()},
