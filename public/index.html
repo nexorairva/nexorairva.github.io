@@ -635,7 +635,13 @@ const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x
 const tourKey=tr=>{const m=rmNorm(tourRem(tr)).match(/RMK\/(.*)$/);return m?m[1].trim():''};
 const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>r[0]===from&&r[1]===to))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
 const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=h[i-1],b=h[i+w.length];if(!(a&&/[A-Z0-9]/.test(a))&&!(b&&/[A-Z0-9]/.test(b)))return true;i=h.indexOf(w,i+1)}return false};
-function tourRmkOk(tr,e,i){if(e.depTs<TOUR_RMK_DESDE)return true;const real=rmNorm(e.rmk);if(!real||!hasWord(real,tourKey(tr)))return false;const m=real.match(/(^|[^A-Z0-9])LEG\s*0*(\d+)(?![0-9])/);return !!m&&+m[2]===i+1}
+/* El remark se lee sin distinguir mayúsculas, acentos, espacios ni signos: «LEG3», «LEG 3», «LEG-3», «LEG: 3», «LEG Nº3», «L E G 3» o «ETAPA 3» valen igual,
+   y el nombre del tour vale con espacios o guiones distintos («TOUR-OPERACION-NAVIDAD») y con o sin la palabra TOUR delante. */
+const rmCmp=x=>rmNorm(x).replace(/[^A-Z0-9]/g,'');
+const rmLegs=x=>[...rmNorm(x).replace(/[\/\-_.:#]/g,' ').replace(/\s+/g,' ').matchAll(/(?:^| )(?:L ?E ?G|ETAPA|STAGE|TRAMO)(?: ?(?:N|NO|NUM|NUMERO))? ?0*(\d+)(?!\d)/g)].map(m=>+m[1]);
+function tourRmkOk(tr,e,i){if(e.depTs<TOUR_RMK_DESDE)return true;const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!real||!key)return false;
+  const k2=key.replace(/^TOUR/,''),has=real.includes(key)||(k2.length>=4&&real.includes(k2));
+  return has&&rmLegs(e.rmk).includes(i+1)}
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
   const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
   for(let i=0;i<tr.stages.length;i++){const s=tr.stages[i],e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,i));if(!e)break;st.push(e);after=e.depTs}

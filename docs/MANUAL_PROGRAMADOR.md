@@ -139,6 +139,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Editor de reportes y remark (Admin).** «Editar reporte» (`11zv-reportes-admin.js`) incluye el remark del plan de vuelo (`log.rmk`). Sirve para ayudar a un piloto que olvidó ponerlo cuando el vuelo está bien hecho: si está inscrito en un tour cuya etapa coincide con la ruta, sugiere el remark con su `LEG N` y un botón lo rellena. Queda en la auditoría (con el remark anterior y el motivo) y avisa al piloto si se marca. El progreso del tour se recalcula solo.
 
+**Lectura tolerante del remark de tour.** `tourRmkOk` (`src/02-data-state.js`) compara el remark sin mayúsculas, acentos, espacios ni signos (`rmCmp`) y lee el número de etapa con `rmLegs`: valen `LEG3`, `LEG 3`, `LEG-3`, `LEG: 3`, `LEG Nº3`, `L E G 3` y `ETAPA 3`. El nombre del tour vale con otros espacios o guiones y con o sin «TOUR» delante. Sigue sin contar: sin remark, otro tour, otro número de etapa (`LEG 13` no es la 3) o `LEGACY 3`.
+
 **Tours en curso (staff).** Pestaña «En curso» de Tours, eventos y retos (`toursProgreso()` en `src/11m-staff-extra.js`, rama `progreso` en `vSContenido`): por cada tour lista a los pilotos inscritos con `tourProg` (etapas hechas n/N, última etapa con fecha, siguiente `LEG n` con su ruta, fecha de inscripción) y un estado (Volando / Parado 30+ d / Completado). Filtros En curso / Completados / Todos (`ui.tpf`) y buscador por piloto (`ui.tpq`). Solo lee datos; no modifica nada.
 
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
