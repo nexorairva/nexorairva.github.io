@@ -143,6 +143,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Tours en curso (staff).** Pestaña «En curso» de Tours, eventos y retos (`toursProgreso()` en `src/11m-staff-extra.js`, rama `progreso` en `vSContenido`): por cada tour lista a los pilotos inscritos con `tourProg` (etapas hechas n/N, última etapa con fecha, siguiente `LEG n` con su ruta, fecha de inscripción) y un estado (Volando / Parado 30+ d / Completado). Filtros En curso / Completados / Todos (`ui.tpf`) y buscador por piloto (`ui.tpq`). Solo lee datos; no modifica nada.
 
+**Botón «En curso» por tour y confirmación al eliminar.** En «Tours existentes» cada fila tiene un botón «En curso» (`A.tbprog`, `src/11m-staff-extra.js`) que abre una ventana con los pilotos de ese tour (`tourPilotsTbl`). Además, `cfmAsk` (`src/11zx-confirmar-borrado.js`, enganchado en el despachador de clics de `src/10-actions-forms.js`) pregunta «¿Eliminar?» antes de ejecutar `tbdel`, `chdel`, `evdel`, `fdel`, `pdel`, `sodel`, `rldel`, `mddel` y `deluser`; para añadir otra acción basta con meterla en `CFM_` y `CFM_T`.
+
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
 
 ---
