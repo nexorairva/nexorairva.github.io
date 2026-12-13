@@ -141,6 +141,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Lectura tolerante del remark de tour.** `tourRmkOk` (`src/02-data-state.js`) compara el remark sin mayúsculas, acentos, espacios ni signos (`rmCmp`) y lee el número de etapa con `rmLegs`: valen `LEG3`, `LEG 3`, `LEG-3`, `LEG: 3`, `LEG Nº3`, `L E G 3` y `ETAPA 3`. El nombre del tour vale con otros espacios o guiones y con o sin «TOUR» delante. Sigue sin contar: sin remark, otro tour, otro número de etapa (`LEG 13` no es la 3) o `LEGACY 3`.
 
+**Etapas de tour sin reserva.** Al pulsar la siguiente etapa, `openRoute` (con tour) muestra el formulario `tsb` («Plan de vuelo de la etapa») en lugar de reservar: elige aeronave, y `F.tsb` (`src/11-actions-extra.js`) no crea reserva; construye un objeto temporal, abre SimBrief con `sbLink` (ruta, indicativo y remark del tour con `LEG n`) y muestra el remark para copiar. El vuelo lo detecta el servidor sin reserva (se valida solo) y la etapa cuenta por ruta + remark con LEG, como siempre.
+
 **Botón «En curso» por tour y confirmación al eliminar.** En «Tours existentes» cada fila tiene un botón «En curso» (`A.tbprog`, `src/11m-staff-extra.js`) que abre una ventana con los pilotos de ese tour (`tourPilotsTbl`). Además, `cfmAsk` (`src/11zx-confirmar-borrado.js`, enganchado en el despachador de clics de `src/10-actions-forms.js`) pregunta «¿Eliminar?» antes de ejecutar `tbdel`, `chdel`, `evdel`, `fdel`, `pdel`, `sodel`, `rldel`, `mddel` y `deluser`; para añadir otra acción basta con meterla en `CFM_` y `CFM_T`.
 
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
