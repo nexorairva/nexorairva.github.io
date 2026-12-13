@@ -32,7 +32,7 @@ Object.assign(F,{
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
   const tid=f.dataset.tour||'',tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid]))return toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));
   const nmr=dist(a,b),tys=compat(nmr,+f.dataset.mask||0).filter(k=>!tr||acReqOk(tr.ac,k)),pk=pickAc(d,tys,nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0)+(tid?'|'+tid:''));
-  const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24);save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
+  const rr=mkRes(p,'route',a,b,pk.reg,d.get('platform'),24);remOf(rr);save();modal();go('p-caso');setTimeout(()=>radioNotice(rr),60);toast(t('Ruta reservada durante 24 horas.','Route booked for 24 hours.'))},
  cht:d=>{const a=norm(d.get('from')),b=norm(d.get('to')),pk=pickAc(d,Object.keys(TYPES));if(pk.bad)return acPopup(pk.bad);
   const rg=pk.reg,ac=rg.indexOf('own:')===0?{type:rg.slice(4),reg:rg}:S.fleet.find(x=>x.reg===rg);if(!ac)return err('cht-err',t('Elige una aeronave válida.','Choose a valid aircraft.'));
   if(!apKnown(a)||!apKnown(b))return err('cht-err',t('No conozco las coordenadas de ','I do not know the coordinates of ')+(!apKnown(a)?a:b)+t('. Un administrador puede importar airports.dat.','. An admin can import airports.dat.'));
