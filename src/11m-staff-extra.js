@@ -40,23 +40,24 @@ function vSActividad(){const f=ui.act||'all',R=actRows().filter(r=>f==='all'||(f
   card(R.length+'',tbl([t('Piloto','Pilot'),t('Estado','Status'),t('Último vuelo','Last flight'),t('Días sin volar','Days idle'),'>'+t('Vuelos 30 d','Flights 30 d'),'>'+t('Horas 30 d','Hours 30 d'),'>'+t('Horas totales','Total hours'),'>'+t('Millas 30 d','Miles 30 d'),'>'+t('Millas totales','Total miles'),''],R.map(r=>[esc(r.p.name)+' · <span class="mono">'+r.p.id+'</span>',stPill(r.p.status,r.p),r.last?fd(r.last):'—',r.days==null?pill(t('Nunca','Never'),'warn'):r.days>=30?pill(r.days+' d','bad'):r.days+' d','>'+r.f30,'>'+nd(r.h30),'>'+nd(r.h),'>'+nf(r.nm30),'>'+nf(r.nm),r.days==null||r.days>=30?btn(t('Recordar','Remind'),'actrem',r.p.id,'sm'):'']),t('Sin resultados.','No results.')))}
 
 /* ---------- Tours: quién los vuela y en qué etapa va ---------- */
-function toursProgreso(){const f=ui.tpf||'curso',q=(ui.tpq||'').trim().toLowerCase(),now=Date.now();
+function tourPilotsTbl(tr,f,q){const now=Date.now(),n=tr.stages.length;
   const rt=s=>s.map(r=>icaoOf(r[0])+'→'+icaoOf(r[1])).join(' / ');
   const bar=(a,b)=>`<span style="display:inline-block;width:70px;height:7px;border-radius:4px;background:var(--line,#2a3a4a);vertical-align:middle;margin-right:6px"><span style="display:block;height:100%;width:${b?Math.round(100*a/b):0}%;border-radius:4px;background:var(--lime,#7ed321)"></span></span>`;
-  const blocks=TOURS.map(tr=>{const n=tr.stages.length,rows=Object.keys(S.enroll||{}).filter(pid=>(S.enroll[pid]||{})[tr.id]&&S.pilots.some(p=>p.id===pid)).map(pid=>{const g=tourProg(tr,pid),k=g.st.length,last=g.st[k-1],p=pilot(pid);return{pid,p,g,k,last,done:g.done}})
-      .filter(r=>(f==='all'||(f==='curso'&&!r.done)||(f==='hechos'&&r.done))&&(!q||(r.p.name+' '+r.pid).toLowerCase().includes(q)))
-      .sort((a,b)=>(b.last?b.last.depTs:b.g.en)-(a.last?a.last.depTs:a.g.en));
-    if(!rows.length)return'';
-    return card(esc(tr.n)+' <span class="muted" style="font-weight:400">· '+rows.length+' '+t('pilotos','pilots')+' · '+n+' '+t('etapas','stages')+'</span>',
-      tbl([t('Piloto','Pilot'),t('Progreso','Progress'),t('Última etapa hecha','Last leg done'),t('Siguiente etapa','Next leg'),t('Inscrito','Joined'),t('Estado','Status')],
-        rows.map(r=>[esc(r.p.name)+' · <span class="mono">'+esc(r.pid)+'</span>',bar(r.k,n)+'<b>'+r.k+'/'+n+'</b>',
-          r.last?'<b>LEG '+r.k+'</b> · '+esc(r.last.from)+'→'+esc(r.last.to)+' <span class="muted">'+fd(r.last.depTs)+'</span>':'<span class="muted">—</span>',
-          r.done?'—':'<b>LEG '+(r.k+1)+'</b> · '+esc(rt(tr.stages[r.k])),
-          fd(r.g.en),
-          r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn')])
-        ,''))}).join('');
+  const rows=Object.keys(S.enroll||{}).filter(pid=>(S.enroll[pid]||{})[tr.id]&&S.pilots.some(p=>p.id===pid)).map(pid=>{const g=tourProg(tr,pid),k=g.st.length;return{pid,p:pilot(pid),g,k,last:g.st[k-1],done:g.done}})
+    .filter(r=>(f==='all'||(f==='curso'&&!r.done)||(f==='hechos'&&r.done))&&(!q||(r.p.name+' '+r.pid).toLowerCase().includes(q)))
+    .sort((a,b)=>(a.done-b.done)||((b.last?b.last.depTs:b.g.en)-(a.last?a.last.depTs:a.g.en)));
+  return{n:rows.length,html:rows.length?tbl([t('Piloto','Pilot'),t('Progreso','Progress'),t('Última etapa hecha','Last leg done'),t('Siguiente etapa','Next leg'),t('Inscrito','Joined'),t('Estado','Status')],
+    rows.map(r=>[esc(r.p.name)+' · <span class="mono">'+esc(r.pid)+'</span>',bar(r.k,n)+'<b>'+r.k+'/'+n+'</b>',
+      r.last?'<b>LEG '+r.k+'</b> · '+esc(r.last.from)+'→'+esc(r.last.to)+' <span class="muted">'+fd(r.last.depTs)+'</span>':'<span class="muted">—</span>',
+      r.done?'—':'<b>LEG '+(r.k+1)+'</b> · '+esc(rt(tr.stages[r.k])),fd(r.g.en),
+      r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn')]),''):''}}
+function toursProgreso(){const f=ui.tpf||'curso',q=(ui.tpq||'').trim().toLowerCase();
+  const blocks=TOURS.map(tr=>{const r=tourPilotsTbl(tr,f,q);return r.n?card(esc(tr.n)+' <span class="muted" style="font-weight:400">· '+r.n+' '+t('pilotos','pilots')+' · '+tr.stages.length+' '+t('etapas','stages')+'</span>',r.html):''}).join('');
   return `<div class="card pad" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${t('Filtro','Filter')}</b>${[['curso',t('En curso','In progress')],['hechos',t('Completados','Completed')],['all',t('Todos','All')]].map(x=>`<button class="btn sm ${f===x[0]?'pri':''}" data-a="tpf" data-id="${x[0]}">${x[1]}</button>`).join('')}<input id="tpq" type="search" value="${esc(ui.tpq||'')}" placeholder="${t('Buscar piloto','Search pilot')}" style="max-width:200px" oninput="ui.tpq=this.value;clearTimeout(window._tpq);window._tpq=setTimeout(()=>{render();const e=document.getElementById('tpq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></div>`
     +(blocks||card(t('Tours','Tours'),`<p class="pad muted">${t('Nadie coincide con este filtro.','Nobody matches this filter.')}</p>`))}
+/* botón «En curso» de cada tour: ventana con los pilotos de ese tour y su etapa */
+A.tbprog=id=>{const tr=TOURS.find(x=>x.id===id);if(!tr)return;const r=tourPilotsTbl(tr,'all','');
+  modal(esc(tr.n)+' · '+t('En curso','In progress'),`<div class="pad stack"><p class="muted" style="margin:0">${r.n} ${t('pilotos inscritos','enrolled pilots')} · ${tr.stages.length} ${t('etapas','stages')}</p>${r.html||`<p class="muted" style="margin:0">${t('Aún no hay pilotos inscritos en este tour.','No pilots enrolled in this tour yet.')}</p>`}</div>`,1)};
 
 /* ---------- Reportes de vuelos ---------- */
 function repList(){const f=ui.rep||{},d0=f.d0?Date.parse(f.d0):0,d1=f.d1?Date.parse(f.d1)+DAYMS:Infinity,q=(f.q||'').trim().toLowerCase();

@@ -59,7 +59,7 @@ const A={
  rcode:id=>modal(t('Código de ruta','Route code'),`<form data-f="dcode" data-id="${id}" class="form pad">${fld('dcode','c',t('Código','Code'),'text','required maxlength="14"',rcode(id.slice(0,4),id.slice(4)))}<div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>`),
  rkreset:()=>{delete S.rankCfg;aud('Restableció las horas de rango');done(t('Rangos restablecidos','Ranks reset'))},
  maint:()=>{S.maint=!S.maint;aud(S.maint?'Activó mantenimiento':'Desactivó mantenimiento');done()}};
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;if(!A[a])return;if(el.tagName==='A'&&a!=='xm')return;A[a](el.dataset.id,el,e)});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;if(!A[a])return;if(el.tagName==='A'&&a!=='xm')return;if(typeof cfmAsk==='function'&&cfmAsk(a,el))return;A[a](el.dataset.id,el,e)});
 
 /* ===== forms ===== */
 const err=(id,m)=>{const e=$('#'+id);if(e){e.textContent=m;e.hidden=false}return m};
