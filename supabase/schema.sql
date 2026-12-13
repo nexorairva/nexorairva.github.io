@@ -456,7 +456,7 @@ alter table public.net_sessions add column if not exists rmk_warn boolean not nu
 create or replace function public.nx_net_finish(p_sid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.net_sessions; res jsonb; v_uid uuid; mins int; an text[] := '{}'; v_type text; v_lid text;
-        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_unk boolean := false; v_ic text; v_miss text;
+        v_status text; e jsonb; types text[]; v_exact boolean := false; v_dist numeric; v_dest numeric; v_unk boolean := false; v_ic text; v_miss text; v_rmkmiss text := '';
 begin
   select * into s from public.net_sessions where id = p_sid and state = 'live';
   if not found then return; end if;
@@ -507,7 +507,10 @@ begin
   if coalesce(s.arr,'') = '' then an := array_append(an, 'Sin plan de vuelo con aeropuerto de llegada'::text); end if;
   if s.plat = 'IVAO' then   -- remark obligatorio de la VA en IVAO
     v_miss := concat_ws(' ', case when coalesce(s.rmk,'') !~* '(^|[[:space:]/])IVAOVA/NXR([[:space:]/]|$)' then 'IVAOVA/NXR' end, case when coalesce(s.rmk,'') !~* '(^|[[:space:]/])RADIO/NEXO([[:space:]/]|$)' then 'RADIO/NEXO' end);
-    if v_miss <> '' then an := array_append(an, ('Falta en las Observaciones del plan de IVAO: ' || v_miss)::text); end if;
+    if v_miss <> '' then
+      if res is not null then v_rmkmiss := v_miss;   -- coincide con una reserva: se valida igualmente y solo se avisa
+      else an := array_append(an, ('Falta en las Observaciones del plan de IVAO: ' || v_miss)::text); end if;
+    end if;
   end if;
   if res is not null and upper(coalesce(res->>'fromI', res->>'from')) <> upper(coalesce(s.dep,'')) then an := array_append(an, ('Aeropuerto de salida distinto al reservado (plan ' || coalesce(nullif(s.dep,''),'—') || ', reserva ' || coalesce(res->>'fromI', res->>'from') || ')')::text); end if;
   if res is not null and upper(coalesce(res->>'toI', res->>'to')) <> upper(coalesce(s.arr,'')) then an := array_append(an, ('Aeropuerto de llegada distinto al reservado (plan ' || coalesce(nullif(s.arr,''),'—') || ', reserva ' || coalesce(res->>'toI', res->>'to') || ')')::text); end if;
@@ -520,14 +523,14 @@ begin
         'mins', mins, 'nm', case when v_exact then coalesce((res->>'nm')::numeric, round(s.nm)) else round(s.nm) end,
         'status', v_status, 'session', 'S-' || upper(substr(md5(p_sid), 1, 6)),
         'sb', case when res is not null and (res->>'sbGen') is not null then 'ok' else 'none' end,
-        'an', to_jsonb(an), 'pn', '', 'src', 'net', 'cs', s.cs, 'rmk', coalesce(s.rmk,''));
+        'an', to_jsonb(an), 'pn', '', 'src', 'net', 'cs', s.cs, 'rmk', coalesce(s.rmk,''), 'rmkMiss', v_rmkmiss);
   insert into public.nx_docs(coll,id,owner,data) values ('log', v_lid, v_uid, e) on conflict do nothing;
   if res is not null then
     perform public.nx_res_touch(s.res_id, jsonb_build_object('status', case when v_status = 'Completado' then 'closed' else 'review' end, 'entryId', v_lid),
-      case when v_status = 'Completado' then 'Vuelo detectado en la red, finalizado y validado automáticamente' else 'Vuelo finalizado en la red; en revisión: ' || array_to_string(an, ', ') end);
+      case when v_status = 'Completado' then 'Vuelo detectado en la red, finalizado y validado automáticamente' || case when v_rmkmiss <> '' then '. Aviso: faltaba en las Observaciones del plan de IVAO: ' || v_rmkmiss else '' end else 'Vuelo finalizado en la red; en revisión: ' || array_to_string(an, ', ') end);
   end if;
   perform public.nx_note(s.pilot, case when v_status = 'Completado'
-    then 'Tu vuelo ' || s.cs || ' ' || (e->>'from') || '→' || (e->>'to') || ' se ha detectado en ' || s.plat || ' y está validado. ¡Añadido a tu Logbook!'
+    then 'Tu vuelo ' || s.cs || ' ' || (e->>'from') || '→' || (e->>'to') || ' se ha detectado en ' || s.plat || ' y está validado. ¡Añadido a tu Logbook!' || case when v_rmkmiss <> '' then ' Ojo: tu plan de IVAO no llevaba en Observaciones ' || v_rmkmiss || '. Añádelo la próxima vez (en tu reserva tienes el remark completo).' else '' end
     else 'Tu vuelo ' || s.cs || ' ' || (e->>'from') || '→' || (e->>'to') || ' está en revisión: ' || array_to_string(an, ', ') end);
   update public.net_sessions set state = 'done', log_id = v_lid, res_id = s.res_id where id = p_sid;
 end $$;

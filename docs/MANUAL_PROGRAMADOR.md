@@ -141,6 +141,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Lectura tolerante del remark de tour.** `tourRmkOk` (`src/02-data-state.js`) compara el remark sin mayúsculas, acentos, espacios ni signos (`rmCmp`) y lee el número de etapa con `rmLegs`: valen `LEG3`, `LEG 3`, `LEG-3`, `LEG: 3`, `LEG Nº3`, `L E G 3` y `ETAPA 3`. El nombre del tour vale con otros espacios o guiones y con o sin «TOUR» delante. Sigue sin contar: sin remark, otro tour, otro número de etapa (`LEG 13` no es la 3) o `LEGACY 3`.
 
+**Remark de IVAO y validación (migración 045).** El enlace vuelo↔reserva (`nx_find_res`) se hace por piloto, red y ruta exacta; el remark no interviene. En `nx_net_finish`, si el vuelo coincide con una reserva y solo falta `IVAOVA/NXR` o `RADIO/NEXO` en Observaciones, el vuelo se valida solo y la reserva se cierra; se avisa al piloto, se anota en el vuelo (`rmkMiss`) y en el historial de la reserva. Sin reserva, la falta sigue mandando el vuelo a revisión. Hay que ejecutar la migración en Supabase.
+
 **Botón «En curso» por tour y confirmación al eliminar.** En «Tours existentes» cada fila tiene un botón «En curso» (`A.tbprog`, `src/11m-staff-extra.js`) que abre una ventana con los pilotos de ese tour (`tourPilotsTbl`). Además, `cfmAsk` (`src/11zx-confirmar-borrado.js`, enganchado en el despachador de clics de `src/10-actions-forms.js`) pregunta «¿Eliminar?» antes de ejecutar `tbdel`, `chdel`, `evdel`, `fdel`, `pdel`, `sodel`, `rldel`, `mddel` y `deluser`; para añadir otra acción basta con meterla en `CFM_` y `CFM_T`.
 
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
