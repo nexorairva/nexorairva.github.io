@@ -29,6 +29,14 @@ Object.assign(A,{
 document.addEventListener('input',e=>{const x=e.target;if(ui.tb&&x&&/^tb[ft]-\d+$/.test(x.id||'')){ui.tb.draft=ui.tb.draft||{};ui.tb.draft[x.id]=x.value}});
 Object.assign(F,{
  rtf:d=>{['a','b','type','hub','max','tm','sort'].forEach(k=>ui.rt[k]=d.get(k)||'');ui.rt.ok=d.get('ok')?'1':'';ui.rt.pg=0;render()},
+ tsb:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me(),tid=f.dataset.tour||'',tr=tid?TOURS.find(y=>y.id===tid):null;
+  if(!p||!tr||!(S.enroll[p.id]||{})[tid])return toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));
+  const nmr=dist(a,b),tys=compat(nmr,+f.dataset.mask||0).filter(k=>acReqOk(tr.ac,k)),pk=pickAc(d,tys,nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0)+'|'+tid);
+  const own=String(pk.reg).indexOf('own:')===0,ac=own?{type:pk.reg.slice(4)}:S.fleet.find(x=>x.reg===pk.reg);if(!ac)return toast(t('No se encontró esa aeronave.','That aircraft was not found.'));
+  /* plan de vuelo directo: no se crea reserva; solo se prepara el enlace de SimBrief con el remark del tour y su LEG */
+  const r={pilot:p.id,kind:'route',no:p.id,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg:own?'':pk.reg,status:'reserved',depTs:Date.now()},rm=remD(remOf(r)),url=sbLink(r);
+  try{window.open(url,'_blank','noopener')}catch(e){}
+  modal(t('Plan de vuelo de la etapa','Leg flight plan'),`<div class="pad stack"><p style="margin:0"><b>LEG ${r.leg||'?'}</b> · ${esc(icaoOf(a))} → ${esc(icaoOf(b))} · ${esc(tr.n)}</p><p class="muted" style="margin:0">${t('Se ha abierto SimBrief en otra pestaña. Si no se abrió, usa el botón. Presenta el plan en IVAO o VATSIM con este remark en Observaciones; sin él, la etapa no cuenta.','SimBrief opened in another tab. If it did not, use the button. File the plan on IVAO or VATSIM with this remark in Remarks; without it the leg does not count.')}</p><p style="margin:0;word-break:break-word"><code class="mono">${esc(rm)}</code></p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Copiar remark','Copy remark'),'copy',rm,'sm')} <a class="btn pri sm" href="${esc(url)}" target="_blank" rel="noopener">${t('Abrir SimBrief','Open SimBrief')}</a> ${btn(t('Cerrar','Close'),'xm','','sm')}</div></div>`)},
  rte:(d,f)=>{const[a,b]=f.dataset.id.split('|'),p=me();if(holds(p.id).length>=3)return toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));
   const tid=f.dataset.tour||'',tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid]))return toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));
   const nmr=dist(a,b),tys=compat(nmr,+f.dataset.mask||0).filter(k=>!tr||acReqOk(tr.ac,k)),pk=pickAc(d,tys,nmr);if(pk.bad)return acPopup(pk.bad,a+'|'+b+'|'+(+f.dataset.mask||0)+(tid?'|'+tid:''));
