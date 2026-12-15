@@ -14,3 +14,12 @@ function acTags(k){const T=TYPES[k];if(!T)return[];const tg=[],pi=AC_PI.has(k),t
 const acReqOk=(req,k)=>!req||(String(req).indexOf('cat:')===0?acTags(k).indexOf(req.slice(4))>=0:k===req);
 const acReqLab=req=>{if(!req)return '';if(String(req).indexOf('cat:')===0){const c=ACLS.find(x=>x[0]===req.slice(4));return c?t(c[1],c[2]):req}const T=TYPES[req];return T?T.mf+' '+T.n:req};
 const acReqSel=(f,v)=>`<label>${t('Aeronave obligatoria','Required aircraft')}<select id="${f}-ac" name="ac"><option value="">${t('Ninguna','None')}</option><optgroup label="${t('Por categoría','By category')}">${ACLS.map(c=>`<option value="cat:${c[0]}" ${('cat:'+c[0])===v?'selected':''}>${esc(t(c[1],c[2])+(c[3]?' ('+t(c[3],c[4])+')':''))}</option>`).join('')}</optgroup><optgroup label="${t('Modelo concreto','Specific model')}">${Object.keys(TYPES).map(k=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(TYPES[k].mf+' '+TYPES[k].n)}</option>`).join('')}</optgroup></select></label>`;
+
+/* exigencias por etapa de un tour: tr.sx[j]={ac:'cat:M',fr:'IFR'}. Sin dato en la etapa vale la aeronave del tour y cualquier tipo de plan.
+   La aeronave es la del plan de vuelo (puede no ser de la flota); el tipo de plan (IFR/VFR) se compara solo si el vuelo lo trae guardado. */
+const stReq=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].ac)||tr.ac||'';
+const stFr=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].fr)||'';
+const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>r[0]===a&&r[1]===b)?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
+const stLab=(tr,j)=>[stReq(tr,j)?acReqLab(stReq(tr,j)):'',stFr(tr,j)].filter(Boolean).join(' · ');
+const flAc=e=>e.acr&&TYPES[e.acr]?e.acr:e.type;
+const stFrOk=(tr,e,j)=>!stFr(tr,j)||!e.fr||e.fr===stFr(tr,j);
