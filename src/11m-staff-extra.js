@@ -66,7 +66,7 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
       st=pill(t('No cuenta','Does not count'),'warn')+'<div class="muted" style="font-size:.8rem">'+(m.length?m.map(esc).join(' · '):t('otro vuelo ya cubre esa etapa','another flight already covers that leg'))+'</div>'}
     return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',esc(TYPES[e.type]?TYPES[e.type].n:e.type),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);
   return rows.length?tbl([t('Fecha','Date'),t('Ruta','Route'),t('Aeronave','Aircraft'),t('Remark del plan','Plan remark'),t('Resultado','Result')],rows,''):'<p class="muted" style="margin:0">'+t('Ningún vuelo del Logbook coincide con una ruta de este tour.','No flight in the logbook matches a route of this tour.')+'</p>'}
-A.tbwhy=id=>{const[tid,pid]=String(id).split('|'),tr=TOURS.find(x=>x.id===tid),me_=me();if(!tr||!me_||(pid!==me_.id&&!isStaff(me_)))return;const p=pilot(pid);
+A.tbwhy=id=>{const[tid,pid]=String(id).split('|'),tr=TOURS.find(x=>x.id===tid),me_=me();if(!tr||!me_||!isStaff(me_))return;const p=pilot(pid);
   modal(esc(tr.n)+' · '+t('¿Por qué no cuenta?','Why does it not count?'),`<div class="pad stack"><p class="muted" style="margin:0">${esc(p?p.name:pid)} · ${(S.enroll[pid]||{})[tr.id]?t('inscrito el ','enrolled on ')+fd((S.enroll[pid]||{})[tr.id]):t('no inscrito','not enrolled')}${tr.from?' · '+t('el tour cuenta vuelos desde el ','the tour counts flights from ')+fd(tr.from):''}</p>${tourWhy(tr,pid)}</div>`,1)};
 
 /* botón «En curso» de cada tour: ventana con los pilotos de ese tour y su etapa */
