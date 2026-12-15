@@ -639,14 +639,16 @@ const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=
    y el nombre del tour vale con espacios o guiones distintos («TOUR-OPERACION-NAVIDAD») y con o sin la palabra TOUR delante. */
 const rmCmp=x=>rmNorm(x).replace(/[^A-Z0-9]/g,'');
 const rmLegs=x=>[...rmNorm(x).replace(/[\/\-_.:#]/g,' ').replace(/\s+/g,' ').matchAll(/(?:^| )(?:L ?E ?G|ETAPA|STAGE|TRAMO)(?: ?(?:N|NO|NUM|NUMERO))? ?0*(\d+)(?!\d)/g)].map(m=>+m[1]);
-function tourRmkOk(tr,e,i){if(e.depTs<TOUR_RMK_DESDE)return true;const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!real||!key)return false;
+function tourRmkOk(tr,e,i){return e.depTs<TOUR_RMK_DESDE||tourRmkExp(tr,e,i)}
+/* el remark del plan lleva el tour y «LEG n» (sin mirar la fecha) */
+function tourRmkExp(tr,e,i){const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!real||!key)return false;
   const k2=key.replace(/^TOUR/,''),has=real.includes(key)||(k2.length>=4&&real.includes(k2));
   return has&&rmLegs(e.rmk).includes(i+1)}
 /* Las etapas se cuentan en orden (LEG 1, 2, 3…). Un vuelo con remark «LEG n» volado antes de tiempo no se pierde: queda guardado como «fuera de orden»
    (g.fuera) y pasa a contar solo en cuanto se completan las etapas anteriores. Los vuelos anteriores al corte de los remarks cuentan solo por ruta, también fuera de orden. Cuenta cualquier vuelo desde el inicio del tour (tr.from), aunque el piloto se haya inscrito después; sin fecha de inicio, desde la inscripción. */
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[],fuera:[]};
-  const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let i=0;
-  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,j);
+  const L=lE(pid).sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let i=0;
+  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
   for(;i<n;i++){const e=L.find(x=>!used.has(x.id)&&ok(x,i));if(!e)break;used.add(e.id);st.push(e)}
   for(let j=i+1;j<n;j++){const e=L.find(x=>!used.has(x.id)&&ok(x,j));if(e){used.add(e.id);fuera.push({i:j,e})}}
   return{en,st,fuera,done:st.length===n}}
@@ -2660,7 +2662,7 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
     if(cnt.has(e.id))st=pill(t('Cuenta','Counts')+' · LEG '+(g.st.indexOf(e)+1),'ok');
     else if(fu.has(e.id))st=pill(t('Fuera de orden','Out of order')+' · LEG '+(fu.get(e.id)+1),'acc');
     else{const m=[],t0=tr.from||en;
-      if(e.kind==='free')m.push(t('es un vuelo libre o charter (no cuentan para tours)','it is a free/charter flight (not counted for tours)'));
+      if(e.kind==='free'&&!tourRmkExp(tr,e,j))m.push(t('es un vuelo libre o charter (no cuentan para tours)','it is a free/charter flight (not counted for tours)'));
       if(!en)m.push(t('el piloto no está inscrito en el tour','the pilot is not enrolled in the tour'));
       if(t0&&e.depTs<t0)m.push(t('es anterior al inicio del tour o a la inscripción','it is before the tour start or the enrolment'));
       if(tr.to&&e.depTs>tr.to)m.push(t('es posterior al fin del tour','it is after the tour end'));
