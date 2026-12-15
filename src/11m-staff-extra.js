@@ -57,7 +57,7 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
     if(cnt.has(e.id))st=pill(t('Cuenta','Counts')+' · LEG '+(g.st.indexOf(e)+1),'ok');
     else if(fu.has(e.id))st=pill(t('Fuera de orden','Out of order')+' · LEG '+(fu.get(e.id)+1),'acc');
     else{const m=[],t0=tr.from||en;
-      if(e.kind==='free')m.push(t('es un vuelo libre o charter (no cuentan para tours)','it is a free/charter flight (not counted for tours)'));
+      if(e.kind==='free'&&!tourRmkExp(tr,e,j))m.push(t('es un vuelo libre o charter (no cuentan para tours)','it is a free/charter flight (not counted for tours)'));
       if(!en)m.push(t('el piloto no está inscrito en el tour','the pilot is not enrolled in the tour'));
       if(t0&&e.depTs<t0)m.push(t('es anterior al inicio del tour o a la inscripción','it is before the tour start or the enrolment'));
       if(tr.to&&e.depTs>tr.to)m.push(t('es posterior al fin del tour','it is after the tour end'));
