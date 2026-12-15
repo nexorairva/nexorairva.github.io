@@ -47,7 +47,7 @@ function tourPilotsTbl(tr,f,q){const now=Date.now(),n=tr.stages.length;
     .filter(r=>(f==='all'||(f==='curso'&&!r.done)||(f==='hechos'&&r.done))&&(!q||(r.p.name+' '+r.pid).toLowerCase().includes(q)))
     .sort((a,b)=>(a.done-b.done)||((b.last?b.last.depTs:b.g.en)-(a.last?a.last.depTs:a.g.en)));
   return{n:rows.length,html:rows.length?tbl([t('Piloto','Pilot'),t('Progreso','Progress'),t('Última etapa hecha','Last leg done'),t('Siguiente etapa','Next leg'),t('Inscrito','Joined'),t('Estado','Status')],
-    rows.map(r=>[esc(r.p.name)+' · <span class="mono">'+esc(r.pid)+'</span>',bar(r.k,n)+'<b>'+r.k+'/'+n+'</b>',
+    rows.map(r=>[esc(r.p.name)+' · <span class="mono">'+esc(r.pid)+'</span>',bar(r.k,n)+'<b>'+r.k+'/'+n+'</b>'+(r.g.fuera&&r.g.fuera.length?' <span class="muted" title="'+t('Etapas voladas fuera de orden','Legs flown out of order')+'">+'+r.g.fuera.length+' '+t('fuera de orden','out of order')+'</span>':''),
       r.last?'<b>LEG '+r.k+'</b> · '+esc(r.last.from)+'→'+esc(r.last.to)+' <span class="muted">'+fd(r.last.depTs)+'</span>':'<span class="muted">—</span>',
       r.done?'—':'<b>LEG '+(r.k+1)+'</b> · '+esc(rt(tr.stages[r.k])),fd(r.g.en),
       r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn')]),''):''}}

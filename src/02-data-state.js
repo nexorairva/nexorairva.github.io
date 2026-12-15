@@ -126,10 +126,14 @@ const rmLegs=x=>[...rmNorm(x).replace(/[\/\-_.:#]/g,' ').replace(/\s+/g,' ').mat
 function tourRmkOk(tr,e,i){if(e.depTs<TOUR_RMK_DESDE)return true;const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!real||!key)return false;
   const k2=key.replace(/^TOUR/,''),has=real.includes(key)||(k2.length>=4&&real.includes(k2));
   return has&&rmLegs(e.rmk).includes(i+1)}
-function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[]};
-  const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs);let after=en;const st=[];
-  for(let i=0;i<tr.stages.length;i++){const s=tr.stages[i],e=L.find(x=>x.depTs>after&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&s.some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,i));if(!e)break;st.push(e);after=e.depTs}
-  return{en,st,done:st.length===tr.stages.length}}
+/* Las etapas se cuentan en orden (LEG 1, 2, 3…). Un vuelo con remark «LEG n» volado antes de tiempo no se pierde: queda guardado como «fuera de orden»
+   (g.fuera) y pasa a contar solo en cuanto se completan las etapas anteriores. Los vuelos anteriores al corte de los remarks siguen contando por ruta y en orden. */
+function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[],fuera:[]};
+  const L=lE(pid).filter(e=>e.kind!=='free').sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let after=en,i=0;
+  const ok=(x,j)=>x.depTs>en&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,j);
+  for(;i<n;i++){const e=L.find(x=>!used.has(x.id)&&(x.depTs>after||x.depTs>=TOUR_RMK_DESDE)&&ok(x,i));if(!e)break;used.add(e.id);st.push(e);after=Math.max(after,e.depTs)}
+  for(let j=i+1;j<n;j++){const e=L.find(x=>!used.has(x.id)&&x.depTs>=TOUR_RMK_DESDE&&ok(x,j));if(e){used.add(e.id);fuera.push({i:j,e})}}
+  return{en,st,fuera,done:st.length===n}}
 
 /* ===== state ===== */
 function load(){try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&s.v===3){if(!DEMO&&(s.pilots||[]).some(p=>p.id==='NXR102'&&p.name==='Alex Demo'))return null;   /* datos de ejemplo guardados antes: se descartan */
