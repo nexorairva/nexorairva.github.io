@@ -61,7 +61,8 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
       if(!en)m.push(t('el piloto no está inscrito en el tour','the pilot is not enrolled in the tour'));
       if(t0&&e.depTs<t0)m.push(t('es anterior al inicio del tour o a la inscripción','it is before the tour start or the enrolment'));
       if(tr.to&&e.depTs>tr.to)m.push(t('es posterior al fin del tour','it is after the tour end'));
-      if(!acReqOk(tr.ac,e.type))m.push(t('la aeronave no cumple el requisito del tour','the aircraft does not meet the tour requirement'));
+      if(!acReqOk(stReq(tr,j),flAc(e)))m.push(t('la aeronave no es de la categoría exigida en esta etapa ('+acReqLab(stReq(tr,j))+')','the aircraft is not the category required for this leg ('+acReqLab(stReq(tr,j))+')'));
+      if(!stFrOk(tr,e,j))m.push(t('el plan debe ser '+stFr(tr,j)+' y fue '+e.fr,'the plan must be '+stFr(tr,j)+' but was '+e.fr));
       if(!tourRmkOk(tr,e,j))m.push(t('el remark no lleva el tour con «LEG '+(j+1)+'»','the remark lacks the tour with «LEG '+(j+1)+'»'));
       st=pill(t('No cuenta','Does not count'),'warn')+'<div class="muted" style="font-size:.8rem">'+(m.length?m.map(esc).join(' · '):t('otro vuelo ya cubre esa etapa','another flight already covers that leg'))+'</div>'}
     return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',esc(TYPES[e.type]?TYPES[e.type].n:e.type),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);

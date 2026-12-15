@@ -132,7 +132,7 @@ function tourRmkExp(tr,e,i){const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!r
    (g.fuera) y pasa a contar solo en cuanto se completan las etapas anteriores. Los vuelos anteriores al corte de los remarks cuentan solo por ruta, también fuera de orden. Cuenta cualquier vuelo desde el inicio del tour (tr.from), aunque el piloto se haya inscrito después; sin fecha de inicio, desde la inscripción. */
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[],fuera:[]};
   const L=lE(pid).sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let i=0;
-  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(tr.ac,x.type)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
+  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
   for(;i<n;i++){const e=L.find(x=>!used.has(x.id)&&ok(x,i));if(!e)break;used.add(e.id);st.push(e)}
   for(let j=i+1;j<n;j++){const e=L.find(x=>!used.has(x.id)&&ok(x,j));if(e){used.add(e.id);fuera.push({i:j,e})}}
   return{en,st,fuera,done:st.length===n}}
