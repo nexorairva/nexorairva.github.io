@@ -147,6 +147,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Etapas voladas fuera de orden.** `tourProg` (`src/02-data-state.js`) cuenta las etapas en orden, pero un vuelo con remark `LEG n` posterior al corte (`TOUR_RMK_DESDE`) ya no necesita ser posterior a la etapa anterior: si se vuela la 4 antes que la 3 se guarda en `g.fuera` y pasa a contar solo en cuanto se completa la 3. Los vuelos anteriores al corte (13/12/2026 00:00 Madrid) cuentan solo por ruta y también fuera de orden; los posteriores necesitan el remark con `LEG n`. Siempre se exige que el vuelo sea posterior a la inscripción en el tour. La ventana de etapas avisa («Volada fuera de orden: LEG 4…») y la tabla de pilotos del tour muestra «+n fuera de orden». Un mismo vuelo no puede contar para dos etapas.
 
+**Vuelos desde el inicio del tour.** `tourProg` cuenta cualquier vuelo desde el inicio del tour (`tr.from`), aunque el piloto se haya inscrito después; si el tour no tiene fecha de inicio, cuenta desde la inscripción. Sigue haciendo falta estar inscrito para que el tour aparezca en el perfil.
+
 **Botón «En curso» por tour y confirmación al eliminar.** En «Tours existentes» cada fila tiene un botón «En curso» (`A.tbprog`, `src/11m-staff-extra.js`) que abre una ventana con los pilotos de ese tour (`tourPilotsTbl`). Además, `cfmAsk` (`src/11zx-confirmar-borrado.js`, enganchado en el despachador de clics de `src/10-actions-forms.js`) pregunta «¿Eliminar?» antes de ejecutar `tbdel`, `chdel`, `evdel`, `fdel`, `pdel`, `sodel`, `rldel`, `mddel` y `deluser`; para añadir otra acción basta con meterla en `CFM_` y `CFM_T`.
 
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
