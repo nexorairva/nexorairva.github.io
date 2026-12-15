@@ -149,6 +149,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Vuelos desde el inicio del tour.** `tourProg` cuenta cualquier vuelo desde el inicio del tour (`tr.from`), aunque el piloto se haya inscrito después; si el tour no tiene fecha de inicio, cuenta desde la inscripción. Sigue haciendo falta estar inscrito para que el tour aparezca en el perfil.
 
+**«¿Por qué no cuenta?» (tours).** `tourWhy`/`A.tbwhy` (`src/11m-staff-extra.js`) listan los vuelos del Logbook cuya ruta es de una etapa del tour y dicen si cuentan (`LEG n`), si están fuera de orden o, si no cuentan, qué regla falla: vuelo libre/charter, fechas (inicio del tour, inscripción, fin), requisito de aeronave o remark sin el tour con su `LEG`. Se abre desde el botón «¿Por qué no cuenta un vuelo?» de la ventana de etapas (cada piloto ve el suyo) y desde «Ver motivos» en la tabla «En curso» de staff.
+
 **Botón «En curso» por tour y confirmación al eliminar.** En «Tours existentes» cada fila tiene un botón «En curso» (`A.tbprog`, `src/11m-staff-extra.js`) que abre una ventana con los pilotos de ese tour (`tourPilotsTbl`). Además, `cfmAsk` (`src/11zx-confirmar-borrado.js`, enganchado en el despachador de clics de `src/10-actions-forms.js`) pregunta «¿Eliminar?» antes de ejecutar `tbdel`, `chdel`, `evdel`, `fdel`, `pdel`, `sodel`, `rldel`, `mddel` y `deluser`; para añadir otra acción basta con meterla en `CFM_` y `CFM_T`.
 
 > Para localizar algo concreto: `grep -n "palabra" src/*`. El índice de funciones por fichero está en el **Apéndice A**.
