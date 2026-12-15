@@ -50,7 +50,25 @@ function tourPilotsTbl(tr,f,q){const now=Date.now(),n=tr.stages.length;
     rows.map(r=>[esc(r.p.name)+' · <span class="mono">'+esc(r.pid)+'</span>',bar(r.k,n)+'<b>'+r.k+'/'+n+'</b>'+(r.g.fuera&&r.g.fuera.length?' <span class="muted" title="'+t('Etapas voladas fuera de orden','Legs flown out of order')+'">+'+r.g.fuera.length+' '+t('fuera de orden','out of order')+'</span>':''),
       r.last?'<b>LEG '+r.k+'</b> · '+esc(r.last.from)+'→'+esc(r.last.to)+' <span class="muted">'+fd(r.last.depTs)+'</span>':'<span class="muted">—</span>',
       r.done?'—':'<b>LEG '+(r.k+1)+'</b> · '+esc(rt(tr.stages[r.k])),fd(r.g.en),
-      r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn')]),''):''}}
+      btn(t('Ver motivos','Why?'),'tbwhy',tr.id+'|'+r.pid,'sm')+' '+(r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn'))]),''):''}}
+/* «¿Por qué no cuenta?»: para cada vuelo del Logbook cuya ruta es de una etapa del tour, dice si cuenta y, si no, qué regla falla */
+function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],L=lE(pid).slice().sort((a,b)=>a.depTs-b.depTs),cnt=new Set(g.st.map(e=>e.id)),fu=new Map((g.fuera||[]).map(f=>[f.e.id,f.i]));
+  const rows=L.map(e=>{const j=tr.stages.findIndex(s=>s.some(r=>r[0]===e.from&&r[1]===e.to));if(j<0)return null;let st;
+    if(cnt.has(e.id))st=pill(t('Cuenta','Counts')+' · LEG '+(g.st.indexOf(e)+1),'ok');
+    else if(fu.has(e.id))st=pill(t('Fuera de orden','Out of order')+' · LEG '+(fu.get(e.id)+1),'acc');
+    else{const m=[],t0=tr.from||en;
+      if(e.kind==='free')m.push(t('es un vuelo libre o charter (no cuentan para tours)','it is a free/charter flight (not counted for tours)'));
+      if(!en)m.push(t('el piloto no está inscrito en el tour','the pilot is not enrolled in the tour'));
+      if(t0&&e.depTs<t0)m.push(t('es anterior al inicio del tour o a la inscripción','it is before the tour start or the enrolment'));
+      if(tr.to&&e.depTs>tr.to)m.push(t('es posterior al fin del tour','it is after the tour end'));
+      if(!acReqOk(tr.ac,e.type))m.push(t('la aeronave no cumple el requisito del tour','the aircraft does not meet the tour requirement'));
+      if(!tourRmkOk(tr,e,j))m.push(t('el remark no lleva el tour con «LEG '+(j+1)+'»','the remark lacks the tour with «LEG '+(j+1)+'»'));
+      st=pill(t('No cuenta','Does not count'),'warn')+'<div class="muted" style="font-size:.8rem">'+(m.length?m.map(esc).join(' · '):t('otro vuelo ya cubre esa etapa','another flight already covers that leg'))+'</div>'}
+    return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',esc(TYPES[e.type]?TYPES[e.type].n:e.type),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);
+  return rows.length?tbl([t('Fecha','Date'),t('Ruta','Route'),t('Aeronave','Aircraft'),t('Remark del plan','Plan remark'),t('Resultado','Result')],rows,''):'<p class="muted" style="margin:0">'+t('Ningún vuelo del Logbook coincide con una ruta de este tour.','No flight in the logbook matches a route of this tour.')+'</p>'}
+A.tbwhy=id=>{const[tid,pid]=String(id).split('|'),tr=TOURS.find(x=>x.id===tid),me_=me();if(!tr||!me_||(pid!==me_.id&&!isStaff(me_)))return;const p=pilot(pid);
+  modal(esc(tr.n)+' · '+t('¿Por qué no cuenta?','Why does it not count?'),`<div class="pad stack"><p class="muted" style="margin:0">${esc(p?p.name:pid)} · ${(S.enroll[pid]||{})[tr.id]?t('inscrito el ','enrolled on ')+fd((S.enroll[pid]||{})[tr.id]):t('no inscrito','not enrolled')}${tr.from?' · '+t('el tour cuenta vuelos desde el ','the tour counts flights from ')+fd(tr.from):''}</p>${tourWhy(tr,pid)}</div>`,1)};
+
 /* botón «En curso» de cada tour: ventana con los pilotos de ese tour y su etapa */
 A.tbprog=id=>{const tr=TOURS.find(x=>x.id===id);if(!tr)return;const r=tourPilotsTbl(tr,'all','');
   modal(esc(tr.n)+' · '+t('En curso','In progress'),`<div class="pad stack"><p class="muted" style="margin:0">${r.n} ${t('pilotos inscritos','enrolled pilots')} · ${tr.stages.length} ${t('etapas','stages')}</p>${r.html||`<p class="muted" style="margin:0">${t('Aún no hay pilotos inscritos en este tour.','No pilots enrolled in this tour yet.')}</p>`}</div>`,1)};
