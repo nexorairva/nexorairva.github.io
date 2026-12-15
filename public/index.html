@@ -2684,7 +2684,10 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
     return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',esc(TYPES[e.type]?TYPES[e.type].n:e.type),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);
   return rows.length?tbl([t('Fecha','Date'),t('Ruta','Route'),t('Aeronave','Aircraft'),t('Remark del plan','Plan remark'),t('Resultado','Result')],rows,''):'<p class="muted" style="margin:0">'+t('Ningún vuelo del Logbook coincide con una ruta de este tour.','No flight in the logbook matches a route of this tour.')+'</p>'}
 A.tbwhy=id=>{const[tid,pid]=String(id).split('|'),tr=TOURS.find(x=>x.id===tid),me_=me();if(!tr||!me_||!isStaff(me_))return;const p=pilot(pid);
-  modal(esc(tr.n)+' · '+t('¿Por qué no cuenta?','Why does it not count?'),`<div class="pad stack"><p class="muted" style="margin:0">${esc(p?p.name:pid)} · ${(S.enroll[pid]||{})[tr.id]?t('inscrito el ','enrolled on ')+fd((S.enroll[pid]||{})[tr.id]):t('no inscrito','not enrolled')}${tr.from?' · '+t('el tour cuenta vuelos desde el ','the tour counts flights from ')+fd(tr.from):''}</p>${tourWhy(tr,pid)}</div>`,1)};
+  modal(esc(tr.n)+' · '+t('¿Por qué no cuenta?','Why does it not count?'),`<div class="pad stack"><p class="muted" style="margin:0">${esc(p?p.name:pid)} · ${(S.enroll[pid]||{})[tr.id]?t('inscrito el ','enrolled on ')+fd((S.enroll[pid]||{})[tr.id]):t('no inscrito','not enrolled')}${tr.from?' · '+t('el tour cuenta vuelos desde el ','the tour counts flights from ')+fd(tr.from):''}</p>${tourWhy(tr,pid)}</div>`,1);
+  /* «Cerrar» (y pulsar fuera) vuelve a la ventana «En curso» del tour en vez de cerrarlo todo */
+  const bg=$('#modal .bg'),cl=$('#modal header button');[bg,cl].forEach(x=>{if(x){x.dataset.a='tbback';x.dataset.id=tid}})};
+A.tbback=(id,el,ev)=>{if(ev&&ev.target.closest('.modal')&&!ev.target.closest('button[data-a="tbback"]'))return;A.tbprog(id)};
 
 /* botón «En curso» de cada tour: ventana con los pilotos de ese tour y su etapa */
 A.tbprog=id=>{const tr=TOURS.find(x=>x.id===id);if(!tr)return;const r=tourPilotsTbl(tr,'all','');
