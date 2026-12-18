@@ -149,6 +149,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Vuelos desde el inicio del tour.** `tourProg` cuenta cualquier vuelo desde el inicio del tour (`tr.from`), aunque el piloto se haya inscrito después; si el tour no tiene fecha de inicio, cuenta desde la inscripción. Sigue haciendo falta estar inscrito para que el tour aparezca en el perfil.
 
+**Flujo operacional (Compañía).** `vCompania` (`src/04-public-views.js`) describe tres formas de empezar a volar. El tour ya no reserva: «Elegir tour › Elegir etapa › Planificar en SimBrief» (el remark del tour y su `LEG n` van en el plan). Ruta y charter siguen con reserva.
+
 **País en el pasaporte.** `ppCC(icao)` (`src/11zs-pasaporte.js`) devuelve el código de país de un aeropuerto: el de la VA (`S.ap[c][2]`) si está dado de alta y, si no, el del catálogo global `airports.csv` (`APX`, índice 3 = nombre del país en inglés) convertido con `PP_CC` (237 nombres → ISO 3166-1 alfa-2, comprobados contra el CSV). Antes solo contaban los aeropuertos dados de alta en la VA, por eso un piloto que volaba a Helsinki, Estocolmo o Copenhague veía solo ES y FR. Si se añaden países nuevos al CSV hay que añadirlos a `PP_CC`.
 
 **Aeronave fuera de la flota (migración 048, `048_aeronave_fuera_flota_sin_revision.sql`).** `nx_net_finish` ya no añade la anomalía «Aeronave fuera de la flota»: un vuelo con un tipo que no está en la flota se aprueba solo si no tiene otras anomalías. Como el tipo no existe en la flota, el vuelo se registra con el primer tipo de la flota (horas y puntos), y el código ICAO real del plan queda en `log.acr`, que es el que usan los tours para comprobar la categoría (`flAc`). Solo cambia `nx_net_finish` respecto a 047.
