@@ -149,6 +149,8 @@ Ejemplo real: `11z3-auditorias.js`.
 
 **Vuelos desde el inicio del tour.** `tourProg` cuenta cualquier vuelo desde el inicio del tour (`tr.from`), aunque el piloto se haya inscrito después; si el tour no tiene fecha de inicio, cuenta desde la inscripción. Sigue haciendo falta estar inscrito para que el tour aparezca en el perfil.
 
+**Tarjetas de la flota para visitantes.** `acCard` (`src/06-routes-charter-fleet-tours.js`): sin sesión no se muestra «Volar este avión»; en su lugar sale la frase «Únete y disfruta de nuestros colores» (`.fc-j`) y, al lado, «Galería de fotos» (`A.gal`) si el avión tiene fotos (aunque sea una). Con sesión no cambia: «Volar este avión» y «Galería» si hay más de una foto.
+
 **Flujo operacional (Compañía).** `vCompania` (`src/04-public-views.js`) explica en una frase cada forma de empezar a volar (ruta con reserva, tour sin reserva con SimBrief directo, charter) y, debajo, el final común: vuelas en IVAO o VATSIM, se valida solo, sumas horas y puntos. Las tarjetas no llevan pasos numerados (`fl[i][1]` vacío); si se rellena, se pintan.
 
 **País en el pasaporte.** `ppCC(icao)` (`src/11zs-pasaporte.js`) devuelve el código de país de un aeropuerto: el de la VA (`S.ap[c][2]`) si está dado de alta y, si no, el del catálogo global `airports.csv` (`APX`, índice 3 = nombre del país en inglés) convertido con `PP_CC` (237 nombres → ISO 3166-1 alfa-2, comprobados contra el CSV). Antes solo contaban los aeropuertos dados de alta en la VA, por eso un piloto que volaba a Helsinki, Estocolmo o Copenhague veía solo ES y FR. Si se añaden países nuevos al CSV hay que añadirlos a `PP_CC`.
