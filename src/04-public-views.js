@@ -29,7 +29,7 @@ const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(
    `<span class="nw">${port?btn('★','favr',i.no,'sm'):''} ${S.session?btn(t('Reservar','Book'),'rsv',i.id,'pri sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`}</span>`]});
 const FH=()=>[t('Vuelo','Flight'),t('Ruta','Route'),t('Salida','Departure'),t('Duración','Duration'),t('Aeronave','Aircraft'),'',''];
 function vCompania(){const fl=[[t('Vuelo de ruta','Route flight'),[],t('Elige una ruta de la compañía, resérvala y genera tu plan de vuelo.','Pick a company route, book it and create your flight plan.')],
-   [t('Tour','Tour'),[],t('Elige una etapa y genera tu plan en SimBrief. No necesita reserva.','Pick a leg and create your plan in SimBrief. No booking needed.')],
+   [t('Tour','Tour'),[],t('Inscríbete en un tour, empieza a volar y logra completar todas sus etapas.','Join a tour, start flying and complete all of its legs.')],
    [t('Charter','Charter'),[],t('Diseña tu propio vuelo: origen, destino y avión a tu elección.','Design your own flight: origin, destination and aircraft of your choice.')]],
   com=[t('Vuelas en IVAO o VATSIM','You fly on IVAO or VATSIM'),t('Se valida solo','It validates itself'),t('Sumas horas y puntos','You earn hours and points')];
   return head(t('La compañía','The company'),t('Plataforma integral de aerolínea virtual de simulación, sin ánimo de lucro.','A complete non-profit virtual airline platform for flight simulation.'))+
