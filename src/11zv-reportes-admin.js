@@ -3,7 +3,7 @@
    Borrar: quita el vuelo y sus puntos (horas, millas y rango se recalculan solos), avisa al piloto y deja constancia en la auditoría con el motivo. */
 const vAdm=()=>isAdmin(me());
 const vIso=ts=>new Date(ts).toISOString();
-const vTourSug=e=>{try{const tr=(typeof TOURS!=='undefined'?TOURS:[]).find(x=>(S.enroll[e.pilot]||{})[x.id]&&x.stages.some(s=>s.some(r=>r[0]===e.from&&r[1]===e.to)));if(!tr||typeof tourKey!=='function')return null;
+const vTourSug=e=>{try{const tr=(typeof TOURS!=='undefined'?TOURS:[]).find(x=>(S.enroll[e.pilot]||{})[x.id]&&x.stages.some(s=>s.some(r=>sameRt(r,e.from,e.to))));if(!tr||typeof tourKey!=='function')return null;
   const g=tourProg(tr,e.pilot),i=tourLegOf(tr,e.from,e.to,g.done?0:g.st.filter(x=>x.id!==e.id).length);if(i<0)return null;
   const base=String(e.rmk||'').replace(/\s*\bLEG\s*\d+\b/gi,'').trim(),key=tourKey(tr),has=rmNorm(base).indexOf(key)>=0;
   const pre=[];if(!/IVAOVA\/NXR/.test(base))pre.push('IVAOVA/NXR');if(!/RADIO\/NEXO/.test(base))pre.push('RADIO/NEXO');

@@ -53,7 +53,7 @@ function tourPilotsTbl(tr,f,q){const now=Date.now(),n=tr.stages.length;
       btn(t('Ver motivos','Why?'),'tbwhy',tr.id+'|'+r.pid,'sm')+' '+(r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn'))]),''):''}}
 /* «¿Por qué no cuenta?»: para cada vuelo del Logbook cuya ruta es de una etapa del tour, dice si cuenta y, si no, qué regla falla */
 function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],L=lE(pid).slice().sort((a,b)=>a.depTs-b.depTs),cnt=new Set(g.st.map(e=>e.id)),fu=new Map((g.fuera||[]).map(f=>[f.e.id,f.i]));
-  const rows=L.map(e=>{const j=tr.stages.findIndex(s=>s.some(r=>r[0]===e.from&&r[1]===e.to));if(j<0)return null;let st;
+  const rows=L.map(e=>{const j=tr.stages.findIndex(s=>s.some(r=>sameRt(r,e.from,e.to)));if(j<0)return null;let st;
     if(cnt.has(e.id))st=pill(t('Cuenta','Counts')+' · LEG '+(g.st.indexOf(e)+1),'ok');
     else if(fu.has(e.id))st=pill(t('Fuera de orden','Out of order')+' · LEG '+(fu.get(e.id)+1),'acc');
     else{const m=[],t0=tr.from||en;

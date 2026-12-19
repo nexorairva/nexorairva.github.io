@@ -24,7 +24,7 @@ function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),need=
     rk.forEach(n=>{if(nd>0){mk[n]='delay';nd--}});
     pick=pick.map((i,n)=>mk[n]?Object.assign({},i,{[mk[n]]:true}):i)}
   return real.concat(pick.sort((a,b)=>a.ts-b.ts))}
-const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)));
+const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>sameRt(r,i.from,i.to))));
   return[`<span class="mono">${i.no}</span>`,rt(i.from,i.to)+`<div class="muted">${esc(apName(i.from))} → ${esc(apName(i.to))}</div>`,`<span class="nw">${fdt(i.ts)}</span>`,fh(i.mins),`${TYPES[i.type].n}`,(soon?pill(t('Salida próxima','Departing soon'),'warn')+' ':'')+tr.map(x=>pill(x.n,'acc')).join(' ')+(port&&me().fav.includes(i.no)?' '+pill('★'):''),
    `<span class="nw">${port?btn('★','favr',i.no,'sm'):''} ${S.session?btn(t('Reservar','Book'),'rsv',i.id,'pri sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`}</span>`]});
 const FH=()=>[t('Vuelo','Flight'),t('Ruta','Route'),t('Salida','Departure'),t('Duración','Duration'),t('Aeronave','Aircraft'),'',''];

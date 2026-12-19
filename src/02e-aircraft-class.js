@@ -19,7 +19,7 @@ const acReqSel=(f,v)=>`<label>${t('Aeronave obligatoria','Required aircraft')}<s
    La aeronave es la del plan de vuelo (puede no ser de la flota); el tipo de plan (IFR/VFR) se compara solo si el vuelo lo trae guardado. */
 const stReq=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].ac)||tr.ac||'';
 const stFr=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].fr)||'';
-const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>r[0]===a&&r[1]===b)?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
+const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>sameRt(r,a,b))?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
 const stLab=(tr,j)=>[stReq(tr,j)?acReqLab(stReq(tr,j)):'',stFr(tr,j)].filter(Boolean).join(' · ');
 const flAc=e=>e.acr&&TYPES[e.acr]?e.acr:e.type;
 const stFrOk=(tr,e,j)=>!stFr(tr,j)||!e.fr||e.fr===stFr(tr,j);

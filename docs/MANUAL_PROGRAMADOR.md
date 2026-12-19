@@ -736,3 +736,5 @@ Sin migración.
 ### 5.59 Organigrama: «Co-CEO» pasa a «Director ejecutivo»
 En `ORG_ROLES` (`src/11y-organigrama.js`) el cargo con clave `coceo` ahora se muestra como «Director ejecutivo» / «Executive director». Se mantiene la clave, así que quien ya tuviera ese cargo asignado lo ve renombrado sin tocar nada (si el cargo se guardó como clave, no como texto libre). Sin migración.
 
+
+**Rutas de tour: IATA y OACI son el mismo aeropuerto.** Las reservas guardan el código del catálogo (a veces IATA: CPH, ARN) y los vuelos que llegan de la red llevan OACI (EKCH, ESSA). `sameRt(r,a,b)` (`src/02-data-state.js`) compara las rutas por OACI (`icaoOf`), así que una etapa guardada como CPH→ARN reconoce un vuelo EKCH→ESSA. Se usa en `tourProg`, `tourLegOf`, `stAcOk`, "Ver motivos" y las vistas que cruzan rutas con tours.

@@ -5,7 +5,7 @@ function flightsView(port){const f=ui.fl,p=port?me():null;if(port)ui.opsSearch=t
   if(f.hub)L=L.filter(i=>i.from===f.hub||i.to===f.hub);
   if(f.band)L=L.filter(i=>{const h=new Date(i.ts).getUTCHours();return f.band==='m'?h>=5&&h<12:f.band==='a'?h>=12&&h<18:h>=18||h<5});
   if(f.dur)L=L.filter(i=>i.mins<=+f.dur);if(f.state==='soon')L=L.filter(i=>i.ts-Date.now()<3*H);
-  if(f.tour){const tr=TOURS.find(x=>x.id===f.tour);L=L.filter(i=>tr.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)))}
+  if(f.tour){const tr=TOURS.find(x=>x.id===f.tour);L=L.filter(i=>tr.stages.some(s=>s.some(r=>sameRt(r,i.from,i.to))))}
   const so=f.sort||(p?'rec':'dep');
   L.sort((a,b)=>so==='rec'?score(b,p)-score(a,p):so==='dur'?a.mins-b.mins:so==='free'?b.free-a.free:so==='nm'?b.nm-a.nm:so==='no'?a.no.localeCompare(b.no):a.ts-b.ts);
   if((f.off|0)>=L.length)f.off=0;
@@ -79,7 +79,7 @@ const stNote=r=>{const L=[[r.from,t('salida','departure')],[r.to,t('destino','ar
 function vCaso(){const r=S.res.find(x=>x.id===ui.case&&x.pilot===S.session.id);if(!r)return head(t('Caso operacional','Operational case'))+`<div class="card empty">${t('Selecciona una reserva.','Select a booking.')} <a href="#p-reservas">${t('Reservas','Bookings')}</a></div>`;
   const e=r.entryId&&S.log.find(x=>x.id===r.entryId),st=r.status,act=ACTIVE.includes(st),fin=st==='review'||st==='closed';
   const stp=[[t('Reserva','Booking'),1],['SimBrief',!!r.sbGen],['Check-in',!!r.checkin],[t('En vuelo','Flying'),['flying','review','closed'].includes(st)],[t('Finalización','Finish'),fin],[t('Validación','Validation'),st==='closed']];
-  const first=stp.findIndex(x=>!x[1]);const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));const rem=remOf(r);
+  const first=stp.findIndex(x=>!x[1]);const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>sameRt(q,r.from,r.to))));const rem=remOf(r);
   const sbUrl=sbLink(r);const stale=st==='flying'&&(!r.trk||!r.trk.ts||Date.now()-r.trk.ts>5*60000);   /* «en vuelo» sin posición reciente = ya no está conectado: se puede cancelar */
   return head(r.no+' · '+icaoOf(r.from)+' → '+icaoOf(r.to),fdt(r.depTs)+' · '+nf(r.nm)+' nm · '+TYPES[r.type].mf+' '+TYPES[r.type].n+' · '+t('Sesión ','Session ')+r.session,pill(stateLabel(r),st==='review'?'warn':'acc')+(r.expires&&act?' '+pill(t('Caduca en ','Expires in ')+cd(r.expires),'warn'):''))+
   `<div class="card pad"><div class="steps">${stp.map((x,i)=>`<span class="${x[1]?(i===5&&st==='review'?'rev':'done'):(i===first&&act?'now':'')}">${x[0]}</span>`).join('')}</div></div>${stNote(r)}${r.sbPlan&&!act?card(t('Plan de vuelo (SimBrief)','Flight plan (SimBrief)'),'<div class="pad">'+sbPlanView(r,1)+'</div>'):''}
