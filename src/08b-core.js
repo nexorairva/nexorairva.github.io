@@ -93,7 +93,7 @@ function liveFlights(){const out=[];
   (S.pubfl||[]).forEach(x=>{if(x.st!=='live'||x.lat==null||x.lon==null)return;const from=apFix(x.from),to=apFix(x.to),cs=String(x.cs||x.pilot||'');
     if(seen.has(x.pilot+'|'+from+'|'+to)||seenCs.has(cs.toUpperCase()))return;const A=geo(from),B=geo(to);if(!A||!B)return;
     const a=kmNm(A[0],A[1],x.lat,x.lon),b=kmNm(x.lat,x.lon,B[0],B[1]),parked=!x.gnd&&b<=15&&(x.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0)),gs=x.gs,eta=!parked&&gs>=60?Math.round(b/gs*60):null;
-    out.push({id:'pf'+x.id,pid:x.pilot,cs,from,to,pl:x.plat,ty:x.type,pr,pos:[x.lat,x.lon],alt:null,gs,eta,etaZ:eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'',plan:null,wp:null})});
+    out.push({id:'pf'+x.id,pid:x.pilot,cs,from,to,pl:x.plat,ty:x.type,pr,pos:[x.lat,x.lon],alt:null,gs,eta,etaZ:eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'',plan:null,wp:null,net:1,gnd:!!x.gnd,rmk:x.rmk||'',ts:x.ts,rem:Math.round(b)})});
   return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
 const LM={};
