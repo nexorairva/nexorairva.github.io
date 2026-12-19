@@ -1252,7 +1252,7 @@ function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx
   const mine=S.log.filter(e=>e.pilot===p.id),rev=mine.filter(e=>e.status==='En revisión').length,mo=inW(lE(p.id),win('month'));
   return opsBar('portal')+head(t('Centro de operaciones','Operations Center'),t('Hola, ','Hello, ')+esc(p.name.split(' ')[0])+'. '+t('Lo que vuelas, lo que falta por hacer y todo para preparar tu próximo vuelo. Cancelación libre hasta la salida, incluso tras el check-in.','What you are flying, what is left to do and everything to prepare your next flight. Free cancellation until departure, even after check-in.'),`<button class="btn sm" data-a="edit">${ui.edit?t('Terminar','Done'):t('Personalizar','Customize')}</button>`)+
   `<div class="tiles card"><div><b>${rs.length}</b><span>${t('reservas activas','active bookings')}</span></div><div><b style="font-size:1.3rem">${nx?fdt(nx.depTs):'—'}</b><span>${t('próxima salida','next departure')}</span></div><div><b>${rev}</b><span>${t('vuelos en revisión','flights under review')}</span></div><div><b>${mo.length}</b><span>${t('vuelos este mes','flights this month')}</span></div></div>
-  ${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2"><div class="stack">${a?W.live:''}${card(t('Mis reservas','My bookings'),rs.length?`<div class="pad stack">${rs.map(bpass).join('')}</div>`:`<div class="empty">${t('Sin vuelos reservados.','No booked flights.')}</div>`)}${recCard(p)}</div><div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
+  ${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2"><div class="stack">${a?W.live:''}${vpassBlock(p)}${card(t('Mis reservas','My bookings'),rs.length?`<div class="pad stack">${rs.map(bpass).join('')}</div>`:`<div class="empty">${t('Sin vuelos reservados.','No booked flights.')}</div>`)}${recCard(p)}</div><div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
   ${hitoStrip()}
   ${notamCard()}
   ${bienv()}
@@ -1576,7 +1576,7 @@ function liveFlights(){const out=[];
   (S.pubfl||[]).forEach(x=>{if(x.st!=='live'||x.lat==null||x.lon==null)return;const from=apFix(x.from),to=apFix(x.to),cs=String(x.cs||x.pilot||'');
     if(seen.has(x.pilot+'|'+from+'|'+to)||seenCs.has(cs.toUpperCase()))return;const A=geo(from),B=geo(to);if(!A||!B)return;
     const a=kmNm(A[0],A[1],x.lat,x.lon),b=kmNm(x.lat,x.lon,B[0],B[1]),parked=!x.gnd&&b<=15&&(x.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0)),gs=x.gs,eta=!parked&&gs>=60?Math.round(b/gs*60):null;
-    out.push({id:'pf'+x.id,pid:x.pilot,cs,from,to,pl:x.plat,ty:x.type,pr,pos:[x.lat,x.lon],alt:null,gs,eta,etaZ:eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'',plan:null,wp:null})});
+    out.push({id:'pf'+x.id,pid:x.pilot,cs,from,to,pl:x.plat,ty:x.type,pr,pos:[x.lat,x.lon],alt:null,gs,eta,etaZ:eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'',plan:null,wp:null,net:1,gnd:!!x.gnd,rmk:x.rmk||'',ts:x.ts,rem:Math.round(b)})});
   return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
 const LM={};
@@ -4798,6 +4798,21 @@ A.ncok=()=>{if(!isAdmin(me()))return;const o=ncScan(),n=ncTot(o);
   o.tours.forEach(tr=>{tr.stages=tr.stages.map(s=>s.map(r=>[ncI(r[0])||r[0],ncI(r[1])||r[1]]))});
   TOURS=S.tours;aud('Normalizó códigos de aeropuerto a ICAO',o.log.length+' vuelos · '+o.res.length+' reservas · '+o.tours.length+' tours');
   settle();done(t('Códigos normalizados a ICAO ('+n+' elementos).','Codes normalized to ICAO ('+n+' items).'))};
+/* ===== Billete «Vuelo en curso» =====
+   Un vuelo que no es una reserva (por ejemplo, una etapa de tour) también tiene su billete mientras el piloto está conectado en la red:
+   salen los datos de su vuelo en directo (los mismos que ve el panel público; el remark solo lo recibe el propio piloto). */
+const vpTour=rmk=>{const m=String(rmk||'').toUpperCase();if(!m)return null;const tr=(TOURS||[]).find(x=>x.remark&&m.includes(String(x.remark).toUpperCase()));if(!tr)return null;const l=m.match(/LEG\s*(\d+)/);return{tr,leg:l?+l[1]:0}};
+function vpassOf(p){const rs=(S.res||[]).filter(r=>r.pilot===p.id&&r.status==='flying');
+  return liveFlights().filter(f=>f.net&&f.pid===p.id&&!rs.some(r=>sameRt([r.from,r.to],f.from,f.to)))}
+function vpass(f){const arr=!f.gnd&&f.pr>=.97,st=f.gnd?t('En tierra','On the ground'):arr?t('Desembarcando','Deplaning'):t('En vuelo','Airborne'),tp=vpTour(f.rmk),p=pilot(f.pid),
+    tot=Math.max(1,(f.rem||0)/Math.max(.01,1-f.pr)),pct=Math.round(Math.min(1,Math.max(0,f.pr))*100);
+  return '<article class="bp"><div class="bpm"><div class="bpt"><span class="bpb">'+markImg(20)+' NEXORA AIR · '+t('VUELO EN CURSO','FLIGHT IN PROGRESS')+'</span>'+pill(st,f.gnd?'warn':'good')+'</div>'+
+   '<div class="bpr"><div><b class="ia">'+esc(icaoOf(f.from))+'</b><small>'+esc(apName(f.from))+'</small></div><div class="bpp"><svg viewBox="0 0 120 20" aria-hidden="true"><path d="M2 10H100" stroke="currentColor" stroke-dasharray="3 4" opacity=".4"/><path d="M2 10H'+(2+98*pct/100)+'" stroke="currentColor" stroke-width="2"/><g transform="translate(108 10) rotate(90)"><path d="'+PLANE+'" fill="currentColor"/></g></svg><span class="mono">'+(arr?t('Llegado','Arrived'):f.gnd?t('Listo para salir','Ready to depart'):nf(f.rem||0)+' nm '+t('restantes','to go'))+'</span></div><div style="text-align:right"><b class="ia">'+esc(icaoOf(f.to))+'</b><small>'+esc(apName(f.to))+'</small></div></div>'+
+   '<div class="bpf"><div><small>'+t('Vuelo','Flight')+'</small><b>'+esc(f.cs)+'</b></div><div><small>'+t('Conexión','Connected')+'</small><b>'+fdt(f.ts)+'</b></div><div><small>'+t('Aeronave','Aircraft')+'</small><b>'+esc(f.ty||'—')+'</b></div><div><small>'+t('Red','Network')+'</small><b>'+esc(f.pl||'—')+'</b></div><div><small>'+t('Piloto','Pilot')+'</small><b>'+esc(p.name)+'</b></div>'+
+   (f.gs!=null&&!f.gnd?'<div><small>'+t('Velocidad','Speed')+'</small><b>'+nf(f.gs)+' kt</b></div>':'')+(tp?'<div><small>Tour</small><b>'+esc(tp.tr.n)+(tp.leg?' · '+t('Etapa','Stage')+' '+tp.leg:'')+'</b></div>':'')+'</div></div>'+
+   '<div class="bps"><span class="eyebrow">'+(tp?'TOUR':t('RED','NETWORK'))+'</span>'+barcode(f.id)+(f.etaZ&&!arr?'<small>ETA</small><b>'+f.etaZ+' UTC</b>':'<small>'+t('Estado','Status')+'</small><b>'+st+'</b>')+btn(t('Ver en el mapa','See on the map'),'vlive','','pri sm')+'</div></article>'}
+function vpassBlock(p){if(!CL.on&&!(S.pubfl||[]).length)return '';const L=vpassOf(p);return L.length?card(t('Mi vuelo en curso','My flight in progress'),'<div class="pad stack">'+L.map(vpass).join('')+'</div>'):''}
+A.vlive=()=>{const p=me();modal(t('Mi vuelo en directo','My live flight'),'<div class="pad">'+liveMap({trail:p.id})+'</div>')};
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
