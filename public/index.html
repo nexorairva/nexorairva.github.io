@@ -2332,11 +2332,15 @@ function showIntro(){
 const DLCAT={liv:['Libreas','Liveries'],doc:['Documentos','Documents'],logo:['Logos','Logos']},DLMAX=50*1048576,DLMAXLOCAL=1.5*1048576;
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const dlGet=id=>S.dl.find(x=>x.id===id);
-function dlHref(x){return x.kind==='link'?x.url:''}
+/* Una descarga puede llevar varios archivos (x.fs). Las antiguas guardan uno solo en los campos kind/url/data/fname… */
+const dlFiles=x=>Array.isArray(x.fs)&&x.fs.length?x.fs:(x.kind?[{kind:x.kind,url:x.url,data:x.data,mime:x.mime,fname:x.fname,size:x.size,path:x.path}]:[]);
+const dlFileLbl=f=>f.fname?f.fname+(f.size?' · '+fsz(f.size):''):(f.url||'').slice(0,40);
 /* ---- pilotos ---- */
 function vPDl(cat){const L=S.dl.filter(x=>x.cat===cat).sort((a,b)=>b.ts-a.ts),T=DLCAT[cat],hint={liv:t('Libreas para tu simulador. Descomprime y copia la carpeta a la de libreas de tu avión.','Liveries for your simulator. Unzip and copy the folder into your aircraft liveries folder.'),doc:t('Manuales, guías y documentación de la aerolínea.','Manuals, guides and airline documentation.'),logo:t('Logos y recursos de marca de NEXORA AIR para tus capturas, streams y vídeos.','NEXORA AIR logos and brand assets for your screenshots, streams and videos.')}[cat];
-  return head(t(...T),hint)+(L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>${esc(x.n)}</h3>${x.ac?pill(x.ac):''}</div>${x.d?`<p class="muted">${esc(x.d)}</p>`:''}<p class="muted mono">${x.fname?esc(x.fname)+' · ':''}${x.size?fsz(x.size)+' · ':''}${fd(x.ts)}</p>${dlBtn(x)}</div>`).join('')}</div>`:card('',`<p class="muted pad">${t('Todavía no hay archivos en esta sección. El staff los irá publicando.','There are no files in this section yet. Staff will publish them.')}</p>`))}
-function dlBtn(x){return x.kind==='link'?`<a class="btn pri sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" download>${t('Descargar','Download')} ↓</a>`:btn(t('Descargar','Download')+' ↓','dlget',x.id,'pri sm')}
+  return head(t(...T),hint)+(L.length?`<div class="grid">${L.map(x=>`<div class="card pad stack"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>${esc(x.n)}</h3>${x.ac?pill(x.ac):''}</div>${x.d?`<p class="muted">${esc(x.d)}</p>`:''}${dlBlock(x)}</div>`).join('')}</div>`:card('',`<p class="muted pad">${t('Todavía no hay archivos en esta sección. El staff los irá publicando.','There are no files in this section yet. Staff will publish them.')}</p>`))}
+function dlBtn(x,i=0){const f=dlFiles(x)[i];if(!f)return'';return f.kind==='link'?`<a class="btn pri sm" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" download>${t('Descargar','Download')} ↓</a>`:btn(t('Descargar','Download')+' ↓','dlget',x.id+'#'+i,'pri sm')}
+function dlBlock(x){const L=dlFiles(x);if(L.length<2){const f=L[0]||{};return`<p class="muted mono">${f.fname?esc(f.fname)+' · ':''}${f.size?fsz(f.size)+' · ':''}${fd(x.ts)}</p>${dlBtn(x)}`}
+  return`<p class="muted mono">${L.length} ${t('archivos','files')} · ${fd(x.ts)}</p><div class="stack">${L.map((f,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted mono" style="min-width:0;overflow-wrap:anywhere">${esc(dlFileLbl(f))}</span>${dlBtn(x,i)}</div>`).join('')}</div>`}
 /* ---- certificados ---- */
 function certList(pid){return S.tx.filter(x=>x.pilot===pid&&/^(tour|ev|ch|cm):/.test(x.ref)&&!/^ch:lg-/.test(x.ref)).sort((a,b)=>b.ts-a.ts)}   /* cm: = certificado emitido a mano por el staff (11z5-certificados-staff.js) */
 const certKind=r=>{r=r.replace(/^cm:/,'');return r.startsWith('tour:')?['Tour','Tour']:r.startsWith('ev:')?['Evento','Event']:r.startsWith('otro:')?['Logro','Achievement']:['Desafío','Challenge']};
@@ -2387,45 +2391,51 @@ const certFile=(pid,ref,ext)=>'Certificado-NEXORA-AIR-'+certName(certList(pid).f
 /* ---- staff ---- */
 function vSDescargas(){const e=ui.dl||null,cats=Object.keys(DLCAT),ico=(a,id,tt,ch,c='')=>`<button class="btn sm ${c}" data-a="${a}" data-id="${esc(id)}" title="${tt}" aria-label="${tt}">${ch}</button>`;
   return head(t('Descargas','Downloads'),t('Publica libreas, documentos y logos para los pilotos. Adjunta el archivo (se guarda en la plataforma) o pega un enlace externo para archivos muy pesados.','Publish liveries, documents and logos for pilots. Attach the file (stored on the platform) or paste an external link for very large files.'))+
-  card(S.dl.length+'',tbl([t('Sección','Section'),t('Nombre','Name'),t('Archivo','File'),t('Fecha','Date'),''],S.dl.slice().sort((a,b)=>b.ts-a.ts).map(x=>[t(...DLCAT[x.cat]),esc(x.n),x.kind==='link'&&!x.fname?esc((x.url||'').slice(0,40)):esc(x.fname||'')+(x.size?' · '+fsz(x.size):''),fd(x.ts),`<span class="nw">${ico('dledit',x.id,t('Editar','Edit'),'✎')} ${ico('dldel',x.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]),t('Aún no hay descargas publicadas.','No downloads published yet.')))+
+  card(S.dl.length+'',tbl([t('Sección','Section'),t('Nombre','Name'),t('Archivo','File'),t('Fecha','Date'),''],S.dl.slice().sort((a,b)=>b.ts-a.ts).map(x=>[t(...DLCAT[x.cat]),esc(x.n),dlFiles(x).map(f=>esc(dlFileLbl(f))).join('<br>'),fd(x.ts),`<span class="nw">${ico('dledit',x.id,t('Editar','Edit'),'✎')} ${ico('dldel',x.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]),t('Aún no hay descargas publicadas.','No downloads published yet.')))+
   `<form data-f="ndl" class="card form pad"><h2 class="full">${e?t('Editar descarga','Edit download'):t('Añadir descarga','Add download')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}${sel('ndl','cat',t('Sección','Section'),cats.map(k=>[k,t(...DLCAT[k])]),e?e.cat:'liv')}${fld('ndl','n',t('Nombre','Name'),'text','required maxlength="80"',e?e.n:'')}${fld('ndl','ac',t('Aeronave / simulador (opcional)','Aircraft / simulator (optional)'),'text','maxlength="40"',e?e.ac||'':'')}${ta('ndl','d',t('Descripción (opcional)','Description (optional)'),e?e.d||'':'','rows="3" maxlength="400"')}
-  <label class="full">${t('Adjuntar archivo','Attach file')} (${t('máx. ','max ')}${CL.on?'50 MB':'1,5 MB'}${e&&e.fname?' · '+t('déjalo vacío para conservar «','leave empty to keep “')+esc(e.fname)+'»':''})<input id="dlfile" type="file"></label>
-  <p class="muted full" id="ndl-info">${ui.dlFile?esc(ui.dlFile.name)+' · '+fsz(ui.dlFile.size):t('…o pega un enlace externo (Drive, MEGA, Dropbox…) aquí abajo.','…or paste an external link (Drive, MEGA, Dropbox…) below.')}</p>
-  ${fld('ndl','url',t('Enlace externo (opcional)','External link (optional)'),'text','maxlength="400" placeholder="https://"',e&&e.kind==='link'&&!e.fname?e.url:'')}
+  ${e&&e.fs&&e.fs.length?`<div class="full stack"><b>${t('Archivos actuales (se conservan al guardar)','Current files (kept when saving)')}</b>${e.fs.map((f,i)=>`<div id="dlrow${i}" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="mono" style="min-width:0;overflow-wrap:anywhere">${esc(dlFileLbl(f))}</span>${btn(t('Quitar','Remove'),'dlrmf',String(i),'sm bad')}</div>`).join('')}</div>`:''}
+  <label class="full">${e?t('Añadir más archivos','Add more files'):t('Adjuntar archivos (puedes elegir varios)','Attach files (you can pick several)')} (${t('máx. ','max ')}${CL.on?'50 MB':'1,5 MB'}${CL.on?t(' cada uno',' each'):t(' en total',' in total')})<input id="dlfile" type="file" multiple></label>
+  <p class="muted full" id="ndl-info">${ui.dlFiles&&ui.dlFiles.length?ui.dlFiles.map(f=>esc(f.name)+' · '+fsz(f.size)).join('<br>'):t('…o pega un enlace externo (Drive, MEGA, Dropbox…) aquí abajo.','…or paste an external link (Drive, MEGA, Dropbox…) below.')}</p>
+  ${fld('ndl','url',t('Enlace externo (opcional)','External link (optional)'),'text','maxlength="400" placeholder="https://"','')}
   <div class="full err" id="ndl-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Publicar descarga','Publish download')}</button>${e?btn(t('Cancelar','Cancel'),'dlcancel','','sm'):''}</div></form>`}
 const dlRead=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(f)});
 Object.assign(A,{
- dlget:id=>{const x=dlGet(id);if(!x||!x.data)return;try{const b=atob(x.data.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);saveBlob(new Blob([u],{type:x.mime||'application/octet-stream'}),x.fname||x.n)}catch(e){toast(t('No se pudo descargar el archivo.','Could not download the file.'))}},
+ dlget:id0=>{const [id,k]=String(id0).split('#'),x=dlGet(id),f=x&&dlFiles(x)[+k||0];if(!f||!f.data)return;try{const b=atob(f.data.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);saveBlob(new Blob([u],{type:f.mime||'application/octet-stream'}),f.fname||x.n)}catch(e){toast(t('No se pudo descargar el archivo.','Could not download the file.'))}},
  certpng:async ref=>{const p=me(),c=await certCanvas(p.id,ref);if(!c)return;c.toBlob(b=>saveBlob(b,certFile(p.id,ref,'png')),'image/png')},
  certpdf:async ref=>{const p=me(),c=await certCanvas(p.id,ref);if(!c)return;saveBlob(pdfFromJpeg(certJpegBytes(c),c.width,c.height),certFile(p.id,ref,'pdf'))},
  certview:async ref=>{const p=me();if(!p||!certList(p.id).some(r=>r.ref===ref))return;const x=certList(p.id).find(r=>r.ref===ref);
   modal(certName(x),`<div class="pad stack"><img class="cert-big" id="cert-big" alt="${t('Certificado','Certificate')}" width="877" height="620"><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${btn('PNG ↓','certpng',ref,'pri sm')}${btn('PDF ↓','certpdf',ref,'sm')}</div></div>`);
   const c=await certCanvas(p.id,ref),im=document.getElementById('cert-big');if(c&&im)im.src=c.toDataURL('image/jpeg',.85)},
- dledit:id=>{const x=dlGet(id);if(!x)return;ui.dl=Object.assign({},x);ui.dlFile=null;render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},
- dlcancel:()=>{ui.dl=null;ui.dlFile=null;render()},
+ dledit:id=>{const x=dlGet(id);if(!x)return;ui.dl=Object.assign({},x,{fs:dlFiles(x).map(f=>Object.assign({},f))});ui.dlFiles=null;render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},
+ dlcancel:()=>{ui.dl=null;ui.dlFiles=null;render()},
+ dlrmf:i=>{const f=ui.dl&&ui.dl.fs&&ui.dl.fs[+i];if(!f)return;f._rm=true;const r=document.getElementById('dlrow'+i);if(r)r.hidden=true},
  dldel:id=>{const x=dlGet(id);if(!x)return;modal(t('Eliminar descarga','Delete download'),`<form data-f="dldel" class="form pad"><input type="hidden" name="id" value="${esc(id)}"><p class="full">${t('Se eliminará «','«')}${esc(x.n)}${t('» para todos los pilotos.','» for all pilots.')}</p><div class="full" style="display:flex;gap:8px"><button class="btn bad" type="submit">${t('Eliminar','Delete')}</button>${btn(t('Cancelar','Cancel'),'xm','','')}</div></form>`)}
 });
 Object.assign(F,{
- dldel:async d=>{const x=dlGet(d.get('id'));if(!x)return;if(CL.on&&x.path){try{await CL.sb.storage.from('downloads').remove([x.path])}catch(e){}}S.dl=S.dl.filter(y=>y.id!==x.id);if(ui.dl&&ui.dl.id===x.id)ui.dl=null;aud('Eliminó una descarga',x.n);done(t('Descarga eliminada','Download deleted'))},
+ dldel:async d=>{const x=dlGet(d.get('id'));if(!x)return;if(CL.on){const ps=dlFiles(x).map(f=>f.path).filter(Boolean);if(ps.length){try{await CL.sb.storage.from('downloads').remove(ps)}catch(e){}}}S.dl=S.dl.filter(y=>y.id!==x.id);if(ui.dl&&ui.dl.id===x.id)ui.dl=null;aud('Eliminó una descarga',x.n);done(t('Descarga eliminada','Download deleted'))},
  ndl:async d=>{const id=d.get('id'),old=id?dlGet(id):null,n=(d.get('n')||'').trim();let url=(d.get('url')||'').trim();if(!n)return;
-  const o={cat:DLCAT[d.get('cat')]?d.get('cat'):'liv',n,ac:(d.get('ac')||'').trim(),d:(d.get('d')||'').trim()},f=ui.dlFile&&ui.dlFile.file;
+  const o={cat:DLCAT[d.get('cat')]?d.get('cat'):'liv',n,ac:(d.get('ac')||'').trim(),d:(d.get('d')||'').trim()},fl=(ui.dlFiles||[]).map(x=>x.file);
   if(url){if(!/^https?:\/\//i.test(url))url='https://'+url;if(!/^https?:\/\/[^\s"'<>]+$/i.test(url))return err('ndl-err',t('El enlace no es válido.','The link is not valid.'))}
-  if(!f&&!url&&!old)return err('ndl-err',t('Adjunta un archivo o pega un enlace.','Attach a file or paste a link.'));
+  const wk=old?(ui.dl&&ui.dl.id===old.id?ui.dl.fs:dlFiles(old).map(f=>Object.assign({},f))):[],keep=wk.filter(f=>!f._rm),gone=wk.filter(f=>f._rm);
+  if(!fl.length&&!url&&!keep.length)return err('ndl-err',t('Adjunta un archivo o pega un enlace.','Attach a file or paste a link.'));
+  const big=CL.on?fl.find(f=>f.size>DLMAX):null;if(big||(!CL.on&&fl.reduce((s,f)=>s+f.size,0)+keep.reduce((s,f)=>s+(f.size||0),0)>DLMAXLOCAL))return err('ndl-err',t('Los archivos son demasiado grandes para guardarlos aquí; usa un enlace externo.','The files are too large to store here; use an external link.'));
   const btnEl=document.querySelector('form[data-f=ndl] button[type=submit]');if(btnEl)btnEl.disabled=true;
-  try{let rec={};
-    if(f){if(f.size>(CL.on?DLMAX:DLMAXLOCAL))throw new Error(t('El archivo es demasiado grande para guardarlo aquí; usa un enlace externo.','The file is too large to store here; use an external link.'));
-      if(CL.on){const path=Date.now()+'-'+f.name.replace(/[^\w.\-]+/g,'_'),r=await CL.sb.storage.from('downloads').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});if(r.error)throw new Error(t('No se pudo subir el archivo (¿has ejecutado schema.sql?). Usa un enlace externo o reinténtalo.','The file could not be uploaded (did you run schema.sql?). Use an external link or retry.'));
-        rec={kind:'link',url:CL.sb.storage.from('downloads').getPublicUrl(path).data.publicUrl,path,fname:f.name,size:f.size,data:undefined,mime:undefined}}
-      else rec={kind:'file',data:await dlRead(f),mime:f.type,fname:f.name,size:f.size,url:undefined,path:undefined}}
-    else if(url)rec={kind:'link',url,fname:'',size:0,data:undefined,mime:undefined,path:undefined};
-    if(old&&(f||url)&&CL.on&&old.path){try{await CL.sb.storage.from('downloads').remove([old.path])}catch(e){}}
+  const up=[];
+  try{const add=[];
+    for(let i=0;i<fl.length;i++){const f=fl[i];
+      if(CL.on){const path=Date.now()+'-'+i+'-'+f.name.replace(/[^\w.\-]+/g,'_'),r=await CL.sb.storage.from('downloads').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});if(r.error)throw new Error(t('No se pudo subir el archivo (¿has ejecutado schema.sql?). Usa un enlace externo o reinténtalo.','The file could not be uploaded (did you run schema.sql?). Use an external link or retry.'));
+        up.push(path);add.push({kind:'link',url:CL.sb.storage.from('downloads').getPublicUrl(path).data.publicUrl,path,fname:f.name,size:f.size})}
+      else add.push({kind:'file',data:await dlRead(f),mime:f.type,fname:f.name,size:f.size})}
+    if(url)add.push({kind:'link',url,fname:'',size:0});
+    const fs=keep.map(f=>{const c=Object.assign({},f);delete c._rm;return c}).concat(add),rec={fs,kind:undefined,url:undefined,path:undefined,fname:undefined,size:undefined,data:undefined,mime:undefined};
+    if(CL.on){const ps=gone.map(f=>f.path).filter(Boolean);if(ps.length){try{await CL.sb.storage.from('downloads').remove(ps)}catch(e){}}}
     if(old){Object.assign(old,o,rec);old.ts=Date.now();aud('Editó una descarga',n);ui.dl=null}else{S.dl.push(Object.assign({id:uid('dl'),ts:Date.now()},o,rec));aud('Publicó una descarga',n);S.pilots.filter(p=>p.status!=='Pending'&&!p.sys).forEach(p=>notify(p.id,t('Nueva descarga: ','New download: ')+n))}
-    ui.dlFile=null;done(t('Descarga publicada','Download published'))}
-  catch(e){if(btnEl)btnEl.disabled=false;err('ndl-err',e.message||String(e))}}
+    ui.dlFiles=null;done(t('Descarga publicada','Download published'))}
+  catch(e){if(CL.on&&up.length){try{await CL.sb.storage.from('downloads').remove(up)}catch(_){}}if(btnEl)btnEl.disabled=false;err('ndl-err',e.message||String(e))}}
 });
-document.addEventListener('change',e=>{const x=e.target;if(x.id!=='dlfile')return;const f=x.files&&x.files[0],i=document.getElementById('ndl-info');if(!f){ui.dlFile=null;return}
-  if(f.size>(CL.on?DLMAX:DLMAXLOCAL)){ui.dlFile=null;x.value='';if(i)i.textContent=t('Ese archivo supera el máximo permitido; usa un enlace externo.','That file exceeds the maximum; use an external link.');return}
-  ui.dlFile={name:f.name,size:f.size,file:f};if(i)i.textContent=f.name+' · '+fsz(f.size)});
+document.addEventListener('change',e=>{const x=e.target;if(x.id!=='dlfile')return;const L=[...(x.files||[])],i=document.getElementById('ndl-info');if(!L.length){ui.dlFiles=null;return}
+  if(L.some(f=>f.size>(CL.on?DLMAX:DLMAXLOCAL))||(!CL.on&&L.reduce((s,f)=>s+f.size,0)>DLMAXLOCAL)){ui.dlFiles=null;x.value='';if(i)i.textContent=t('Los archivos superan el máximo permitido; usa un enlace externo.','The files exceed the maximum; use an external link.');return}
+  ui.dlFiles=L.map(f=>({name:f.name,size:f.size,file:f}));if(i)i.innerHTML=ui.dlFiles.map(f=>esc(f.name)+' · '+fsz(f.size)).join('<br>')});
 
 /* miniaturas de certificados: se dibujan una vez al aparecer en pantalla */
 (()=>{const cache={};let busy=false;async function fill(){if(busy)return;busy=true;try{const im=[...document.querySelectorAll('img[data-cthumb]:not([src])')],p=me();for(const el of im){if(!p)break;const ref=el.dataset.cthumb,k=p.id+ref+S.lang+(S.rew||[]).length;if(!cache[k]){const c=await certCanvas(p.id,ref);if(!c)continue;const m=document.createElement('canvas');m.width=640;m.height=Math.round(640*c.height/c.width);m.getContext('2d').drawImage(c,0,0,m.width,m.height);cache[k]=m.toDataURL('image/jpeg',.8)}el.src=cache[k]}}catch(e){}busy=false}

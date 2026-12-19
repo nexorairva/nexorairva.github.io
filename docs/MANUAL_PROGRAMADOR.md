@@ -452,7 +452,7 @@ cd public && python3 -m http.server 8000
 - Funciones: `introSeen`, `showIntro`
 
 ### `11g-downloads.js` (117 líneas, 19 KB)
-- Funciones: `dlHref`, `vPDl`, `dlBtn`, `certList`, `vPCert`, `certCanvas`, `certDraw`, `certJpegBytes`, `pdfFromJpeg`, `saveBlob`, `vSDescargas`
+- Funciones: `dlFiles`, `dlFileLbl`, `vPDl`, `dlBtn`, `dlBlock`, `certList`, `vPCert`, `certCanvas`, `certDraw`, `certJpegBytes`, `pdfFromJpeg`, `saveBlob`, `vSDescargas`
 - Constantes: `DLCAT`, `fsz`, `dlGet`, `certKind`, `certName`, `certId`, `loadImg`, `certBadge`, `certFile`, `dlRead`
 
 ### `11h-network.js` (15 líneas, 2 KB)
@@ -751,3 +751,6 @@ En `ORG_ROLES` (`src/11y-organigrama.js`) el cargo con clave `coceo` ahora se mu
 **Billete «Vuelo en curso» (vuelos sin reserva).** Un piloto conectado en la red cuyo vuelo no es una reserva (típicamente una etapa de tour) ve en el Centro de operaciones, encima de «Mis reservas», la tarjeta «Mi vuelo en curso» (`src/11zza-billete-curso.js`: `vpassOf`, `vpass`, `vpassBlock`, botón «Ver en el mapa» = `A.vlive`). Sale de `liveFlights()` (la lista pública de la red): ruta, estado (En tierra / En vuelo / Desembarcando), nm restantes, ETA, aeronave, red, velocidad y, si el remark casa con un tour, el nombre del tour y la etapa (`vpTour`). No sale si ya hay una reserva en vuelo con esa ruta (esa usa su billete normal) ni se muestra a otros pilotos. Migración **052** (`052_vuelo_en_curso_remark_propio.sql`): `nx_public_flights` añade `rmk` solo cuando el vuelo es del propio usuario que consulta (`auth.uid()`); para el resto y sin sesión va vacío, porque el remark es texto libre del piloto.
 
 **Una reserva caducada no se liga a vuelos nuevos.** `nx_find_res` (migración **053**, `053_reserva_caducada_no_liga.sql`) aplica en el servidor la misma caducidad que la web: una reserva `reserved` o `checkedin` solo se liga mientras `ahora ≤ expires` (o `depTs + 4 h`, o `created + 4 h` si no hay más datos). Las `flying` no caducan. Antes la caducidad solo la marcaba la web al abrirla el piloto, así que un charter abandonado seguía «reservado» en la base de datos y capturaba, días después, cualquier vuelo con la misma ruta (por ejemplo una etapa de tour, que pasaba a contar como vuelo libre). No cambia la web ni toca las reservas existentes; las viejas dejan de ligarse en cuanto se ejecuta.
+
+### Descargas con varios archivos
+Una descarga (`S.dl`) puede llevar varios archivos en `x.fs` (cada uno `{kind:'file'|'link', url|data, fname, size, path, mime}`). Las antiguas guardan un único archivo en los campos `kind/url/data/fname/size/path`; `dlFiles(x)` las lee igual, así que no hace falta migrar nada. En el staff el selector admite varios archivos a la vez; al editar se listan los actuales con «Quitar» y lo nuevo se **añade** (antes reemplazaba). Un enlace externo cuenta como un archivo más. En la nube cada archivo va a Storage `downloads` (si falla uno se borran los ya subidos) y al quitar o eliminar se borran sus rutas. El piloto ve un botón por archivo en la misma tarjeta (`dlget` recibe `id#índice`). Sin nube el total de la descarga está limitado a 1,5 MB. No hay migración SQL.
