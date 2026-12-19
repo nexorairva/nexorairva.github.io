@@ -18,7 +18,7 @@ Object.assign(A,{
    if(D.edit){if(D.edit.i===i)D.edit=null;else if(D.edit.i>i)D.edit={i:D.edit.i-1,j:D.edit.j}}
    const o=D.draft||{},n={};Object.keys(o).forEach(k=>{const m=/^(tb[ft]-)(\d+)$/.exec(k);if(!m)return;const q=+m[2];if(q<i)n[k]=o[k];else if(q>i)n[m[1]+(q-1)]=o[k]});D.draft=n;render()},
  tbrm:id=>{const[i,j]=id.split(':').map(Number),D=ui.tb;D.stages[i].splice(j,1);if(D.edit&&D.edit.i===i){if(D.edit.j===j){D.edit=null;if(D.draft){delete D.draft['tbf-'+i];delete D.draft['tbt-'+i]}}else if(D.edit.j>j)D.edit={i,j:D.edit.j-1}}render()},
- tbrt:id=>{const a=norm($('#tbf-'+id).value),b=norm($('#tbt-'+id).value);
+ tbrt:id=>{const a=icaoOf(norm($('#tbf-'+id).value)),b=icaoOf(norm($('#tbt-'+id).value));
   if(!/^[A-Z]{3,4}$/.test(a)||!/^[A-Z]{3,4}$/.test(b)||a===b){toast(t('Indica dos aeropuertos distintos (código OACI).','Enter two different airports (ICAO code).'));return}
   if(!apKnown(a)||!apKnown(b))toast(t('Aviso: sin coordenadas para ','Note: no coordinates for ')+(!apKnown(a)?a:b)+t('. La ruta se guarda igualmente.','. The route is saved anyway.'));
   const D=ui.tb,e=D.edit;if(e&&e.i===+id&&D.stages[e.i]&&D.stages[e.i][e.j])D.stages[e.i][e.j]=[a,b];else D.stages[+id].push([a,b]);

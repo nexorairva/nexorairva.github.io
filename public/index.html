@@ -609,7 +609,7 @@ const win=(p,ts=Date.now())=>{const d=new Date(ts),Y=d.getUTCFullYear(),M=d.getU
   if(p==='year')return[ts-365*DAY,ts+1];
   if(p==='all')return[0,ts+DAY];
   return[Date.UTC(Y,0,1),Date.UTC(Y+1,0,1)]};
-const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[e.from,e.to])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
+const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[icaoOf(e.from),icaoOf(e.to)])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
 /* un reto puede exigir una aeronave o categoría (c.ac): solo cuentan los vuelos que la cumplen */
 const chL=(c,L)=>c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;
 const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
@@ -669,7 +669,7 @@ function flightTx(e){const b=80+e.nm/8,f=e.kind==='free',sf=e.sched?S.flights.fi
 function addEntry(R,pid,f,depTs,plat,o){const nm=dist(f.from,f.to),mins=cmins(nm,f.type)+Math.round((R()-.4)*6);
   const e=Object.assign({id:uid('L'),pilot:pid,no:pid,kind:'official',from:f.from,to:f.to,type:f.type,platform:plat,depTs,arrTs:depTs+mins*MIN,mins,nm,status:'Completado',session:'S-'+(hs(pid+depTs)%1e6).toString(36).toUpperCase(),sb:'ok',an:[]},o||{});
   S.log.push(e);if(e.status==='Completado')flightTx(e);return e}
-const findF=(a,b)=>S.flights.find(f=>f.from===a&&f.to===b);
+const findF=(a,b)=>S.flights.find(f=>sameRt([f.from,f.to],a,b));
 const fm=f=>{const[h,m]=f.m.split(':');return(+h)*60+(+m)};
 function instances(){const out=[],now=Date.now(),d0=dUTC(now);
   for(let k=0;k<=2;k++)for(const f of S.flights){const ts=d0+k*DAY+fm(f)*MIN;if(ts<now+15*MIN)continue;const id='NXR'+f.no+'-'+iso(ts);
@@ -1031,7 +1031,7 @@ function openReserve(id){const p=me();if(!p){go('login');return}const i=instance
    <div class="full"><button class="btn pri" type="submit">${t('Confirmar reserva','Confirm booking')}</button></div></form>`)}
 function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if(!i||i.free<=0)return t('Vuelo no disponible.','Flight unavailable.');
   if(i.ts-Date.now()<30*MIN&&!imm)return t('Confirma la salida inminente.','Confirm the imminent departure.');
-  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:i.from,to:i.to,fromI:icaoOf(i.from),toI:icaoOf(i.to),type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
+  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:icaoOf(i.from),to:icaoOf(i.to),fromI:icaoOf(i.from),toI:icaoOf(i.to),type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
   S.res.push(r);ui.case=r.id;save();return r}
 function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
@@ -1041,9 +1041,9 @@ function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlo
 function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el piloto','Cancelled by pilot'))}
 function rejectEntry(e){S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=S.res.find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();notify(e.pilot,t('Vuelo ','Flight ')+e.no+t(' rechazado: se han revertido horas, millas y puntos.',' rejected: hours, miles and points were reverted.'))}
 function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
-  if(p.hub&&i.from===p.hub)s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
+  if(p.hub&&icaoOf(i.from)===icaoOf(p.hub))s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
   if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>sameRt(r,i.from,i.to)))))s+=15;
-  if(!L.some(e=>e.to===i.to||e.from===i.to))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
+  if(!L.some(e=>icaoOf(e.to)===icaoOf(i.to)||icaoOf(e.from)===icaoOf(i.to)))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
   if(i.ts-Date.now()<3*H)s+=20;return s+i.free/i.slots*10}
 
 /* ===== ui helpers ===== */
@@ -1090,7 +1090,7 @@ function openRoute(a,b,mask,tid){const p=me();if(!p){go('login');return}const e=
   const tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid])){toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));return}
   if(!nm){toast(t('Faltan las coordenadas de un aeropuerto. Importa airports.dat desde Staff › Aeropuertos.','Airport coordinates are missing. Import airports.dat from Staff › Airports.'));return}
   if(holds(p.id).length>=3){toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));return}
-  if(holds(p.id).some(r=>r.from===a&&r.to===b)){toast(t('Ya tienes esta ruta reservada.','You already hold this route.'));return}
+  if(holds(p.id).some(r=>sameRt([r.from,r.to],a,b))){toast(t('Ya tienes esta ruta reservada.','You already hold this route.'));return}
   const ty0=compat(nm,mask),ty=tr?ty0.filter(k=>stAcOk(tr,a,b,k)):ty0;if(!ty0.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
   if(!ty.length){toast(t('Ninguna aeronave que cumpla el requisito del tour alcanza esta distancia.','No aircraft meeting the tour requirement can fly this distance.'));return}
   const ac=S.fleet.filter(x=>ty.includes(x.type)).sort((x,y)=>ty.indexOf(x.type)-ty.indexOf(y.type));
@@ -1115,7 +1115,7 @@ function acPopup(bad,back){const T={both:[t('Elige solo una aeronave','Choose on
 const regLab=r=>r.reg||(r.own?t('Avión propio','Own aircraft'):'');
 function mkRes(p,kind,a,b,reg,plat,hours){const own=String(reg||'').indexOf('own:')===0,ac=own?{type:reg.slice(4)}:S.fleet.find(x=>x.reg===reg),nm=dist(a,b),now=Date.now();
   if(own)reg=''
-  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,own:own||undefined,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
+  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:icaoOf(a),to:icaoOf(b),fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,own:own||undefined,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
   S.res.push(r);ui.case=r.id;return r}
 const CALLSIGN='NEXO';
 /* fecha UTC de hoy AAMMDD (campo DOF del plan de vuelo) */
@@ -1217,8 +1217,8 @@ function vLogin(){return head(t('Acceder','Log in'))+`<div class="grid"><form da
 
 /* ===== portal views ===== */
 function flightsView(port){const f=ui.fl,p=port?me():null;if(port)ui.opsSearch=true;let L=instances().filter(i=>!i.blocked&&i.free>0);
-  if(f.from)L=L.filter(i=>i.from===f.from);if(f.to)L=L.filter(i=>i.to===f.to);if(f.type)L=L.filter(i=>i.type===f.type);
-  if(f.hub)L=L.filter(i=>i.from===f.hub||i.to===f.hub);
+  if(f.from)L=L.filter(i=>icaoOf(i.from)===icaoOf(f.from));if(f.to)L=L.filter(i=>icaoOf(i.to)===icaoOf(f.to));if(f.type)L=L.filter(i=>i.type===f.type);
+  if(f.hub)L=L.filter(i=>icaoOf(i.from)===icaoOf(f.hub)||icaoOf(i.to)===icaoOf(f.hub));
   if(f.band)L=L.filter(i=>{const h=new Date(i.ts).getUTCHours();return f.band==='m'?h>=5&&h<12:f.band==='a'?h>=12&&h<18:h>=18||h<5});
   if(f.dur)L=L.filter(i=>i.mins<=+f.dur);if(f.state==='soon')L=L.filter(i=>i.ts-Date.now()<3*H);
   if(f.tour){const tr=TOURS.find(x=>x.id===f.tour);L=L.filter(i=>tr.stages.some(s=>s.some(r=>sameRt(r,i.from,i.to))))}
@@ -1942,7 +1942,7 @@ const F={
  just:(d,f)=>{S.log.find(e=>e.id===f.dataset.id).just=d.get('t');done(t('Justificación enviada al staff','Explanation sent to staff'))},
  free:d=>{const a=d.get('from'),b=d.get('to'),ty=d.get('type');if(a===b)return err('free-err',t('Origen y destino deben ser distintos.','Origin and destination must differ.'));const nm=dist(a,b);
   if(nm>TYPES[ty].r*.9)return err('free-err',t('Esa aeronave no alcanza esa distancia (','That aircraft cannot fly ')+nf(nm)+' nm).');
-  const p=me(),r={id:uid('R'),pilot:p.id,kind:'free',no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ty,depTs:Date.now(),mins:cmins(nm,ty),nm,platform:'',status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(a+b+Date.now())%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Free Flight creado','Free Flight created')}]};
+  const p=me(),r={id:uid('R'),pilot:p.id,kind:'free',no:p.id,instId:null,from:icaoOf(a),to:icaoOf(b),fromI:icaoOf(a),toI:icaoOf(b),type:ty,depTs:Date.now(),mins:cmins(nm,ty),nm,platform:'',status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(a+b+Date.now())%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Free Flight creado','Free Flight created')}]};
   S.res.push(r);ui.case=r.id;save();go('p-caso')},
  prof:d=>{const p=me(),ids={},old={vatsim:p.vatsim||'',ivao:p.ivao||''};
   for(const k of['vatsim','ivao']){const on=d.get('use_'+k),v=(d.get(k)||'').trim();if(on){if(!/^\d{5,8}$/.test(v))return toast(t('El ID de '+k.toUpperCase()+' son de 5 a 8 cifras.',k.toUpperCase()+' ID is 5 to 8 digits.'));ids[k]=v}else ids[k]=''}
@@ -2013,7 +2013,7 @@ Object.assign(A,{
    if(D.edit){if(D.edit.i===i)D.edit=null;else if(D.edit.i>i)D.edit={i:D.edit.i-1,j:D.edit.j}}
    const o=D.draft||{},n={};Object.keys(o).forEach(k=>{const m=/^(tb[ft]-)(\d+)$/.exec(k);if(!m)return;const q=+m[2];if(q<i)n[k]=o[k];else if(q>i)n[m[1]+(q-1)]=o[k]});D.draft=n;render()},
  tbrm:id=>{const[i,j]=id.split(':').map(Number),D=ui.tb;D.stages[i].splice(j,1);if(D.edit&&D.edit.i===i){if(D.edit.j===j){D.edit=null;if(D.draft){delete D.draft['tbf-'+i];delete D.draft['tbt-'+i]}}else if(D.edit.j>j)D.edit={i,j:D.edit.j-1}}render()},
- tbrt:id=>{const a=norm($('#tbf-'+id).value),b=norm($('#tbt-'+id).value);
+ tbrt:id=>{const a=icaoOf(norm($('#tbf-'+id).value)),b=icaoOf(norm($('#tbt-'+id).value));
   if(!/^[A-Z]{3,4}$/.test(a)||!/^[A-Z]{3,4}$/.test(b)||a===b){toast(t('Indica dos aeropuertos distintos (código OACI).','Enter two different airports (ICAO code).'));return}
   if(!apKnown(a)||!apKnown(b))toast(t('Aviso: sin coordenadas para ','Note: no coordinates for ')+(!apKnown(a)?a:b)+t('. La ruta se guarda igualmente.','. The route is saved anyway.'));
   const D=ui.tb,e=D.edit;if(e&&e.i===+id&&D.stages[e.i]&&D.stages[e.i][e.j])D.stages[e.i][e.j]=[a,b];else D.stages[+id].push([a,b]);
@@ -2237,7 +2237,7 @@ function vSAeropuertos(){const tab=ui.apTab||'cat',tb=(k,l)=>`<button class="btn
     `<form data-f="nap" class="card form pad"><h2 class="full">${t('Añadir aeropuerto nuevo','Add new airport')}</h2>${fld('nap','icao','ICAO','text','required pattern="[A-Za-z]{4}"')}${fld('nap','iata','IATA','text','required pattern="[A-Za-z]{3}"')}${fld('nap','city',t('Ciudad','City'),'text','required')}${fld('nap','k',t('País','Country'),'text','required maxlength="2"')}${fld('nap','lat',t('Latitud','Latitude'),'number','step="any" required min="-90" max="90"')}${fld('nap','lon',t('Longitud','Longitude'),'number','step="any" required min="-180" max="180"')}${fld('nap','tz',t('Zona horaria','Time zone'),'text','required','Europe/Madrid')}<div class="full err" id="nap-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Añadir','Add')}</button></div></form>`+
     card(t('Reiniciar catálogo','Reset catalogue'),`<div class="pad stack"><p class="muted">${t('Borra las ediciones y las importaciones y recarga aeropuertos y rutas desde los archivos de OpenFlights del sitio.','Deletes edits and imports and reloads airports and routes from the site OpenFlights files.')}</p>${btn(t('Reiniciar aeropuertos y rutas','Reset airports and routes'),'catreset','','pri')}</div>`)+
     card(t('Importar desde OpenFlights','Import from OpenFlights'),`<div class="pad stack"><p class="muted">${t('Opcional: sube un airports.dat de OpenFlights para sobrescribir coordenadas en este navegador.','Optional: upload an OpenFlights airports.dat to override coordinates in this browser.')}</p><label>airports.dat<input id="apimp" type="file" accept=".dat,.csv,.txt"></label></div>`)}
-  return head(t('Aeropuertos','Airports'),nf(tot)+' '+t('aeropuertos con coordenadas · ','airports with coordinates · ')+nets+' '+t('en la red · ','in the network · ')+Object.keys(S.ap).filter(k=>S.ap[k][6]).length+' hubs')+apMissCard()+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tb('cat',t('Catálogo','Catalogue'))}${tb('red',t('Red y hubs','Network and hubs'))}${tb('add',t('Añadir / importar','Add / import'))}</div>`+body}
+  return head(t('Aeropuertos','Airports'),nf(tot)+' '+t('aeropuertos con coordenadas · ','airports with coordinates · ')+nets+' '+t('en la red · ','in the network · ')+Object.keys(S.ap).filter(k=>S.ap[k][6]).length+' hubs')+apMissCard()+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tb('cat',t('Catálogo','Catalogue'))}${tb('red',t('Red y hubs','Network and hubs'))}${tb('add',t('Añadir / importar','Add / import'))}</div>`+body+(tab==='add'&&isAdmin(me())?ncCard():'')}
 function apRemapRT(from,to){RT=RT.map(r=>[r[0]===from?to:r[0],r[1]===from?to:r[1],r[2]])}
 Object.assign(A,{
  catreset:()=>modal(t('Reiniciar aeropuertos y rutas','Reset airports and routes'),`<div class="pad stack"><p>${t('Se borran todas las ediciones del catálogo (aeropuertos editados) y las importaciones de rutas o aeropuertos guardadas en este navegador. El catálogo vuelve a cargarse desde los archivos de OpenFlights del sitio (airports.csv y routes.csv).','All catalogue edits (edited airports) and route/airport imports saved in this browser are deleted. The catalogue is reloaded from the site OpenFlights files (airports.csv and routes.csv).')}</p><p class="muted">${t('Los aeropuertos de la red y los hubs, los vuelos y las reservas no se tocan.','Network airports and hubs, flights and bookings are not touched.')}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Sí, reiniciar','Yes, reset'),'catreset2','','pri')}${btn(t('Cancelar','Cancel'),'xm','','')}</div></div>`),
@@ -2265,7 +2265,7 @@ Object.assign(F,{
    if(!name||!city||!ctry||isNaN(lat)||isNaN(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return err('ape-err',t('Revisa los datos: nombre, ciudad, país y coordenadas son obligatorios.','Check the data: name, city, country and coordinates are required.'));
    const net=!!d.get('net')||!!hub,st=d.get('st')?1:0,stn=st?(d.get('stn')||'').trim().slice(0,120):'';
    if(wasNet){const old=S.ap[k];
-     if(!net){if(S.flights.some(f=>f.from===k||f.to===k))return err('ape-err',t('No se puede quitar de la red: tiene vuelos programados.','It cannot leave the network: it has scheduled flights.'));
+     if(!net){if(S.flights.some(f=>icaoOf(f.from)===icaoOf(k)||icaoOf(f.to)===icaoOf(k)))return err('ape-err',t('No se puede quitar de la red: tiene vuelos programados.','It cannot leave the network: it has scheduled flights.'));
        APX[old[0]]=[lat,lon,city,ctry,name,k,tz,st,stn];S.apo[old[0]]=APX[old[0]];delete S.ap[k];rebuildIx();apRemapRT(k,old[0])}
      else{if(!tz)return err('ape-err',t('La zona horaria es obligatoria en la red.','Time zone is required in the network.'));S.ap[k]=[old[0],city,ctry,lat,lon,tz,hub,name,st,stn]}
    }else{
@@ -2695,7 +2695,7 @@ A.tbprog=id=>{const tr=TOURS.find(x=>x.id===id);if(!tr)return;const r=tourPilots
 
 /* ---------- Reportes de vuelos ---------- */
 function repList(){const f=ui.rep||{},d0=f.d0?Date.parse(f.d0):0,d1=f.d1?Date.parse(f.d1)+DAYMS:Infinity,q=(f.q||'').trim().toLowerCase();
-  return S.log.filter(e=>(!f.st||e.status===f.st)&&(!f.pl||e.platform===f.pl)&&(e.depTs||0)>=d0&&(e.depTs||0)<d1&&(!q||(e.pilot+' '+((pilot(e.pilot)||{}).name||'')+' '+(e.no||'')+' '+e.from+' '+e.to).toLowerCase().includes(q))).sort((a,b)=>(b.depTs||0)-(a.depTs||0))}
+  return S.log.filter(e=>(!f.st||e.status===f.st)&&(!f.pl||e.platform===f.pl)&&(e.depTs||0)>=d0&&(e.depTs||0)<d1&&(!q||(e.pilot+' '+((pilot(e.pilot)||{}).name||'')+' '+(e.no||'')+' '+e.from+' '+e.to+' '+icaoOf(e.from)+' '+icaoOf(e.to)).toLowerCase().includes(q))).sort((a,b)=>(b.depTs||0)-(a.depTs||0))}
 function vSReportes(){const f=ui.rep||{},L=repList(),sts=[...new Set(S.log.map(e=>e.status))],tot=L.reduce((a,e)=>a+e.mins,0)/60,nm=L.reduce((a,e)=>a+(e.nm||0),0),rv=L.filter(e=>e.status==='En revisión').length;
   return head(t('Reportes de vuelos','Flight reports'),t('Historial de vuelos con filtros. Descarga el resultado en CSV.','Flight history with filters. Download the result as CSV.'),btn(t('Descargar CSV','Download CSV'),'repcsv','','sm'))+
   `<form data-f="repf" class="card form pad">${sel('repf','st',t('Estado','Status'),[['',t('Todos','All')],...sts],f.st||'')}${sel('repf','pl',t('Red','Network'),[['',t('Todas','All')],'VATSIM','IVAO'],f.pl||'')}${fld('repf','d0',t('Desde','From'),'date','',f.d0||'')}${fld('repf','d1',t('Hasta','To'),'date','',f.d1||'')}${fld('repf','q',t('Piloto, vuelo o aeropuerto','Pilot, flight or airport'),'search','maxlength="40"',f.q||'')}<div class="full" style="display:flex;gap:8px"><button class="btn pri sm" type="submit">${t('Filtrar','Filter')}</button>${btn(t('Limpiar','Clear'),'repclr','','sm')}</div></form>`+
@@ -3436,7 +3436,7 @@ function tbImport(txt){let a;try{a=JSON.parse(txt)}catch(e){return{err:t('El arc
   if(!Array.isArray(a)||!a.length||a.length>TBI_MAX)return{err:t('Debe ser una lista de 1 a '+TBI_MAX+' tours.','It must be a list of 1 to '+TBI_MAX+' tours.')};
   const ok=[],bad=[];
   a.forEach((x,k)=>{const n=String(x&&x.n||'').trim().slice(0,60),st=x&&Array.isArray(x.stages)?x.stages:[];
-    const stages=st.slice(0,60).map(s=>(Array.isArray(s)?s:[]).map(r=>Array.isArray(r)?[norm(r[0]),norm(r[1])]:[]).filter(r=>/^[A-Z]{3,4}$/.test(r[0]||'')&&/^[A-Z]{3,4}$/.test(r[1]||'')&&r[0]!==r[1]).slice(0,30));
+    const stages=st.slice(0,60).map(s=>(Array.isArray(s)?s:[]).map(r=>Array.isArray(r)?[icaoOf(norm(r[0])),icaoOf(norm(r[1]))]:[]).filter(r=>/^[A-Z]{3,4}$/.test(r[0]||'')&&/^[A-Z]{3,4}$/.test(r[1]||'')&&r[0]!==r[1]).slice(0,30));
     if(!n||!stages.length||stages.some(s=>!s.length))return bad.push(n||('#'+(k+1)));
     const ac=String(x.ac||'');if(ac&&!(/^cat:(UL|L|M|H|J|TP|PI)$/.test(ac)||TYPES[ac]))return bad.push(n+' ('+t('aeronave','aircraft')+')');
     const sx0=Array.isArray(x.sx)?x.sx:[],sx=stages.map((_,j)=>{const q=sx0[j]||{},qa=String(q.ac||''),qf=String(q.fr||'').toUpperCase();return{ac:/^cat:(UL|L|M|H|J|TP|PI)$/.test(qa)||TYPES[qa]?qa||undefined:undefined,fr:qf==='IFR'||qf==='VFR'?qf:undefined}});
@@ -4660,7 +4660,7 @@ const PP_CC={"United States":'US',Canada:'CA',Australia:'AU',China:'CN',Brazil:'
 /* país de un aeropuerto: el de la VA si está dado de alta; si no, el del catálogo global (airports.csv) por su ICAO o IATA */
 function ppCC(c){const a=S.ap[c];if(a&&a[2])return a[2];const k=APX[c]?c:icaoKey(c),x=k&&APX[k];return x?(PP_CC[x[3]]||''):''}
 function ppData(pid){const L=stats(pid).L,seg=new Map(),aps=new Map();
-  L.forEach(e=>{const k=[e.from,e.to].sort().join('-');seg.set(k,(seg.get(k)||0)+1);[e.from,e.to].forEach(c=>aps.set(c,(aps.get(c)||0)+1))});
+  L.forEach(e=>{const a=icaoOf(e.from),b=icaoOf(e.to),k=[a,b].sort().join('-');seg.set(k,(seg.get(k)||0)+1);[a,b].forEach(c=>aps.set(c,(aps.get(c)||0)+1))});
   const cs=new Map();aps.forEach((n,c)=>{const cc=ppCC(c);if(cc)cs.set(cc,(cs.get(cc)||0)+n)});
   return{L,seg:[...seg.keys()].map(k=>k.split('-')),aps,cs}}
 function vapPasaporte(pid){const d=ppData(pid),s=stats(pid);if(!d.L.length)return'';
@@ -4775,6 +4775,29 @@ A.cxl=(id,el)=>{const box=el.closest('.cxl');if(!box)return;CXL_[id]=box.innerHT
   box.innerHTML=`<span style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${t('¿Seguro que quieres cancelar? Se perderán los cambios.','Cancel for sure? Your changes will be lost.')}</span>${btn(t('Sí, cancelar','Yes, cancel'),'cxlok',id,'bad sm')}${btn(t('No, seguir editando','No, keep editing'),'cxlno',id,'sm')}</span>`};
 A.cxlno=(id,el)=>{const box=el.closest('.cxl');if(box&&CXL_[id]!=null)box.innerHTML=CXL_[id]};
 A.cxlok=id=>{delete CXL_[id];if(id==='evd'){modal();return}ui.tb=id==='tb'?null:ui.tb;render()};
+/* ===== Códigos de aeropuerto: todo se guarda y se cuenta en ICAO =====
+   El catálogo global va por IATA (CPH, ARN) y la red de vuelo usa ICAO (EKCH, ESSA). Lo que se guardaba con clave IATA (etapas de tour,
+   reservas, vuelos antiguos) se corrige aquí: el admin ve cuánto hay por cambiar y lo normaliza de una vez. El IATA sigue existiendo solo
+   como información y para buscar. */
+const ncI=c=>{const s=String(c||'').trim().toUpperCase(),i=icaoOf(s);return i&&i!==s?i:null};
+function ncScan(){const o={log:[],res:[],tours:[]};
+  (S.log||[]).forEach(e=>{if(ncI(e.from)||ncI(e.to))o.log.push(e)});
+  (S.res||[]).forEach(r=>{if(ncI(r.from)||ncI(r.to))o.res.push(r)});
+  (S.tours||[]).forEach(tr=>{if((tr.stages||[]).some(s=>s.some(r=>ncI(r[0])||ncI(r[1]))))o.tours.push(tr)});
+  return o}
+const ncTot=o=>o.log.length+o.res.length+o.tours.length;
+const ncTxt=o=>`<b>${nf(o.log.length)}</b> ${t('vuelos del Logbook','Logbook flights')} · <b>${nf(o.res.length)}</b> ${t('reservas','bookings')} · <b>${nf(o.tours.length)}</b> ${t('tours (etapas)','tours (stages)')}`;
+function ncCard(){const o=ncScan(),n=ncTot(o);
+  return card(t('Códigos de aeropuerto: todo en ICAO','Airport codes: everything in ICAO'),`<div class="pad stack"><p class="muted" style="margin:0">${t('Los vuelos, las reservas y las etapas de los tours deben guardar el código ICAO (EKCH), no el IATA (CPH). Así se reconocen los vuelos de la red y cuentan bien en tours, retos y pasaporte. El IATA solo se muestra como información.','Flights, bookings and tour stages must store the ICAO code (EKCH), not the IATA one (CPH). That way network flights are recognised and count properly in tours, challenges and passport. IATA is only shown as information.')}</p>
+    <p style="margin:0">${n?t('Pendiente de normalizar: ','Pending: ')+ncTxt(o):'<b>'+t('Todo está ya en ICAO.','Everything is already in ICAO.')+'</b>'}</p>${n?btn(t('Normalizar a ICAO','Normalize to ICAO'),'ncask','','pri'):''}</div>`)}
+A.ncask=()=>{if(!isAdmin(me()))return;const o=ncScan();if(!ncTot(o)){toast(t('Todo está ya en ICAO.','Everything is already in ICAO.'));return}
+  modal(t('Normalizar códigos a ICAO','Normalize codes to ICAO'),`<div class="pad stack"><p style="margin:0">${t('Se van a cambiar a ICAO: ','Will be changed to ICAO: ')}${ncTxt(o)}.</p><p class="muted" style="margin:0">${t('Solo cambia el código del aeropuerto (CPH → EKCH); fechas, horas, millas y puntos no se tocan. Quedará anotado en la auditoría.','Only the airport code changes (CPH → EKCH); dates, hours, miles and points are untouched. It will be recorded in the audit log.')}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Sí, normalizar','Yes, normalize'),'ncok','','pri')}<button class="btn" data-a="xm">${t('No, cancelar','No, cancel')}</button></div></div>`)};
+A.ncok=()=>{if(!isAdmin(me()))return;const o=ncScan(),n=ncTot(o);
+  o.log.forEach(e=>{e.from=ncI(e.from)||e.from;e.to=ncI(e.to)||e.to});
+  o.res.forEach(r=>{r.from=ncI(r.from)||r.from;r.to=ncI(r.to)||r.to;r.fromI=icaoOf(r.from);r.toI=icaoOf(r.to)});
+  o.tours.forEach(tr=>{tr.stages=tr.stages.map(s=>s.map(r=>[ncI(r[0])||r[0],ncI(r[1])||r[1]]))});
+  TOURS=S.tours;aud('Normalizó códigos de aeropuerto a ICAO',o.log.length+' vuelos · '+o.res.length+' reservas · '+o.tours.length+' tours');
+  settle();done(t('Códigos normalizados a ICAO ('+n+' elementos).','Codes normalized to ICAO ('+n+' items).'))};
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

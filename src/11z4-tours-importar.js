@@ -5,7 +5,7 @@ function tbImport(txt){let a;try{a=JSON.parse(txt)}catch(e){return{err:t('El arc
   if(!Array.isArray(a)||!a.length||a.length>TBI_MAX)return{err:t('Debe ser una lista de 1 a '+TBI_MAX+' tours.','It must be a list of 1 to '+TBI_MAX+' tours.')};
   const ok=[],bad=[];
   a.forEach((x,k)=>{const n=String(x&&x.n||'').trim().slice(0,60),st=x&&Array.isArray(x.stages)?x.stages:[];
-    const stages=st.slice(0,60).map(s=>(Array.isArray(s)?s:[]).map(r=>Array.isArray(r)?[norm(r[0]),norm(r[1])]:[]).filter(r=>/^[A-Z]{3,4}$/.test(r[0]||'')&&/^[A-Z]{3,4}$/.test(r[1]||'')&&r[0]!==r[1]).slice(0,30));
+    const stages=st.slice(0,60).map(s=>(Array.isArray(s)?s:[]).map(r=>Array.isArray(r)?[icaoOf(norm(r[0])),icaoOf(norm(r[1]))]:[]).filter(r=>/^[A-Z]{3,4}$/.test(r[0]||'')&&/^[A-Z]{3,4}$/.test(r[1]||'')&&r[0]!==r[1]).slice(0,30));
     if(!n||!stages.length||stages.some(s=>!s.length))return bad.push(n||('#'+(k+1)));
     const ac=String(x.ac||'');if(ac&&!(/^cat:(UL|L|M|H|J|TP|PI)$/.test(ac)||TYPES[ac]))return bad.push(n+' ('+t('aeronave','aircraft')+')');
     const sx0=Array.isArray(x.sx)?x.sx:[],sx=stages.map((_,j)=>{const q=sx0[j]||{},qa=String(q.ac||''),qf=String(q.fr||'').toUpperCase();return{ac:/^cat:(UL|L|M|H|J|TP|PI)$/.test(qa)||TYPES[qa]?qa||undefined:undefined,fr:qf==='IFR'||qf==='VFR'?qf:undefined}});

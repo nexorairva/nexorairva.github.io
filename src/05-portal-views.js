@@ -1,8 +1,8 @@
 
 /* ===== portal views ===== */
 function flightsView(port){const f=ui.fl,p=port?me():null;if(port)ui.opsSearch=true;let L=instances().filter(i=>!i.blocked&&i.free>0);
-  if(f.from)L=L.filter(i=>i.from===f.from);if(f.to)L=L.filter(i=>i.to===f.to);if(f.type)L=L.filter(i=>i.type===f.type);
-  if(f.hub)L=L.filter(i=>i.from===f.hub||i.to===f.hub);
+  if(f.from)L=L.filter(i=>icaoOf(i.from)===icaoOf(f.from));if(f.to)L=L.filter(i=>icaoOf(i.to)===icaoOf(f.to));if(f.type)L=L.filter(i=>i.type===f.type);
+  if(f.hub)L=L.filter(i=>icaoOf(i.from)===icaoOf(f.hub)||icaoOf(i.to)===icaoOf(f.hub));
   if(f.band)L=L.filter(i=>{const h=new Date(i.ts).getUTCHours();return f.band==='m'?h>=5&&h<12:f.band==='a'?h>=12&&h<18:h>=18||h<5});
   if(f.dur)L=L.filter(i=>i.mins<=+f.dur);if(f.state==='soon')L=L.filter(i=>i.ts-Date.now()<3*H);
   if(f.tour){const tr=TOURS.find(x=>x.id===f.tour);L=L.filter(i=>tr.stages.some(s=>s.some(r=>sameRt(r,i.from,i.to))))}

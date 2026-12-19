@@ -24,7 +24,7 @@ function openReserve(id){const p=me();if(!p){go('login');return}const i=instance
    <div class="full"><button class="btn pri" type="submit">${t('Confirmar reserva','Confirm booking')}</button></div></form>`)}
 function doReserve(id,plat,imm){const p=me(),i=instances().find(x=>x.id===id);if(!i||i.free<=0)return t('Vuelo no disponible.','Flight unavailable.');
   if(i.ts-Date.now()<30*MIN&&!imm)return t('Confirma la salida inminente.','Confirm the imminent departure.');
-  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:i.from,to:i.to,fromI:icaoOf(i.from),toI:icaoOf(i.to),type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
+  const r={id:uid('R'),pilot:p.id,kind:'official',no:p.id,sched:i.no,instId:id,from:icaoOf(i.from),to:icaoOf(i.to),fromI:icaoOf(i.from),toI:icaoOf(i.to),type:i.type,depTs:i.ts,mins:i.mins,nm:i.nm,platform:plat,status:'reserved',created:Date.now(),simbrief:null,checkin:null,session:'S-'+(hs(id+p.id)%1e6).toString(36).toUpperCase(),log:[{ts:Date.now(),text:t('Reserva creada; caso operacional abierto','Booking created; operational case opened')}]};
   S.res.push(r);ui.case=r.id;save();return r}
 function rlog(r,tx){r.log.push({ts:Date.now(),text:tx})}
 function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlog&&r&&rlog(r,t('Validado automáticamente','Automatically validated'));
@@ -34,9 +34,9 @@ function validated(r,e,before){const p=pilot(e.pilot);if(r)r.status='closed';rlo
 function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el piloto','Cancelled by pilot'))}
 function rejectEntry(e){S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=S.res.find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();notify(e.pilot,t('Vuelo ','Flight ')+e.no+t(' rechazado: se han revertido horas, millas y puntos.',' rejected: hours, miles and points were reverted.'))}
 function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
-  if(p.hub&&i.from===p.hub)s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
+  if(p.hub&&icaoOf(i.from)===icaoOf(p.hub))s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
   if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>sameRt(r,i.from,i.to)))))s+=15;
-  if(!L.some(e=>e.to===i.to||e.from===i.to))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
+  if(!L.some(e=>icaoOf(e.to)===icaoOf(i.to)||icaoOf(e.from)===icaoOf(i.to)))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
   if(i.ts-Date.now()<3*H)s+=20;return s+i.free/i.slots*10}
 
 /* ===== ui helpers ===== */
@@ -83,7 +83,7 @@ function openRoute(a,b,mask,tid){const p=me();if(!p){go('login');return}const e=
   const tr=tid?TOURS.find(y=>y.id===tid):null;if(tid&&(!tr||!(S.enroll[p.id]||{})[tid])){toast(t('Ese tour ya no está disponible para ti.','That tour is no longer available to you.'));return}
   if(!nm){toast(t('Faltan las coordenadas de un aeropuerto. Importa airports.dat desde Staff › Aeropuertos.','Airport coordinates are missing. Import airports.dat from Staff › Airports.'));return}
   if(holds(p.id).length>=3){toast(t('Máximo 3 rutas reservadas a la vez.','Maximum 3 held routes at a time.'));return}
-  if(holds(p.id).some(r=>r.from===a&&r.to===b)){toast(t('Ya tienes esta ruta reservada.','You already hold this route.'));return}
+  if(holds(p.id).some(r=>sameRt([r.from,r.to],a,b))){toast(t('Ya tienes esta ruta reservada.','You already hold this route.'));return}
   const ty0=compat(nm,mask),ty=tr?ty0.filter(k=>stAcOk(tr,a,b,k)):ty0;if(!ty0.length){toast(t('Ninguna aeronave alcanza esta distancia.','No aircraft can fly this distance.'));return}
   if(!ty.length){toast(t('Ninguna aeronave que cumpla el requisito del tour alcanza esta distancia.','No aircraft meeting the tour requirement can fly this distance.'));return}
   const ac=S.fleet.filter(x=>ty.includes(x.type)).sort((x,y)=>ty.indexOf(x.type)-ty.indexOf(y.type));
@@ -108,7 +108,7 @@ function acPopup(bad,back){const T={both:[t('Elige solo una aeronave','Choose on
 const regLab=r=>r.reg||(r.own?t('Avión propio','Own aircraft'):'');
 function mkRes(p,kind,a,b,reg,plat,hours){const own=String(reg||'').indexOf('own:')===0,ac=own?{type:reg.slice(4)}:S.fleet.find(x=>x.reg===reg),nm=dist(a,b),now=Date.now();
   if(own)reg=''
-  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:a,to:b,fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,own:own||undefined,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
+  const r={id:uid('R'),pilot:p.id,kind,no:p.id,instId:null,from:icaoOf(a),to:icaoOf(b),fromI:icaoOf(a),toI:icaoOf(b),type:ac.type,reg,own:own||undefined,depTs:now,mins:cmins(nm,ac.type),nm,platform:plat,status:'reserved',created:now,expires:hours?now+hours*H:0,simbrief:null,checkin:null,session:'S-'+(hs(a+b+now)%1e6).toString(36).toUpperCase(),log:[{ts:now,text:kind==='route'?t('Ruta reservada durante 24 h; caso operacional abierto','Route held for 24 h; operational case opened'):t('Vuelo charter creado','Charter flight created')}]};
   S.res.push(r);ui.case=r.id;return r}
 const CALLSIGN='NEXO';
 /* fecha UTC de hoy AAMMDD (campo DOF del plan de vuelo) */
