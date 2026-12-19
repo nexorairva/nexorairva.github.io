@@ -35,7 +35,7 @@ function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el p
 function rejectEntry(e){S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=S.res.find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();notify(e.pilot,t('Vuelo ','Flight ')+e.no+t(' rechazado: se han revertido horas, millas y puntos.',' rejected: hours, miles and points were reverted.'))}
 function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
   if(p.hub&&i.from===p.hub)s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
-  if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>r[0]===i.from&&r[1]===i.to))))s+=15;
+  if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>sameRt(r,i.from,i.to)))))s+=15;
   if(!L.some(e=>e.to===i.to||e.from===i.to))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
   if(i.ts-Date.now()<3*H)s+=20;return s+i.free/i.slots*10}
 
@@ -119,7 +119,7 @@ const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\
 const evOf=r=>(S.events||[]).find(ev=>ev.part&&ev.part[r.pilot]&&r.depTs>=(ev.rng?ev.s:ev.s-DAY)&&r.depTs<=(ev.rng?ev.e:ev.e+DAY)&&acReqOk(ev.ac,r.type));
 const regOf=r=>String((r&&r.reg)||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 /* remark según el tipo de vuelo: charter (libre) > tour > evento > vuelo oficial; devuelve la plantilla con la matrícula ya puesta */
-function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr){x=tourRem(trr);k='TOUR';const g=tourProg(trr,r.pilot);let li=r.leg?r.leg-1:tourLegOf(trr,r.from,r.to,g.done?0:g.st.length);if(li>=0){if(!r.leg&&['reserved','checkedin','flying'].includes(r.status))r.leg=li+1;x=x.replace(/\s*\bLEG\s*\d+\s*$/,'')+' LEG '+(li+1)}}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
+function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>sameRt(q,r.from,r.to))));if(trr){x=tourRem(trr);k='TOUR';const g=tourProg(trr,r.pilot);let li=r.leg?r.leg-1:tourLegOf(trr,r.from,r.to,g.done?0:g.st.length);if(li>=0){if(!r.leg&&['reserved','checkedin','flying'].includes(r.status))r.leg=li+1;x=x.replace(/\s*\bLEG\s*\d+\s*$/,'')+' LEG '+(li+1)}}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
   if(!/\sRMK\//.test(x))x+=' RMK/'+k;   /* el remark siempre lleva el tipo de vuelo */
   const g=regOf(r);return g?x.replace(/\{REG\}/g,g):x}
 const radioCs=r=>CALLSIGN+String(r.no).replace(/\D/g,'').slice(0,4);

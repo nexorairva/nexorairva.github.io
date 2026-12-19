@@ -74,6 +74,8 @@ function applyApo(){_ik.t=0;try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[
 const rebuildIx=()=>{ICX={};Object.keys(S.ap).forEach(k=>ICX[S.ap[k][0]]=k)};
 /* código OACI de un aeropuerto (las reservas guardan el código del catálogo, que puede ser IATA; las redes de vuelo usan OACI) */
 const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;const a=APX[c];return a&&a[5]?a[5]:c};
+/* una ruta [a,b] de etapa/reserva es la misma que from→to aunque unos lleven código IATA del catálogo y otros OACI (p. ej. ARN y ESSA) */
+const sameRt=(r,a,b)=>icaoOf(r[0])===icaoOf(a)&&icaoOf(r[1])===icaoOf(b);
 /* OACI (4 letras) -> clave del catálogo (IATA) */
 let _ik={m:null,n:-1,t:0};const icaoKey=c=>{const now=Date.now();if(now-_ik.t>250||!_ik.m){const n=Object.keys(APX).length;_ik.t=now;if(_ik.n!==n||!_ik.m){_ik={m:{},n,t:now};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}}return _ik.m[c]};   /* el recuento de claves cuesta O(n): se comprueba como mucho cada 250 ms */
 const norm=c=>{c=String(c||'').trim().toUpperCase();if(c.length===3&&ICX[c])return ICX[c];if(c.length===4&&!S.ap[c]){const k=icaoKey(c);if(k)return k}return c};
@@ -117,7 +119,7 @@ const TOUR_RMK_DESDE=Date.UTC(2026,11,12,23,0,0);   /* 13/12/2026 00:00 (Madrid)
 const rmNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 \/-]/g,' ').replace(/\s+/g,' ').trim();
 const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x+=' '+remName(tr.n);return x};   /* sin nombre propio, usa el nombre del tour */
 const tourKey=tr=>{const m=rmNorm(tourRem(tr)).match(/RMK\/(.*)$/);return m?m[1].trim():''};
-const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>r[0]===from&&r[1]===to))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
+const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>sameRt(r,from,to)))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
 const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=h[i-1],b=h[i+w.length];if(!(a&&/[A-Z0-9]/.test(a))&&!(b&&/[A-Z0-9]/.test(b)))return true;i=h.indexOf(w,i+1)}return false};
 /* El remark se lee sin distinguir mayúsculas, acentos, espacios ni signos: «LEG3», «LEG 3», «LEG-3», «LEG: 3», «LEG Nº3», «L E G 3» o «ETAPA 3» valen igual,
    y el nombre del tour vale con espacios o guiones distintos («TOUR-OPERACION-NAVIDAD») y con o sin la palabra TOUR delante. */
@@ -132,7 +134,7 @@ function tourRmkExp(tr,e,i){const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!r
    (g.fuera) y pasa a contar solo en cuanto se completan las etapas anteriores. Los vuelos anteriores al corte de los remarks cuentan solo por ruta, también fuera de orden. Cuenta cualquier vuelo desde el inicio del tour (tr.from), aunque el piloto se haya inscrito después; sin fecha de inicio, desde la inscripción. */
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[],fuera:[]};
   const L=lE(pid).sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let i=0;
-  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
+  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>sameRt(r,x.from,x.to))&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
   for(;i<n;i++){const e=L.find(x=>!used.has(x.id)&&ok(x,i));if(!e)break;used.add(e.id);st.push(e)}
   for(let j=i+1;j<n;j++){const e=L.find(x=>!used.has(x.id)&&ok(x,j));if(e){used.add(e.id);fuera.push({i:j,e})}}
   return{en,st,fuera,done:st.length===n}}

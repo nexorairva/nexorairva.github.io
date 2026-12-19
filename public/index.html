@@ -590,6 +590,8 @@ function applyApo(){_ik.t=0;try{Object.keys(S.apo||{}).forEach(k=>{APX[k]=S.apo[
 const rebuildIx=()=>{ICX={};Object.keys(S.ap).forEach(k=>ICX[S.ap[k][0]]=k)};
 /* código OACI de un aeropuerto (las reservas guardan el código del catálogo, que puede ser IATA; las redes de vuelo usan OACI) */
 const icaoOf=c=>{c=String(c||'').trim().toUpperCase();if(c.length===4)return c;const a=APX[c];return a&&a[5]?a[5]:c};
+/* una ruta [a,b] de etapa/reserva es la misma que from→to aunque unos lleven código IATA del catálogo y otros OACI (p. ej. ARN y ESSA) */
+const sameRt=(r,a,b)=>icaoOf(r[0])===icaoOf(a)&&icaoOf(r[1])===icaoOf(b);
 /* OACI (4 letras) -> clave del catálogo (IATA) */
 let _ik={m:null,n:-1,t:0};const icaoKey=c=>{const now=Date.now();if(now-_ik.t>250||!_ik.m){const n=Object.keys(APX).length;_ik.t=now;if(_ik.n!==n||!_ik.m){_ik={m:{},n,t:now};Object.keys(APX).forEach(k=>{if(APX[k][5])_ik.m[APX[k][5]]=k})}}return _ik.m[c]};   /* el recuento de claves cuesta O(n): se comprueba como mucho cada 250 ms */
 const norm=c=>{c=String(c||'').trim().toUpperCase();if(c.length===3&&ICX[c])return ICX[c];if(c.length===4&&!S.ap[c]){const k=icaoKey(c);if(k)return k}return c};
@@ -633,7 +635,7 @@ const TOUR_RMK_DESDE=Date.UTC(2026,11,12,23,0,0);   /* 13/12/2026 00:00 (Madrid)
 const rmNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 \/-]/g,' ').replace(/\s+/g,' ').trim();
 const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x+=' '+remName(tr.n);return x};   /* sin nombre propio, usa el nombre del tour */
 const tourKey=tr=>{const m=rmNorm(tourRem(tr)).match(/RMK\/(.*)$/);return m?m[1].trim():''};
-const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>r[0]===from&&r[1]===to))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
+const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>sameRt(r,from,to)))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
 const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=h[i-1],b=h[i+w.length];if(!(a&&/[A-Z0-9]/.test(a))&&!(b&&/[A-Z0-9]/.test(b)))return true;i=h.indexOf(w,i+1)}return false};
 /* El remark se lee sin distinguir mayúsculas, acentos, espacios ni signos: «LEG3», «LEG 3», «LEG-3», «LEG: 3», «LEG Nº3», «L E G 3» o «ETAPA 3» valen igual,
    y el nombre del tour vale con espacios o guiones distintos («TOUR-OPERACION-NAVIDAD») y con o sin la palabra TOUR delante. */
@@ -648,7 +650,7 @@ function tourRmkExp(tr,e,i){const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!r
    (g.fuera) y pasa a contar solo en cuanto se completan las etapas anteriores. Los vuelos anteriores al corte de los remarks cuentan solo por ruta, también fuera de orden. Cuenta cualquier vuelo desde el inicio del tour (tr.from), aunque el piloto se haya inscrito después; sin fecha de inicio, desde la inscripción. */
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[],fuera:[]};
   const L=lE(pid).sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let i=0;
-  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>r[0]===x.from&&r[1]===x.to)&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
+  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>sameRt(r,x.from,x.to))&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
   for(;i<n;i++){const e=L.find(x=>!used.has(x.id)&&ok(x,i));if(!e)break;used.add(e.id);st.push(e)}
   for(let j=i+1;j<n;j++){const e=L.find(x=>!used.has(x.id)&&ok(x,j));if(e){used.add(e.id);fuera.push({i:j,e})}}
   return{en,st,fuera,done:st.length===n}}
@@ -999,7 +1001,7 @@ const acReqSel=(f,v)=>`<label>${t('Aeronave obligatoria','Required aircraft')}<s
    La aeronave es la del plan de vuelo (puede no ser de la flota); el tipo de plan (IFR/VFR) se compara solo si el vuelo lo trae guardado. */
 const stReq=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].ac)||tr.ac||'';
 const stFr=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].fr)||'';
-const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>r[0]===a&&r[1]===b)?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
+const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>sameRt(r,a,b))?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
 const stLab=(tr,j)=>[stReq(tr,j)?acReqLab(stReq(tr,j)):'',stFr(tr,j)].filter(Boolean).join(' · ');
 const flAc=e=>e.acr&&TYPES[e.acr]?e.acr:e.type;
 const stFrOk=(tr,e,j)=>!stFr(tr,j)||!e.fr||e.fr===stFr(tr,j);
@@ -1040,7 +1042,7 @@ function cancelRes(r,why){r.status='cancelled';rlog(r,why||t('Cancelada por el p
 function rejectEntry(e){S.log=S.log.filter(x=>x.id!==e.id);S.tx=S.tx.filter(x=>x.ref!=='fl:'+e.id);const r=S.res.find(x=>x.entryId===e.id);if(r){r.status='rejected';r.hidden=1}settle();notify(e.pilot,t('Vuelo ','Flight ')+e.no+t(' rechazado: se han revertido horas, millas y puntos.',' rejected: hours, miles and points were reverted.'))}
 function score(i,p){let s=0;const L=lE(p.id),rk=rankOf(stats(p.id).h).i;
   if(p.hub&&i.from===p.hub)s+=30;if(p.fav.includes(i.no))s+=25;if(p.favT.includes(i.type))s+=12;
-  if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>r[0]===i.from&&r[1]===i.to))))s+=15;
+  if(TOURS.some(tr=>(S.enroll[p.id]||{})[tr.id]&&tr.stages.some(st=>st.some(r=>sameRt(r,i.from,i.to)))))s+=15;
   if(!L.some(e=>e.to===i.to||e.from===i.to))s+=10;if(i.nm>2500&&rk<2)s-=20;if(i.nm<500&&rk>=3)s-=8;
   if(i.ts-Date.now()<3*H)s+=20;return s+i.free/i.slots*10}
 
@@ -1124,7 +1126,7 @@ const remD=x=>{if(!x)return x;let o=String(x).replace(/\{DOF\}/g,remDay());if(/\
 const evOf=r=>(S.events||[]).find(ev=>ev.part&&ev.part[r.pilot]&&r.depTs>=(ev.rng?ev.s:ev.s-DAY)&&r.depTs<=(ev.rng?ev.e:ev.e+DAY)&&acReqOk(ev.ac,r.type));
 const regOf=r=>String((r&&r.reg)||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 /* remark según el tipo de vuelo: charter (libre) > tour > evento > vuelo oficial; devuelve la plantilla con la matrícula ya puesta */
-function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));if(trr){x=tourRem(trr);k='TOUR';const g=tourProg(trr,r.pilot);let li=r.leg?r.leg-1:tourLegOf(trr,r.from,r.to,g.done?0:g.st.length);if(li>=0){if(!r.leg&&['reserved','checkedin','flying'].includes(r.status))r.leg=li+1;x=x.replace(/\s*\bLEG\s*\d+\s*$/,'')+' LEG '+(li+1)}}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
+function remOf(r){let x,k;if(r.kind==='free'){x=remTpl('ff');k='CHARTER'}else{const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>sameRt(q,r.from,r.to))));if(trr){x=tourRem(trr);k='TOUR';const g=tourProg(trr,r.pilot);let li=r.leg?r.leg-1:tourLegOf(trr,r.from,r.to,g.done?0:g.st.length);if(li>=0){if(!r.leg&&['reserved','checkedin','flying'].includes(r.status))r.leg=li+1;x=x.replace(/\s*\bLEG\s*\d+\s*$/,'')+' LEG '+(li+1)}}else{const ev=evOf(r);if(ev){x=remFix(ev.remark,'event');k='EVENTO'}else{x=remTpl('flight');k='OFICIAL'}}}
   if(!/\sRMK\//.test(x))x+=' RMK/'+k;   /* el remark siempre lleva el tipo de vuelo */
   const g=regOf(r);return g?x.replace(/\{REG\}/g,g):x}
 const radioCs=r=>CALLSIGN+String(r.no).replace(/\D/g,'').slice(0,4);
@@ -1176,7 +1178,7 @@ function boardRows(min){const real=realFlights().slice(0,Math.max(min,15)),need=
     rk.forEach(n=>{if(nd>0){mk[n]='delay';nd--}});
     pick=pick.map((i,n)=>mk[n]?Object.assign({},i,{[mk[n]]:true}):i)}
   return real.concat(pick.sort((a,b)=>a.ts-b.ts))}
-const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)));
+const flRows=(L,port)=>L.map(i=>{const soon=i.ts-Date.now()<3*H,tr=TOURS.filter(x=>x.stages.some(s=>s.some(r=>sameRt(r,i.from,i.to))));
   return[`<span class="mono">${i.no}</span>`,rt(i.from,i.to)+`<div class="muted">${esc(apName(i.from))} → ${esc(apName(i.to))}</div>`,`<span class="nw">${fdt(i.ts)}</span>`,fh(i.mins),`${TYPES[i.type].n}`,(soon?pill(t('Salida próxima','Departing soon'),'warn')+' ':'')+tr.map(x=>pill(x.n,'acc')).join(' ')+(port&&me().fav.includes(i.no)?' '+pill('★'):''),
    `<span class="nw">${port?btn('★','favr',i.no,'sm'):''} ${S.session?btn(t('Reservar','Book'),'rsv',i.id,'pri sm'):`<a class="btn sm" href="#login">${t('Entrar','Log in')}</a>`}</span>`]});
 const FH=()=>[t('Vuelo','Flight'),t('Ruta','Route'),t('Salida','Departure'),t('Duración','Duration'),t('Aeronave','Aircraft'),'',''];
@@ -1219,7 +1221,7 @@ function flightsView(port){const f=ui.fl,p=port?me():null;if(port)ui.opsSearch=t
   if(f.hub)L=L.filter(i=>i.from===f.hub||i.to===f.hub);
   if(f.band)L=L.filter(i=>{const h=new Date(i.ts).getUTCHours();return f.band==='m'?h>=5&&h<12:f.band==='a'?h>=12&&h<18:h>=18||h<5});
   if(f.dur)L=L.filter(i=>i.mins<=+f.dur);if(f.state==='soon')L=L.filter(i=>i.ts-Date.now()<3*H);
-  if(f.tour){const tr=TOURS.find(x=>x.id===f.tour);L=L.filter(i=>tr.stages.some(s=>s.some(r=>r[0]===i.from&&r[1]===i.to)))}
+  if(f.tour){const tr=TOURS.find(x=>x.id===f.tour);L=L.filter(i=>tr.stages.some(s=>s.some(r=>sameRt(r,i.from,i.to))))}
   const so=f.sort||(p?'rec':'dep');
   L.sort((a,b)=>so==='rec'?score(b,p)-score(a,p):so==='dur'?a.mins-b.mins:so==='free'?b.free-a.free:so==='nm'?b.nm-a.nm:so==='no'?a.no.localeCompare(b.no):a.ts-b.ts);
   if((f.off|0)>=L.length)f.off=0;
@@ -1293,7 +1295,7 @@ const stNote=r=>{const L=[[r.from,t('salida','departure')],[r.to,t('destino','ar
 function vCaso(){const r=S.res.find(x=>x.id===ui.case&&x.pilot===S.session.id);if(!r)return head(t('Caso operacional','Operational case'))+`<div class="card empty">${t('Selecciona una reserva.','Select a booking.')} <a href="#p-reservas">${t('Reservas','Bookings')}</a></div>`;
   const e=r.entryId&&S.log.find(x=>x.id===r.entryId),st=r.status,act=ACTIVE.includes(st),fin=st==='review'||st==='closed';
   const stp=[[t('Reserva','Booking'),1],['SimBrief',!!r.sbGen],['Check-in',!!r.checkin],[t('En vuelo','Flying'),['flying','review','closed'].includes(st)],[t('Finalización','Finish'),fin],[t('Validación','Validation'),st==='closed']];
-  const first=stp.findIndex(x=>!x[1]);const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>q[0]===r.from&&q[1]===r.to)));const rem=remOf(r);
+  const first=stp.findIndex(x=>!x[1]);const trr=TOURS.find(tr=>(S.enroll[r.pilot]||{})[tr.id]&&tr.stages.some(s=>s.some(q=>sameRt(q,r.from,r.to))));const rem=remOf(r);
   const sbUrl=sbLink(r);const stale=st==='flying'&&(!r.trk||!r.trk.ts||Date.now()-r.trk.ts>5*60000);   /* «en vuelo» sin posición reciente = ya no está conectado: se puede cancelar */
   return head(r.no+' · '+icaoOf(r.from)+' → '+icaoOf(r.to),fdt(r.depTs)+' · '+nf(r.nm)+' nm · '+TYPES[r.type].mf+' '+TYPES[r.type].n+' · '+t('Sesión ','Session ')+r.session,pill(stateLabel(r),st==='review'?'warn':'acc')+(r.expires&&act?' '+pill(t('Caduca en ','Expires in ')+cd(r.expires),'warn'):''))+
   `<div class="card pad"><div class="steps">${stp.map((x,i)=>`<span class="${x[1]?(i===5&&st==='review'?'rev':'done'):(i===first&&act?'now':'')}">${x[0]}</span>`).join('')}</div></div>${stNote(r)}${r.sbPlan&&!act?card(t('Plan de vuelo (SimBrief)','Flight plan (SimBrief)'),'<div class="pad">'+sbPlanView(r,1)+'</div>'):''}
@@ -2667,7 +2669,7 @@ function tourPilotsTbl(tr,f,q){const now=Date.now(),n=tr.stages.length;
       btn(t('Ver motivos','Why?'),'tbwhy',tr.id+'|'+r.pid,'sm')+' '+(r.done?pill(t('Completado','Completed'),'ok'):(r.last&&now-r.last.depTs<30*DAYMS)||(!r.last&&now-r.g.en<30*DAYMS)?pill(t('Volando','Flying'),'acc'):pill(t('Parado 30+ d','Idle 30+ d'),'warn'))]),''):''}}
 /* «¿Por qué no cuenta?»: para cada vuelo del Logbook cuya ruta es de una etapa del tour, dice si cuenta y, si no, qué regla falla */
 function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],L=lE(pid).slice().sort((a,b)=>a.depTs-b.depTs),cnt=new Set(g.st.map(e=>e.id)),fu=new Map((g.fuera||[]).map(f=>[f.e.id,f.i]));
-  const rows=L.map(e=>{const j=tr.stages.findIndex(s=>s.some(r=>r[0]===e.from&&r[1]===e.to));if(j<0)return null;let st;
+  const rows=L.map(e=>{const j=tr.stages.findIndex(s=>s.some(r=>sameRt(r,e.from,e.to)));if(j<0)return null;let st;
     if(cnt.has(e.id))st=pill(t('Cuenta','Counts')+' · LEG '+(g.st.indexOf(e)+1),'ok');
     else if(fu.has(e.id))st=pill(t('Fuera de orden','Out of order')+' · LEG '+(fu.get(e.id)+1),'acc');
     else{const m=[],t0=tr.from||en;
@@ -4707,7 +4709,7 @@ document.addEventListener('change',e=>{const x=e.target;if(x&&x.id==='snd-vol'){
    Borrar: quita el vuelo y sus puntos (horas, millas y rango se recalculan solos), avisa al piloto y deja constancia en la auditoría con el motivo. */
 const vAdm=()=>isAdmin(me());
 const vIso=ts=>new Date(ts).toISOString();
-const vTourSug=e=>{try{const tr=(typeof TOURS!=='undefined'?TOURS:[]).find(x=>(S.enroll[e.pilot]||{})[x.id]&&x.stages.some(s=>s.some(r=>r[0]===e.from&&r[1]===e.to)));if(!tr||typeof tourKey!=='function')return null;
+const vTourSug=e=>{try{const tr=(typeof TOURS!=='undefined'?TOURS:[]).find(x=>(S.enroll[e.pilot]||{})[x.id]&&x.stages.some(s=>s.some(r=>sameRt(r,e.from,e.to))));if(!tr||typeof tourKey!=='function')return null;
   const g=tourProg(tr,e.pilot),i=tourLegOf(tr,e.from,e.to,g.done?0:g.st.filter(x=>x.id!==e.id).length);if(i<0)return null;
   const base=String(e.rmk||'').replace(/\s*\bLEG\s*\d+\b/gi,'').trim(),key=tourKey(tr),has=rmNorm(base).indexOf(key)>=0;
   const pre=[];if(!/IVAOVA\/NXR/.test(base))pre.push('IVAOVA/NXR');if(!/RADIO\/NEXO/.test(base))pre.push('RADIO/NEXO');
