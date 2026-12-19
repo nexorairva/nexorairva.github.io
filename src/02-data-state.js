@@ -93,7 +93,7 @@ const win=(p,ts=Date.now())=>{const d=new Date(ts),Y=d.getUTCFullYear(),M=d.getU
   if(p==='year')return[ts-365*DAY,ts+1];
   if(p==='all')return[0,ts+DAY];
   return[Date.UTC(Y,0,1),Date.UTC(Y+1,0,1)]};
-const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[e.from,e.to])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
+const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[icaoOf(e.from),icaoOf(e.to)])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
 /* un reto puede exigir una aeronave o categoría (c.ac): solo cuentan los vuelos que la cumplen */
 const chL=(c,L)=>c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;
 const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
@@ -153,7 +153,7 @@ function flightTx(e){const b=80+e.nm/8,f=e.kind==='free',sf=e.sched?S.flights.fi
 function addEntry(R,pid,f,depTs,plat,o){const nm=dist(f.from,f.to),mins=cmins(nm,f.type)+Math.round((R()-.4)*6);
   const e=Object.assign({id:uid('L'),pilot:pid,no:pid,kind:'official',from:f.from,to:f.to,type:f.type,platform:plat,depTs,arrTs:depTs+mins*MIN,mins,nm,status:'Completado',session:'S-'+(hs(pid+depTs)%1e6).toString(36).toUpperCase(),sb:'ok',an:[]},o||{});
   S.log.push(e);if(e.status==='Completado')flightTx(e);return e}
-const findF=(a,b)=>S.flights.find(f=>f.from===a&&f.to===b);
+const findF=(a,b)=>S.flights.find(f=>sameRt([f.from,f.to],a,b));
 const fm=f=>{const[h,m]=f.m.split(':');return(+h)*60+(+m)};
 function instances(){const out=[],now=Date.now(),d0=dUTC(now);
   for(let k=0;k<=2;k++)for(const f of S.flights){const ts=d0+k*DAY+fm(f)*MIN;if(ts<now+15*MIN)continue;const id='NXR'+f.no+'-'+iso(ts);

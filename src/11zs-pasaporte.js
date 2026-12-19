@@ -7,7 +7,7 @@ const PP_CC={"United States":'US',Canada:'CA',Australia:'AU',China:'CN',Brazil:'
 /* país de un aeropuerto: el de la VA si está dado de alta; si no, el del catálogo global (airports.csv) por su ICAO o IATA */
 function ppCC(c){const a=S.ap[c];if(a&&a[2])return a[2];const k=APX[c]?c:icaoKey(c),x=k&&APX[k];return x?(PP_CC[x[3]]||''):''}
 function ppData(pid){const L=stats(pid).L,seg=new Map(),aps=new Map();
-  L.forEach(e=>{const k=[e.from,e.to].sort().join('-');seg.set(k,(seg.get(k)||0)+1);[e.from,e.to].forEach(c=>aps.set(c,(aps.get(c)||0)+1))});
+  L.forEach(e=>{const a=icaoOf(e.from),b=icaoOf(e.to),k=[a,b].sort().join('-');seg.set(k,(seg.get(k)||0)+1);[a,b].forEach(c=>aps.set(c,(aps.get(c)||0)+1))});
   const cs=new Map();aps.forEach((n,c)=>{const cc=ppCC(c);if(cc)cs.set(cc,(cs.get(cc)||0)+n)});
   return{L,seg:[...seg.keys()].map(k=>k.split('-')),aps,cs}}
 function vapPasaporte(pid){const d=ppData(pid),s=stats(pid);if(!d.L.length)return'';
