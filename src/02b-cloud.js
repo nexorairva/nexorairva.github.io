@@ -70,7 +70,7 @@ function boardRefresh(){const b=document.querySelector('.board');if(!b)return;co
 const NX_KIND={public:['fleet','tours','events','cal','chall','flights','news','social','partners','dl','notam','rew','brand','docs','ap','apo','routeCodes','remarks','site','types','rankCfg','secCfg','hitos'],shared:['roles','res','log','tx','tut','lnk'],own:['notes','tickets','inc','enroll','accept','delReq','revReq','redeem']};
 const NX_PERM=[['flota',['fleet','ap','apo','types','apmiss']],['operaciones',['tours','events','cal','chall','flights','routeCodes','remarks','dl','rew','redeem','acal']],['noticias',['news','notam','guide','tut','lnk','hitos']],['redes',['social']],['admin',['brand','roles','secCfg','docs']],['revision',['res','log','tx','inc','notes']],['soporte',['tickets']],['pilotos',['accept','enroll','delReq','revReq','rankCfg']]];
 function nxMayWrite(coll,owner,op){if(coll==='audit')return op==='w'&&isStaff(me());   /* el staff puede añadir al registro de auditoría */
-  const k=Object.keys(NX_KIND).find(x=>NX_KIND[x].includes(coll))||'secure',pm=(NX_PERM.find(x=>x[1].includes(coll))||['sistema'])[0],has=pm==='sistema'?isAdmin(me()):can(pm),mine=!!owner&&owner===CL.uid;
+  const k=Object.keys(NX_KIND).find(x=>NX_KIND[x].includes(coll))||'secure',pm=(NX_PERM.find(x=>x[1].includes(coll))||['sistema'])[0],has=pm==='sistema'?isAdmin(me()):can(pm==='revision'?'revision|reportes':pm),mine=!!owner&&owner===CL.uid;
   if(k==='public'||k==='secure')return has;
   if(k==='shared')return op==='w'?((mine&&['res','log','tx'].includes(coll))||has):((mine&&coll==='res')||has);
   return mine||has}

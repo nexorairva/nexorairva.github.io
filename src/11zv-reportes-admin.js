@@ -1,7 +1,7 @@
 /* ===== Reportes de vuelos: editar y borrar (solo Admin) =====
    Editar: ruta, fecha/hora de salida (UTC), duración (min), distancia (NM) y remark del plan de vuelo (para ayudar a un piloto que olvidó ponerlo; si pertenece a un tour, sugiere el remark con su LEG). Se recalcula el apunte de puntos/XP del vuelo (ref «fl:<id>»), se avisa al piloto y queda en la auditoría con el motivo.
    Borrar: quita el vuelo y sus puntos (horas, millas y rango se recalculan solos), avisa al piloto y deja constancia en la auditoría con el motivo. */
-const vAdm=()=>isAdmin(me());
+const vAdm=()=>can('reportes',me());   /* admin siempre; otro nivel solo con el permiso «Reportes» */
 const vIso=ts=>new Date(ts).toISOString();
 const vTourSug=e=>{try{const tr=(typeof TOURS!=='undefined'?TOURS:[]).find(x=>(S.enroll[e.pilot]||{})[x.id]&&x.stages.some(s=>s.some(r=>sameRt(r,e.from,e.to))));if(!tr||typeof tourKey!=='function')return null;
   const g=tourProg(tr,e.pilot),i=tourLegOf(tr,e.from,e.to,g.done?0:g.st.filter(x=>x.id!==e.id).length);if(i<0)return null;
