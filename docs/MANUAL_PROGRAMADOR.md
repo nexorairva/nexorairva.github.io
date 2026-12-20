@@ -790,5 +790,5 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 - **Noticias → Discord**: `nx_on_news` ahora se dispara también al actualizar el banner (`nx_news_discord_upd`) y reenvía el aviso con imagen una sola vez (tabla `nx_news_sent`) si la noticia se avisó sin imagen y tiene menos de 1 h.
 - **Compartir tarjeta**: botón «Compartir» (Web Share API con archivo) en el modal de repetir vuelo; solo aparece donde el navegador lo admite.
 
-### Barras de pestañas
-`.tabs` usa `flex-wrap:wrap`: las pestañas que no caben bajan a una segunda línea. Se descartó el desplazamiento horizontal con flechas porque la web se repinta al sincronizar y la barra volvía al principio.
+### Barras de pestañas con desplazamiento
+`src/11zze-menu-flechas.js` (`window.nxTabs`): las `.tabs[role=tablist]` que no caben se desplazan con flechas `‹ ›` (sticky en los extremos). `render()` (src/09-router.js) llama a `nxTabs.snap()` antes de repintar y a `nxTabs.after()` justo después: si la barra nueva es del mismo grupo (mismo primer enlace) se restaura el desplazamiento; si no, se centra la pestaña activa. (Se probó `flex-wrap` y se descartó: las pestañas saltaban de una a dos líneas al pulsar; y recordar la posición con listeners de scroll no era fiable porque el repintado la reinicia.)
