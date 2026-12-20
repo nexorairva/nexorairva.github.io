@@ -514,8 +514,6 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .avc-note{grid-column:1/-1;margin:0;padding-top:14px;border-top:1px solid var(--line);font-size:.8rem}
 @media(max-width:760px){.avc2{grid-template-columns:minmax(0,1fr);padding:18px 16px}.avc-me{padding:0 0 20px;border-right:0;border-bottom:1px solid var(--line)}.avc-up{max-width:320px}}
 .fpm{border-radius:14px;overflow:hidden;background:#071d13;border:1px solid rgba(155,227,74,.35)}.fpm svg{display:block;width:100%;height:auto;aspect-ratio:100/56}.fpst{display:flex;flex-wrap:wrap;gap:6px 26px}.fpst small{display:block;opacity:.65}.fpct{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fpct input[type=range]{flex:1;min-width:140px;accent-color:#7ed321}
-.lmap .fx{pointer-events:none}.lmap .fxr,.lmap .fxu{animation-fill-mode:both}.lmap .fxr{animation:fxf 7s linear both}@keyframes fxf{0%{opacity:0}4%{opacity:1}72%{opacity:1}100%{opacity:0}}.lmap .fxb{animation:fxm 7s cubic-bezier(.55,0,.95,.65) both}@keyframes fxm{from{transform:translate(0,0)}to{transform:translate(calc(var(--dx)*1px),calc(var(--dy)*1px))}}.lmap .fxt{fill:none;stroke:url(#fxg);stroke-width:1.1;stroke-linecap:round;stroke-dasharray:1;animation:fxd 7s cubic-bezier(.55,0,.95,.65) both}@keyframes fxd{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.lmap .fxf{fill:#fb923c;animation:fxfl .12s linear infinite alternate}@keyframes fxfl{to{fill:#fde047;transform:scaleY(1.35)}}.lmap .fxp{fill:rgba(251,146,60,.55);transform-box:fill-box;transform-origin:center;animation:fxpad 1.8s ease-out 1 both}@keyframes fxpad{0%{transform:scale(.4);opacity:1}100%{transform:scale(3.2);opacity:0}}
-.lmap .fxu{animation:fxu 11s ease-in-out both}@keyframes fxu{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}30%{transform:translate(calc(var(--x1)*1px),calc(var(--y1)*1px))}52%{transform:translate(calc(var(--x1)*1px),calc(var(--y1)*1px))}76%{opacity:1;transform:translate(calc(var(--x2)*1px),calc(var(--y2)*1px))}100%{opacity:0;transform:translate(calc(var(--x3)*1px),calc(var(--y3)*1px))}}.lmap .fxbob{animation:fxbob 1.3s ease-in-out infinite alternate}@keyframes fxbob{to{transform:translateY(-.9px) rotate(2deg)}}.lmap .fxbm{fill:rgba(190,255,120,.3);animation:fxbm 11s ease-in-out both}@keyframes fxbm{0%,26%{opacity:0}34%,48%{opacity:1}56%,100%{opacity:0}}.lmap .fxl{fill:var(--lime);animation:fxlt .9s steps(1) infinite}.lmap .fxl.l2{animation-delay:.3s}.lmap .fxl.l3{animation-delay:.6s}@keyframes fxlt{50%{fill:#fde047}}@media(prefers-reduced-motion:reduce){.lmap .fx{display:none}}
 .lmap .wv{fill:none;stroke:var(--lime);stroke-width:1.4;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;opacity:0;animation:onda 2.4s ease-out 1 both}.lmap .wv.arr{stroke:#7dd3fc}@keyframes onda{0%{transform:scale(1);opacity:.9}100%{transform:scale(12);opacity:0}}@media(prefers-reduced-motion:reduce){.lmap .wv{display:none}}
 .tabs{scroll-behavior:auto}.tabs-ar{position:sticky;flex:none;z-index:2;width:30px;align-self:stretch;border:0;border-radius:10px;background:var(--surface2);color:var(--lime);font-size:1.25rem;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 14px 10px color-mix(in srgb,var(--surface) 92%,transparent)}.tabs-ar.l{left:0}.tabs-ar.r{right:0}.tabs-ar:hover{background:var(--lime);color:#06100a}.tabs-ar[hidden]{display:none}
 .h2-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.h2-cta span{max-width:230px;font-size:.88rem;line-height:1.3;color:rgba(255,255,255,.78)}@media(max-width:600px){.h2-cta .btn.join.lg{width:100%;text-align:center}.h2-cta span{max-width:none}}
@@ -1633,7 +1631,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     g+=(sel?'<path d="'+rest+'" class="rp'+(wl?' wp':'')+'"/>':'')+(far?'<path d="'+pxD(fp)+'" class="ft '+f.pl+(sel?' sel':'')+'" style="stroke:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');   /* ruta recorrida (continua, lima) + lo que falta hasta el destino (punteada, solo con el avión pulsado) */
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/>'+(sel?'<circle r="5" class="halo"/>':'')+'<circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.72)"><path d="'+PLANE_M+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   const sf=V.sel&&F.find(f=>f.id===V.sel);if(sf&&!o.trail){const A2=geo(sf.from),B2=geo(sf.to);ap={};if(A2)ap[sf.from]=A2;if(B2)ap[sf.to]=B2}   /* con un avión pulsado solo salen sus dos aeropuertos */
-  g+=lfPulseSvg();g+=fxSvg();
+  g+=lfPulseSvg();
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+
@@ -4608,7 +4606,7 @@ function glDraw(cv,dt){
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
-  G.idle+=dt;if(!V.sel&&!cv._drag&&G.idle>4&&G.k<1.6&&!lmReduced())G.lon=((G.lon+dt*6+540)%360)-180;
+  G.idle+=dt;if(!V.sel&&!cv._drag&&G.idle>4&&G.k<1.6&&!lmReduced())G.lon=((G.lon+dt*(FX?.8:6)+540)%360)-180;
   const R=Math.min(h*.47,w*.47)*G.k,CX=w/2,CY=h/2,rad=Math.PI/180,sp=Math.sin(G.lat*rad),cp0=Math.cos(G.lat*rad);cv._R=R;
   const pr=(lat,lon,k)=>{k=k||1;const l=(lon-G.lon)*rad,p=lat*rad,cp=Math.cos(p),x=cp*Math.sin(l),y=cp0*Math.sin(p)-sp*cp*Math.cos(l),z=sp*Math.sin(p)+cp0*cp*Math.cos(l);return[CX+R*k*x,CY-R*k*y,z,x,y]};
   const lim=(q)=>{const d=Math.hypot(q[3],q[4])||1;return[CX+R*q[3]/d,CY-R*q[4]/d]};
@@ -4664,6 +4662,7 @@ function glDraw(cv,dt){
   if(!lmReduced())lfActive().forEach(z=>{const A=geo(z.ap);if(!A)return;const q=pr(A[0],A[1]);if(q[2]<.04)return;const age=(Date.now()-z.t)/1000;
     for(let i=0;i<3;i++){const d=age-i*.7;if(d<0||d>2.4)continue;const u=d/2.4;X.strokeStyle=(z.k==='arr'?'rgba(125,211,252,':'rgba(190,255,120,')+(.85*(1-u)).toFixed(2)+')';X.lineWidth=2*(1-u)+.5;X.beginPath();X.arc(q[0],q[1],4+34*u,0,7);X.stroke()}});   /* ondas de despegue/llegada */
   X.restore();
+  fxGlobeDraw(X,pr,R);   /* cohetes y ovnis ocasionales */
   X.strokeStyle='rgba(160,255,120,.42)';X.lineWidth=1.4;X.beginPath();X.arc(CX,CY,R,0,7);X.stroke();
   glSky(X,cv,tmS,dt,w,h,CX,CY,R,true);   /* satélites por delante de la Tierra */
   cv._hits=hits}
@@ -5167,32 +5166,43 @@ function lmNightBuild(){if(LMN.busy)return;LMN.busy=true;setTimeout(()=>{try{
 function lmNightLayer(){if(!lmNightOn())return '';if(!LMN.busy&&(Date.now()-LMN.ts>180000||LMN.rt!==lmRtN()))lmNightBuild();   /* también si acaban de cargar las rutas (aeropuertos) */if(!LMN.sh)return '';
   return '<image href="'+LMN.sh+'" x="0" y="0" width="360" height="360" preserveAspectRatio="none" class="nt-s" style="pointer-events:none"/><image href="'+LMN.li+'" x="0" y="0" width="360" height="360" preserveAspectRatio="none" class="nt-l" style="pointer-events:none"/>'}
 Object.assign(A,{lmnight:(id,el)=>{try{localStorage.setItem('nx-night',lmNightOn()?'0':'1')}catch(e){}document.querySelectorAll('.lmap').forEach(e=>{try{lmDraw(e)}catch(x){}})}});
-/* ===== Cohetes y ovnis en el mapa plano =====
-   Adorno poco frecuente: de vez en cuando despega un cohete desde una base espacial real y, mucho más raro, un ovni aparece sobre un sitio "famoso" y se va.
-   Mismo patrón que las ondas de aeropuerto: el evento se guarda con su hora y el SVG se regenera en cada redibujado con un desfase negativo, así la animación no se reinicia.
-   Solo en el mapa plano; no se pueden pulsar; se apagan con prefers-reduced-motion o con localStorage nx-fx=0. */
-const FX_MS={rocket:7000,ufo:11000};let FX=null;
+/* ===== Cohetes y ovnis en el GLOBO =====
+   Adorno poco frecuente (solo en el globo; el mapa plano se queda con la noche y las luces): despega un cohete desde una base espacial real y, más raro, un ovni
+   aparece sobre un sitio "famoso", enciende su haz de luz y se va. Se dibujan en el propio lienzo del globo (glDraw → fxGlobeDraw) a partir de un evento con su hora, sin estado propio de animación.
+   Mientras dura un evento el globo gira muy despacio para que se vea. Se apagan con prefers-reduced-motion o con localStorage nx-fx=0. Consola: nxFx('rocket',true) / nxFx('ufo',true) (gira el globo hasta el sitio). */
+const FX_MS={rocket:9000,ufo:13000};let FX=null;
 const FX_PORTS=[[28.5,-80.6],[25.99,-97.15],[5.24,-52.77],[45.96,63.3],[40.96,100.3],[34.7,-120.6],[13.72,80.23],[30.4,130.97],[19.6,110.95],[62.9,40.6]];   /* Cabo Cañaveral, Starbase, Kourou, Baikonur, Jiuquan, Vandenberg, Sriharikota, Tanegashima, Wenchang, Plesetsk */
 const FX_UFO=[[37.24,-115.81],[33.39,-104.52],[25,-71],[-14.7,-75.1],[51.18,-1.83],[-25.34,131.04],[43.3,-5.8]];   /* Área 51, Roswell, Triángulo de las Bermudas, Nazca, Stonehenge, Uluru, Asturias */
-const fxOn=()=>{try{return localStorage.getItem('nx-fx')!=='0'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return true}};
-const fxRnd=(a,b)=>a+Math.random()*(b-a);
-function fxRedraw(){document.querySelectorAll('.lmap:not(.lmg)').forEach(lmDraw)}
-function fxSpawn(kind,force){const m=document.querySelector('.lmap:not(.lmg)');if(!m)return false;let V;try{V=lmv(m.dataset.o)}catch(e){return false}
-  const h=lmH(V.w),L=kind==='ufo'?FX_UFO:FX_PORTS,vis=force?L:L.filter(c=>{const p=px(c[0],c[1]);return p[0]>V.x+V.w*.06&&p[0]<V.x+V.w*.94&&p[1]>V.y+h*.25&&p[1]<V.y+h*.95});   /* solo desde sitios que se ven en pantalla */
-  if(!vis.length)return false;const c=vis[Math.floor(Math.random()*vis.length)];
-  FX={k:kind,t:Date.now(),c:c,a:fxRnd(8,28)*(Math.random()<.8?1:-1),s:[fxRnd(-26,26),fxRnd(-14,-4),fxRnd(-40,40),fxRnd(-18,6),fxRnd(-70,70),fxRnd(-30,-8)]};
-  fxRedraw();setTimeout(fxRedraw,FX_MS[kind]+400);return true}
-function fxSvg(){if(!FX)return '';const age=(Date.now()-FX.t)/1000,dur=FX_MS[FX.k]/1000;if(age>dur+.2){FX=null;return ''}
-  const p=px(FX.c[0],FX.c[1]),dl='animation-delay:-'+age.toFixed(2)+'s';let o='';
-  if(FX.k==='rocket'){const a=FX.a*Math.PI/180,D=34,dx=(Math.sin(a)*D).toFixed(2),dy=(-Math.cos(a)*D).toFixed(2);
-    o='<g class="fxr" style="--dx:'+dx+';--dy:'+dy+';'+dl+'"><defs><linearGradient id="fxg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+dx+'" y2="'+dy+'"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fde68a" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient></defs>'
-     +'<circle r="2.2" class="fxp" style="'+dl+'"/>'
-     +'<path d="M0 0L'+dx+' '+dy+'" pathLength="1" class="fxt" style="'+dl+'"/>'
-     +'<g class="fxb" style="'+dl+'"><g transform="rotate('+FX.a.toFixed(1)+')"><path d="M0 2.6L-.8 5.6L.8 5.6Z" class="fxf"/><path d="M0-3.4C.9-2 1 0 1 2.6L-1 2.6C-1 0-.9-2 0-3.4Z" fill="#f8fafc"/><path d="M-1 1.2L-2 3.2L-1 2.6ZM1 1.2L2 3.2L1 2.6Z" fill="#94a3b8"/><circle cy="-.6" r=".38" fill="#38bdf8"/></g></g></g>'}
-  else{const s=FX.s,v='--x1:'+s[0]+';--y1:'+s[1]+';--x2:'+s[2]+';--y2:'+s[3]+';--x3:'+s[4]+';--y3:'+s[5]+';';
-    o='<g class="fxu" style="'+v+dl+'"><g class="fxbob"><path d="M-1.9 1L-7 13L7 13L1.9 1Z" class="fxbm" style="'+dl+'"/><ellipse rx="4.4" ry="1.25" fill="#cbd5e1" stroke="#64748b" stroke-width=".3"/><path d="M-2.1-.7A2.1 2.1 0 0 1 2.1-.7Z" fill="#7dd3fc" fill-opacity=".92"/><circle cx="-2.4" cy=".2" r=".38" class="fxl"/><circle cy=".45" r=".38" class="fxl l2"/><circle cx="2.4" cy=".2" r=".38" class="fxl l3"/></g></g>'}
-  return '<g transform="translate('+p[0]+' '+p[1]+')" class="fx"><g class="ks">'+o+'</g></g>'}
-setInterval(()=>{if(document.hidden||FX||!fxOn())return;const r=Math.random();if(r<.15)fxSpawn('rocket');else if(r<.2)fxSpawn('ufo')},20000);   /* cohete cada ~2 min, ovni cada ~7 min si hay mapa a la vista */
+const fxOn=()=>{try{return localStorage.getItem('nx-fx')!=='0'&&!lmReduced()}catch(e){return true}};
+const fxRnd=(a,b)=>a+Math.random()*(b-a),fxSm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+const fxVis=(c,G)=>{const r=Math.PI/180;return Math.sin(c[0]*r)*Math.sin(G.lat*r)+Math.cos(c[0]*r)*Math.cos(G.lat*r)*Math.cos((c[1]-G.lon)*r)};   /* 1 = justo de frente, 0 = en el borde */
+function fxGlobe(){for(const cv of document.querySelectorAll('canvas.glc')){const r=cv.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<innerHeight){try{const V=lmv(cv.dataset.k);if(V.gl)return V.gl}catch(e){}}}return null}
+function fxSpawn(kind,force){const G=fxGlobe();if(!G)return false;const L=kind==='ufo'?FX_UFO:FX_PORTS;let vis=L.filter(c=>fxVis(c,G)>.7);   /* solo desde sitios que se ven de frente */
+  if(!vis.length){if(!force)return false;vis=L}
+  const c=vis[Math.floor(Math.random()*vis.length)];if(fxVis(c,G)<=.7){G.lon=c[1];G.lat=Math.max(-45,Math.min(55,c[0]*.7));G.idle=0}
+  FX={k:kind,t:Date.now(),c:c,a:fxRnd(14,26),la:fxRnd(-6,6),s:[fxRnd(-6,6),fxRnd(-3,3),fxRnd(-10,10),fxRnd(-4,4),fxRnd(-16,16),fxRnd(-6,6)]};return true}
+/* llamado desde glDraw tras restaurar el recorte de la esfera: pr(lat,lon,k) proyecta con k = altura relativa */
+function fxGlobeDraw(X,pr,R){if(!FX)return;const age=(Date.now()-FX.t)/1000,dur=FX_MS[FX.k]/1000;if(age>dur){FX=null;return}
+  const u=Math.max(.8,Math.min(2.2,R/150)),c=FX.c;
+  if(FX.k==='rocket'){const fl=6.5,t=Math.min(1,age/fl),out=age>fl?1-fxSm(fl,dur,age):1;
+    const pos=s=>{const e=Math.pow(s,1.8);return pr(c[0]+FX.la*e,c[1]+FX.a*e,1+.17*e)};
+    const p0=pr(c[0],c[1],1);
+    if(age<1.8&&p0[2]>0){const v=age/1.8;X.strokeStyle='rgba(251,146,60,'+(.9*(1-v)).toFixed(2)+')';X.lineWidth=2*(1-v)+.5;X.beginPath();X.arc(p0[0],p0[1],3+20*v*u/1.4,0,7);X.stroke()}
+    const N=26,P=[];for(let i=0;i<=N;i++)P.push(pos(t*i/N));
+    for(let i=1;i<=N;i++){const a=P[i-1],b=P[i];if(a[2]<=0||b[2]<=0)continue;const f=i/N;X.strokeStyle='rgba(255,244,214,'+(.85*Math.pow(f,1.3)*out).toFixed(3)+')';X.lineWidth=(.7+1.5*f)*u;X.lineCap='butt';X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.stroke()}
+    if(age<=fl){const h=P[N],g=P[N-1];if(h[2]>0){const an=Math.atan2(h[1]-g[1],h[0]-g[0]);X.save();X.translate(h[0],h[1]);X.rotate(an+Math.PI/2);
+      const fl2=(5+Math.random()*4)*u;X.fillStyle='rgba(253,224,71,.95)';X.beginPath();X.moveTo(-1.2*u,3.6*u);X.lineTo(0,3.6*u+fl2);X.lineTo(1.2*u,3.6*u);X.fill();X.fillStyle='rgba(251,146,60,.7)';X.beginPath();X.moveTo(-2.2*u,3.6*u);X.lineTo(0,3.6*u+fl2*1.5);X.lineTo(2.2*u,3.6*u);X.fill();
+      X.fillStyle='#94a3b8';X.beginPath();X.moveTo(-1.6*u,1*u);X.lineTo(-3*u,4*u);X.lineTo(-1.6*u,3.6*u);X.fill();X.beginPath();X.moveTo(1.6*u,1*u);X.lineTo(3*u,4*u);X.lineTo(1.6*u,3.6*u);X.fill();
+      X.fillStyle='#f8fafc';X.beginPath();X.moveTo(0,-5.5*u);X.quadraticCurveTo(2.2*u,-2.5*u,1.8*u,3.6*u);X.lineTo(-1.8*u,3.6*u);X.quadraticCurveTo(-2.2*u,-2.5*u,0,-5.5*u);X.fill();X.fillStyle='#38bdf8';X.beginPath();X.arc(0,-1.2*u,.8*u,0,7);X.fill();X.restore()}}}
+  else{const S=FX.s,uu=age/dur,O=[[0,0],[S[0],S[1]],[S[2],S[3]],[S[4],S[5]]],lerp=(a,b,x)=>[a[0]+(b[0]-a[0])*x,a[1]+(b[1]-a[1])*x];
+    let o;if(uu<.3)o=lerp(O[0],O[1],fxSm(0,1,uu/.3));else if(uu<.52)o=O[1];else if(uu<.76)o=lerp(O[1],O[2],fxSm(0,1,(uu-.52)/.24));else o=lerp(O[2],O[3],fxSm(0,1,(uu-.76)/.24));
+    const al=Math.min(1,uu/.08,(1-uu)/.08),lat=c[0]+o[1],lon=c[1]+o[0],g=pr(lat,lon,1);if(g[2]<=.02)return;
+    const lift=(16+2.5*Math.sin(age*3.2))*u*fxSm(0,.14,uu)+8*u*fxSm(.8,1,uu),q=[g[0],g[1]-lift],bm=fxSm(.26,.34,uu)*(1-fxSm(.5,.58,uu))*al;   /* el platillo flota por encima del punto del suelo; el haz baja hasta él */
+    if(bm>.01){const gr=X.createLinearGradient(0,q[1],0,g[1]);gr.addColorStop(0,'rgba(190,255,120,'+(.6*bm).toFixed(2)+')');gr.addColorStop(1,'rgba(190,255,120,'+(.18*bm).toFixed(2)+')');X.fillStyle=gr;X.beginPath();X.moveTo(q[0]-2.6*u,q[1]+2*u);X.lineTo(q[0]+2.6*u,q[1]+2*u);X.lineTo(g[0]+10*u,g[1]);X.lineTo(g[0]-10*u,g[1]);X.closePath();X.fill();X.fillStyle='rgba(190,255,120,'+(.4*bm).toFixed(2)+')';X.beginPath();X.ellipse(g[0],g[1],10*u,3.2*u,0,0,7);X.fill()}
+    X.globalAlpha=al;X.fillStyle='#cbd5e1';X.strokeStyle='#64748b';X.lineWidth=.6;X.beginPath();X.ellipse(q[0],q[1],8.5*u,2.5*u,0,0,7);X.fill();X.stroke();
+    X.fillStyle='rgba(125,211,252,.95)';X.beginPath();X.ellipse(q[0],q[1]-.9*u,4.2*u,3.4*u,0,Math.PI,0);X.fill();
+    for(let i=-1;i<=1;i++){X.fillStyle=((Math.floor(age*3)+i+1)%2)?'#bef264':'#fde047';X.beginPath();X.arc(q[0]+i*4.4*u,q[1]+.5*u,.8*u,0,7);X.fill()}X.globalAlpha=1}}
+setInterval(()=>{if(document.hidden||FX||!fxOn())return;const r=Math.random();if(r<.35)fxSpawn('rocket');else if(r<.43)fxSpawn('ufo')},15000);   /* cohete cada ~45 s, ovni cada ~2 min si hay un globo a la vista */
 window.nxFx=fxSpawn;
 /* ===== boot ===== */
 (async()=>{
