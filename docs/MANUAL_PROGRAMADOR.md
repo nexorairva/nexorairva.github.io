@@ -808,3 +808,6 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 
 ### Noche y luces en el mapa plano
 `src/11zzg-noche-mapa.js`: `lmNightLayer()` (llamado en `mapInner` entre las teselas y las rutas/aviones) pone dos `<image>` Mercator generadas en canvas cada 3 min (`lmNightBuild`, blobs con `createObjectURL`): sombra de la noche con crepúsculo suave (posición del Sol igual que `glNight`, `lmSun`) y luces de `glLights()` solo donde es de noche (mezcla `screen`). Las luces se atenúan con el zoom por CSS (`opacity` con `--k`). Interruptor ☾ en `.lm-ctl` (`A.lmnight`, `localStorage nx-night`), que también apaga la noche del globo (`glNight`).
+
+### Estela del avión (mapa plano)
+En `mapInner` (`src/08b-core.js`) la estela ya no es el cometa de `tailD`: es una línea (`pxD(fp)`, clase `.ft`) que sigue el camino real guardado (`f.trk`; sin él, el plan de SimBrief o el arco origen→avión), en lima de la marca con degradado que solo se apaga al principio. Con el avión pulsado se añade lo que falta hasta el destino punteado en gris (`.rp`). `tailD` sigue existiendo por si se usa en otra vista.
