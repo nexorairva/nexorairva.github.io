@@ -78,9 +78,9 @@ function glDraw(cv,dt){
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const c=GLBC[f.pl]||'#fff',sel=V.sel===f.id,q=f.pos||gcF(A,B)(f.pr);ap[f.from]=A;ap[f.to]=B;
     const hh=.03+.11*glAng(A,B)/Math.PI;
     const pk=1+hh*Math.sin(Math.PI*f.pr),P=pr(q[0],q[1],pk);
-    if(sel){X.strokeStyle='rgba(255,255,255,.75)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,64));X.setLineDash([])}   /* ruta completa: solo del avión pulsado */
-    {const nT=f.trk&&f.trk.length>1?f.trk.length:0,tp=nT?f.trk.map((z,i)=>pr(z[0],z[1],1+hh*Math.sin(Math.PI*f.pr*(i+1)/(nT+1)))).concat([P]):arc3(A,B,0,Math.max(.02,f.pr),48),a0=tp[0],a1=tp[tp.length-1];   /* estela fina del camino real (o recta origen→avión) que se desvanece hacia atrás */
-      X.save();X.lineWidth=sel?2.2:1.5;if(a0[2]>.02&&a1[2]>.02&&Math.hypot(a1[0]-a0[0],a1[1]-a0[1])>2){const gr=X.createLinearGradient(a0[0],a0[1],a1[0],a1[1]);gr.addColorStop(0,c+'00');gr.addColorStop(1,c+'f2');X.strokeStyle=gr}else X.strokeStyle=c+'aa';trace(tp);X.restore()}
+    if(sel){X.strokeStyle='rgba(255,255,255,.75)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,f.trk&&f.trk.length>1?Math.min(.98,f.pr):0,1,64));X.setLineDash([])}   /* ruta del avión pulsado: lo que falta en punteado (lo volado va en la estela) */
+    {const nT=f.trk&&f.trk.length>1?f.trk.length:0,tp=nT?f.trk.map((z,i)=>pr(z[0],z[1],1+hh*Math.sin(Math.PI*f.pr*(i+1)/(nT+1)))).concat([P]):arc3(A,B,0,Math.max(.02,f.pr),48),n=tp.length-1;   /* estela con forma de cometa: más ancha y opaca hacia el avión */
+      X.save();X.lineCap='round';for(let i=1;i<=n;i++){const a=tp[i-1],b2=tp[i];if(a[2]<.02||b2[2]<.02)continue;const u=i/n;X.strokeStyle=c+Math.round(25+215*u).toString(16).padStart(2,'0');X.lineWidth=(sel?.7:.5)+(sel?3.4:2.6)*Math.pow(u,1.4);X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b2[0],b2[1]);X.stroke()}X.restore()}
     if(P[2]<.04)return;
     const q2=gcF(q,B)(.02),P2=pr(q2[0],q2[1],1+hh*Math.sin(Math.PI*Math.min(1,f.pr+.01))),ang=Math.atan2(P2[0]-P[0],-(P2[1]-P[1]));
     const gl=X.createRadialGradient(P[0],P[1],0,P[0],P[1],sel?22:15);gl.addColorStop(0,c+'cc');gl.addColorStop(1,c+'00');X.fillStyle=gl;X.beginPath();X.arc(P[0],P[1],sel?22:15,0,7);X.fill();

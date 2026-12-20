@@ -331,7 +331,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .lmap .cc{stroke:rgba(150,230,70,.30)!important;filter:none!important;stroke-width:.6px!important}
 .lmap .rt{stroke:rgba(190,240,120,.30)!important;stroke-dasharray:none!important}
 .lmap .fl{stroke-width:calc(1px*var(--k,1))!important}
-.lmap .fl.tk{filter:none;stroke-width:calc(1.1px*var(--k,1))!important;stroke-linejoin:round}.lmap .fl.tk.sel{stroke-width:calc(1.5px*var(--k,1))!important}.lmap .rt.sel{stroke:rgba(255,255,255,.8)!important;stroke-width:calc(.6px*var(--k,1));stroke-dasharray:calc(1.6px*var(--k,1)) calc(1.4px*var(--k,1))!important}.lmap .rt.sel.wp{stroke:rgba(190,240,120,.75)!important}
+.lmap .fl.tk{stroke:none!important;filter:drop-shadow(0 0 1.2px currentColor)}.lmap .rt.flown{fill:none;stroke:rgba(255,255,255,.55)!important;stroke-width:calc(.5px*var(--k,1));stroke-dasharray:none!important}.lmap .rt.sel{stroke:rgba(255,255,255,.8)!important;stroke-width:calc(.6px*var(--k,1));stroke-dasharray:calc(1.6px*var(--k,1)) calc(1.4px*var(--k,1))!important}.lmap .rt.sel.wp{stroke:rgba(190,240,120,.75)!important}
 .lmap .ap{fill:#E4F2EA!important;opacity:.9!important}
 .lmap .apl{fill:#E4F2EA;font:500 3.4px/1 Inter,system-ui,sans-serif;letter-spacing:.02em;paint-order:stroke;stroke:#050D09;stroke-width:.9px;stroke-linejoin:round;pointer-events:none;opacity:0;transition:opacity .2s}.lmap svg.zm .apl{opacity:1}
 .lm-leg>*{background:rgba(10,24,17,.7)!important;border:1px solid rgba(126,211,33,.2)!important}
@@ -1596,9 +1596,12 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
       wlk=k;dR=polyD(wl);dF=polyD(wl.slice(0,k+1).concat([[q[0],q[1]]]))}
     const p0=f.trk&&f.trk.length>1?px(f.trk[0][0],f.trk[0][1]):wl?px(wl[0][0],wl[0][1]):px(A[0],A[1]),nc=f.pl==='IVAO'?'#FB7185':'#38BDF8',gid='tg'+f.id.replace(/\W/g,''),far=Math.hypot(p[0]-p0[0],p[1]-p0[1])>1;   /* estela: se desvanece hacia el origen */
     if(far)g+='<defs><linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="'+p0[0]+'" y1="'+p0[1]+'" x2="'+p[0]+'" y2="'+p[1]+'"><stop offset="0" stop-color="'+nc+'" stop-opacity="0"/><stop offset=".55" stop-color="'+nc+'" stop-opacity=".45"/><stop offset="1" stop-color="'+nc+'" stop-opacity=".95"/></linearGradient></defs>';
-    /* estela: línea fina que sigue el camino real guardado por el servidor (f.trk); sin él, tramo recto del origen al avión. La ruta completa solo se dibuja del avión pulsado */
-    const hasT=f.trk&&f.trk.length>1;if(hasT){dF=polyD(f.trk.concat([[q[0],q[1]]]));}
-    g+=(sel?'<path d="'+dR+'" class="rt'+(wl?' wp':'')+' sel"/>':'')+(far?'<path d="'+dF+'" class="fl tk '+f.pl+(sel?' sel':'')+'" style="stroke:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');
+    /* estela con forma de cometa que sigue el camino real guardado por el servidor (f.trk); sin él, tramo recto del origen al avión.
+       Ruta del avión pulsado: lo volado (camino real) en continuo + lo que falta hasta el destino en punteado; sin camino guardado, origen→destino */
+    const hasT=f.trk&&f.trk.length>1;let fp;
+    if(hasT){fp=f.trk.map(z=>px(z[0],z[1]));fp.push(p)}else if(wl){fp=wl.slice(0,wlk+1).map(w=>px(w[0],w[1]));fp.push(p)}else{const gg=gcF(A,q);fp=[];for(let i=0;i<=48;i++){const z=gg(i/48);fp.push(px(z[0],z[1]))}}
+    let rest=dR;if(sel&&!wl&&hasT){rest=arc(q,B,0,1);const z0=f.trk[0];if(kmNm(A[0],A[1],z0[0],z0[1])>25)rest=arc(A,z0,0,1)+rest}
+    g+=(sel?'<path d="'+rest+'" class="rt'+(wl?' wp':'')+' sel"/>'+(hasT?'<path d="'+polyD(f.trk.concat([[q[0],q[1]]]))+'" class="rt flown"/>':''):'')+(far?'<path d="'+tailD(fp,3.4*V.w/360*(sel?1.35:1))+'" class="fl tk '+f.pl+(sel?' sel':'')+'" style="fill:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.72)"><path d="'+PLANE_M+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
@@ -4546,9 +4549,9 @@ function glDraw(cv,dt){
   F.forEach(f=>{const A=geo(f.from),B=geo(f.to);if(!A||!B)return;const c=GLBC[f.pl]||'#fff',sel=V.sel===f.id,q=f.pos||gcF(A,B)(f.pr);ap[f.from]=A;ap[f.to]=B;
     const hh=.03+.11*glAng(A,B)/Math.PI;
     const pk=1+hh*Math.sin(Math.PI*f.pr),P=pr(q[0],q[1],pk);
-    if(sel){X.strokeStyle='rgba(255,255,255,.75)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,64));X.setLineDash([])}   /* ruta completa: solo del avión pulsado */
-    {const nT=f.trk&&f.trk.length>1?f.trk.length:0,tp=nT?f.trk.map((z,i)=>pr(z[0],z[1],1+hh*Math.sin(Math.PI*f.pr*(i+1)/(nT+1)))).concat([P]):arc3(A,B,0,Math.max(.02,f.pr),48),a0=tp[0],a1=tp[tp.length-1];   /* estela fina del camino real (o recta origen→avión) que se desvanece hacia atrás */
-      X.save();X.lineWidth=sel?2.2:1.5;if(a0[2]>.02&&a1[2]>.02&&Math.hypot(a1[0]-a0[0],a1[1]-a0[1])>2){const gr=X.createLinearGradient(a0[0],a0[1],a1[0],a1[1]);gr.addColorStop(0,c+'00');gr.addColorStop(1,c+'f2');X.strokeStyle=gr}else X.strokeStyle=c+'aa';trace(tp);X.restore()}
+    if(sel){X.strokeStyle='rgba(255,255,255,.75)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,f.trk&&f.trk.length>1?Math.min(.98,f.pr):0,1,64));X.setLineDash([])}   /* ruta del avión pulsado: lo que falta en punteado (lo volado va en la estela) */
+    {const nT=f.trk&&f.trk.length>1?f.trk.length:0,tp=nT?f.trk.map((z,i)=>pr(z[0],z[1],1+hh*Math.sin(Math.PI*f.pr*(i+1)/(nT+1)))).concat([P]):arc3(A,B,0,Math.max(.02,f.pr),48),n=tp.length-1;   /* estela con forma de cometa: más ancha y opaca hacia el avión */
+      X.save();X.lineCap='round';for(let i=1;i<=n;i++){const a=tp[i-1],b2=tp[i];if(a[2]<.02||b2[2]<.02)continue;const u=i/n;X.strokeStyle=c+Math.round(25+215*u).toString(16).padStart(2,'0');X.lineWidth=(sel?.7:.5)+(sel?3.4:2.6)*Math.pow(u,1.4);X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b2[0],b2[1]);X.stroke()}X.restore()}
     if(P[2]<.04)return;
     const q2=gcF(q,B)(.02),P2=pr(q2[0],q2[1],1+hh*Math.sin(Math.PI*Math.min(1,f.pr+.01))),ang=Math.atan2(P2[0]-P[0],-(P2[1]-P[1]));
     const gl=X.createRadialGradient(P[0],P[1],0,P[0],P[1],sel?22:15);gl.addColorStop(0,c+'cc');gl.addColorStop(1,c+'00');X.fillStyle=gl;X.beginPath();X.arc(P[0],P[1],sel?22:15,0,7);X.fill();
