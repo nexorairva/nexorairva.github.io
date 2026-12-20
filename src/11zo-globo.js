@@ -100,7 +100,7 @@ function glDraw(cv,dt){
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
-  G.idle+=dt;if(!V.sel&&!cv._drag&&G.idle>4&&G.k<1.6&&!lmReduced())G.lon=((G.lon+dt*6+540)%360)-180;
+  G.idle+=dt;if(!V.sel&&!cv._drag&&G.idle>4&&G.k<1.6&&!lmReduced())G.lon=((G.lon+dt*(FX?.8:6)+540)%360)-180;
   const R=Math.min(h*.47,w*.47)*G.k,CX=w/2,CY=h/2,rad=Math.PI/180,sp=Math.sin(G.lat*rad),cp0=Math.cos(G.lat*rad);cv._R=R;
   const pr=(lat,lon,k)=>{k=k||1;const l=(lon-G.lon)*rad,p=lat*rad,cp=Math.cos(p),x=cp*Math.sin(l),y=cp0*Math.sin(p)-sp*cp*Math.cos(l),z=sp*Math.sin(p)+cp0*cp*Math.cos(l);return[CX+R*k*x,CY-R*k*y,z,x,y]};
   const lim=(q)=>{const d=Math.hypot(q[3],q[4])||1;return[CX+R*q[3]/d,CY-R*q[4]/d]};
@@ -156,6 +156,7 @@ function glDraw(cv,dt){
   if(!lmReduced())lfActive().forEach(z=>{const A=geo(z.ap);if(!A)return;const q=pr(A[0],A[1]);if(q[2]<.04)return;const age=(Date.now()-z.t)/1000;
     for(let i=0;i<3;i++){const d=age-i*.7;if(d<0||d>2.4)continue;const u=d/2.4;X.strokeStyle=(z.k==='arr'?'rgba(125,211,252,':'rgba(190,255,120,')+(.85*(1-u)).toFixed(2)+')';X.lineWidth=2*(1-u)+.5;X.beginPath();X.arc(q[0],q[1],4+34*u,0,7);X.stroke()}});   /* ondas de despegue/llegada */
   X.restore();
+  fxGlobeDraw(X,pr,R);   /* cohetes y ovnis ocasionales */
   X.strokeStyle='rgba(160,255,120,.42)';X.lineWidth=1.4;X.beginPath();X.arc(CX,CY,R,0,7);X.stroke();
   glSky(X,cv,tmS,dt,w,h,CX,CY,R,true);   /* satélites por delante de la Tierra */
   cv._hits=hits}
