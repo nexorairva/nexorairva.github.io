@@ -94,7 +94,7 @@ function liveFlights(){const out=[];
     if(seen.has(x.pilot+'|'+from+'|'+to)||seenCs.has(cs.toUpperCase()))return;const A=geo(from),B=geo(to);if(!A||!B)return;
     const a=kmNm(A[0],A[1],x.lat,x.lon),b=kmNm(x.lat,x.lon,B[0],B[1]),parked=!x.gnd&&b<=15&&(x.gs||0)<=30,pr=parked?1:Math.min(.99,Math.max(.01,a+b?a/(a+b):0)),gs=x.gs,eta=!parked&&gs>=60?Math.round(b/gs*60):null;
     out.push({id:'pf'+x.id,pid:x.pilot,cs,from,to,pl:x.plat,ty:x.type,pr,pos:[x.lat,x.lon],alt:null,gs,eta,etaZ:eta!=null?new Date(Date.now()+eta*60000).toISOString().slice(11,16):'',plan:null,wp:null,trk:Array.isArray(x.trk)?x.trk:null,net:1,gnd:!!x.gnd,rmk:x.rmk||'',ts:x.ts,rem:Math.round(b)})});
-  return out}
+  lfWatch(out);return out}
 /* Estado de zoom/selección de cada mapa (se conserva al refrescar los datos). Clave = opciones del mapa. */
 const LM={};
 const lmH=w=>w*(innerWidth<560?.56:136/360);   /* en móvil el mapa es más alto para que quepan los avisos */
@@ -120,6 +120,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     g+=(sel?'<path d="'+rest+'" class="rt'+(wl?' wp':'')+' sel"/>'+(hasT?'<path d="'+polyD(f.trk.concat([[q[0],q[1]]]))+'" class="rt flown"/>':''):'')+(far?'<path d="'+tailD(fp,3.4*V.w/360*(sel?1.35:1))+'" class="fl tk '+f.pl+(sel?' sel':'')+'" style="fill:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/>'+(sel?'<circle r="5" class="halo"/>':'')+'<circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.72)"><path d="'+PLANE_M+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   const sf=V.sel&&F.find(f=>f.id===V.sel);if(sf&&!o.trail){const A2=geo(sf.from),B2=geo(sf.to);ap={};if(A2)ap[sf.from]=A2;if(B2)ap[sf.to]=B2}   /* con un avión pulsado solo salen sus dos aeropuertos */
+  g+=lfPulseSvg();
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+
