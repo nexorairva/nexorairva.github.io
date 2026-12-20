@@ -156,7 +156,7 @@ function glDraw(cv,dt){
   if(!lmReduced())lfActive().forEach(z=>{const A=geo(z.ap);if(!A)return;const q=pr(A[0],A[1]);if(q[2]<.04)return;const age=(Date.now()-z.t)/1000;
     for(let i=0;i<3;i++){const d=age-i*.7;if(d<0||d>2.4)continue;const u=d/2.4;X.strokeStyle=(z.k==='arr'?'rgba(125,211,252,':'rgba(190,255,120,')+(.85*(1-u)).toFixed(2)+')';X.lineWidth=2*(1-u)+.5;X.beginPath();X.arc(q[0],q[1],4+34*u,0,7);X.stroke()}});   /* ondas de despegue/llegada */
   X.restore();
-  fxGlobeDraw(X,pr,R);   /* cohetes y ovnis ocasionales */
+  fxGlobeDraw(X,pr,R,CX,CY);   /* cohetes y ovnis ocasionales */
   X.strokeStyle='rgba(160,255,120,.42)';X.lineWidth=1.4;X.beginPath();X.arc(CX,CY,R,0,7);X.stroke();
   glSky(X,cv,tmS,dt,w,h,CX,CY,R,true);   /* satélites por delante de la Tierra */
   cv._hits=hits}
