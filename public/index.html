@@ -768,6 +768,10 @@ function pilotRows(p){const data={};Object.keys(p).forEach(k=>{if(!PSTRIP.includ
 const sortTs=a=>{if(a.length&&a.every(x=>typeof x.ts==='number'))a.sort((x,y)=>x.ts-y.ts);else if(a.length&&a.every(x=>typeof x.created==='number'))a.sort((x,y)=>x.created-y.created)};
 async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
 /* Sincronización incremental: cada 30 s solo se pide la lista ligera (coll, id, updated_at); el contenido (data, que lleva fotos y logos) se descarga únicamente de los documentos que cambiaron. Antes se bajaba TODO cada vez (~1,8 MB por pestaña). */
+/* Ahorro de tráfico (Supabase cobra por datos de salida): la sincronización de fondo se espacia cuando nadie toca la pestaña.
+   Con actividad: cada 30 s; sin tocar nada 2 min: 60 s; 10 min: 2 min; 30 min: 5 min. Al volver a usarla vuelve a 30 s. Con la pestaña oculta no se consulta (ya era así). */
+CL.act=Date.now();['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(ev=>addEventListener(ev,()=>{CL.act=Date.now()},{passive:true}));
+const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?30000:i<600000?60000:i<1800000?120000:300000};
 async function pullRows(sb){
   const meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').order('updated_at',{ascending:true}));
   const C=CL.rc=CL.rc||new Map(),seen=new Set(),need={};
@@ -776,16 +780,17 @@ async function pullRows(sb){
   for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x))}
   /* copia profunda: la app modifica los datos en memoria y cada sincronización debe partir de lo que hay en la base, no de lo editado en local */
   return meta.map(m=>C.get(m.coll+'|'+m.id)).filter(Boolean).map(r=>({coll:r.coll,id:r.id,owner:r.owner,data:structuredClone(r.data)}))}
-async function cloudPull(){const sb=CL.sb;
+async function cloudPull(){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.tPub&&Date.now()-CL.tPub<300000);   /* actividad, horas y estadísticas públicas cambian poco: cada 5 min bastan */
   const rows=await pullRows(sb);
   const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
-  try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
-  try{const ph=await sb.rpc('nx_public_pilot_hours');if(ph.error)dg('servidor','nx_public_pilot_hours: '+ph.error.message,'consulta pública');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
-  try{const ps=await sb.rpc('nx_public_stats');if(ps.error)dg('servidor','nx_public_stats: '+ps.error.message,'consulta pública');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
+  if(pubOld)try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
+  if(pubOld)try{const ph=await sb.rpc('nx_public_pilot_hours');if(ph.error)dg('servidor','nx_public_pilot_hours: '+ph.error.message,'consulta pública');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
+  if(pubOld)try{const ps=await sb.rpc('nx_public_stats');if(ps.error)dg('servidor','nx_public_stats: '+ps.error.message,'consulta pública');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
+  if(pubOld)CL.tPub=Date.now();
   const sess=S.session;
-  try{S.ivchk={};if(CL.uid&&sess&&sess.staff){const ic=await fetchAll(()=>sb.from('ivao_check').select('log_id,state,our_mins,ivao_mins,note'));ic.forEach(x=>{S.ivchk[x.log_id]=x})}}catch(e){S.ivchk=S.ivchk||{}}   /* comprobación de vuelos con IVAO, solo staff (migración 041) */
+  try{if(CL.uid&&sess&&sess.staff&&CL.ivC&&CL.ivU===CL.uid&&Date.now()-CL.ivT<180000)S.ivchk=CL.ivC;else{S.ivchk={};if(CL.uid&&sess&&sess.staff){const ic=await fetchAll(()=>sb.from('ivao_check').select('log_id,state,our_mins,ivao_mins,note'));ic.forEach(x=>{S.ivchk[x.log_id]=x});CL.ivC=S.ivchk;CL.ivU=CL.uid;CL.ivT=Date.now()}}}catch(e){S.ivchk=S.ivchk||{}}   /* comprobación de vuelos con IVAO, solo staff (migración 041) */
   Object.keys(CAR).forEach(c=>{S[c]=[]});S.enroll={};S.delReq=[];S.revReq=[];
   rows.forEach(r=>{const c=r.coll;if(CAR[c])S[c].push(r.data);else if(COBJ.includes(c))S[c]=r.data;else if(c==='enroll')S.enroll[r.id]=r.data;else if(c==='delReq')S.delReq.push(r.id);else if(c==='revReq')S.revReq.push(r.id);else if(c==='site'){S.maint=!!r.data.maint;S.incSeq=r.data.incSeq||{}}});
   Object.keys(CAR).forEach(c=>sortTs(S[c]));
@@ -840,7 +845,7 @@ async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anon
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
     const nxSync=async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull();if(r===1)nxPaint();else if(r===2)boardRefresh()}catch(e){}};
-    setInterval(nxSync,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nxSync()});   /* al volver a la pestaña se sincroniza al momento (en segundo plano no se consulta) */
+    setInterval(()=>{if(Date.now()-(CL.tPull||0)>=nxGap()-1000)nxSync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(CL.tPull||0)>20000)nxSync()});   /* al volver a la pestaña se sincroniza al momento (en segundo plano no se consulta) */
     return true}catch(e){console.error(e);CL.on=false;return false}}
 /* ===== Catálogo de tipos de aeronave (designadores OACI, Doc 8643) =====
    [OACI, fabricante, modelo, alcance típico (nm), crucero (kt), asientos típicos]. Valores orientativos: el staff puede ajustarlos al añadir el modelo a mano. */
@@ -3752,7 +3757,7 @@ const MBX={
 };
 /* ---- estado de interfaz ---- */
 const mbU=()=>ui.mb||(ui.mb={tab:'in',sel:'',nw:null,rep:'',rsn:'spam',img:'',draft:'',mod:'',modMsgs:null});
-const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;try{const n=await MBX.unread();if(n!==MB.unread){const up=n>MB.unread&&MB.seen;MB.unread=n;render0nav();if(up&&location.hash!=='#p-mensajes')toast(t('✉ Tienes un mensaje nuevo','✉ You have a new message'))}MB.seen=1
+const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;if(Date.now()-(CL.act||Date.now())>600000&&Date.now()-(MB.tp||0)<120000)return;MB.tp=Date.now();   /* sin actividad 10 min: cada 2 min en vez de 20 s */try{const n=await MBX.unread();if(n!==MB.unread){const up=n>MB.unread&&MB.seen;MB.unread=n;render0nav();if(up&&location.hash!=='#p-mensajes')toast(t('✉ Tienes un mensaje nuevo','✉ You have a new message'))}MB.seen=1
   if(location.hash==='#p-mensajes'&&!mbU().rep){const a=document.activeElement;if(!(a&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)))await mbRefresh(true)}}catch(e){}};
 /* botón de mensajes en la barra superior (visible, con contador) */
 function mbTopBtn(){if(!mbOk())return '';const n=MB.unread|0;return `<a class="btn sm tb${n?' alert':''}" id="mbtop" href="#p-mensajes" title="${t('Mensajes','Messages')}"><span class="ti">✉</span>${n?`<span class="tcn">${n>99?'99+':n}</span>`:''}</a>`}
