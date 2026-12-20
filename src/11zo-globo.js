@@ -42,6 +42,26 @@ function glSky(X,cv,tm,dt,w,h,CX,CY,R,front){const red=lmReduced();
   if(!cv._ss&&tm>cv._nx){const dir=Math.random()<.5?1:-1,sp=420+Math.random()*220,an=(.35+Math.random()*.35);cv._ss={x:w*(.12+Math.random()*.76),y:h*Math.random()*.38,vx:dir*Math.cos(an)*sp,vy:Math.sin(an)*sp,t:0,L:.7+Math.random()*.4};cv._nx=tm+6+Math.random()*8}
   const m=cv._ss;if(m){m.t+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;const u=m.t/m.L;if(u>=1){cv._ss=null}else{const a=Math.sin(Math.PI*u),len=.16,gr=X.createLinearGradient(m.x-m.vx*len,m.y-m.vy*len,m.x,m.y);gr.addColorStop(0,'rgba(220,255,230,0)');gr.addColorStop(1,'rgba(235,255,240,'+(.9*a)+')');
     X.save();X.strokeStyle=gr;X.lineWidth=1.8;X.lineCap='round';X.beginPath();X.moveTo(m.x-m.vx*len,m.y-m.vy*len);X.lineTo(m.x,m.y);X.stroke();X.fillStyle='rgba(255,255,255,'+a+')';X.beginPath();X.arc(m.x,m.y,1.3,0,7);X.fill();X.restore()}}}
+/* Día y noche reales: el Sol está en el punto subsolar de la hora UTC actual; la sombra se calcula por píxel en un lienzo pequeño (con crepúsculo cálido) y las ciudades se iluminan en el lado oscuro. */
+const GL_CITIES=[[51.5,-.1,5],[48.9,2.3,5],[40.4,-3.7,4],[41.4,2.2,4],[41.9,12.5,3],[45.5,9.2,3],[52.5,13.4,4],[50.1,8.7,3],[52.4,4.9,3],[50.8,4.4,3],[48.2,16.4,3],[47.4,8.5,2],[38.7,-9.1,3],[53.3,-6.3,2],[59.3,18.1,2],[55.7,12.6,2],[60.2,24.9,2],[59.9,10.7,2],[52.2,21,3],[50.1,14.4,2],[47.5,19.1,2],[44.4,26.1,3],[37.98,23.7,3],[41,28.97,5],[39.9,32.9,3],[38.4,27.1,2],[55.75,37.6,5],[59.9,30.3,3],[50.4,30.5,3],[53.5,-2.2,3],[43.3,5.4,2],[45.76,4.84,2],[39.5,-.4,2],[37.4,-6,2],[41.2,-8.6,2],[45.4,12.3,1],[40.85,14.3,3],[35.7,139.7,6],[34.7,135.5,4],[35.2,129,3],[37.6,127,5],[39.9,116.4,5],[31.2,121.5,6],[23.1,113.3,5],[22.3,114.2,4],[25,121.5,3],[14.6,121,4],[1.35,103.8,4],[13.75,100.5,4],[-6.2,106.8,5],[3.1,101.7,3],[10.8,106.7,4],[21,105.8,3],[28.6,77.2,6],[19.1,72.9,6],[12.97,77.6,4],[13.1,80.3,3],[22.6,88.4,4],[17.4,78.5,3],[24.9,67,4],[31.5,74.3,3],[33.7,73,2],[23.8,90.4,4],[6.9,79.9,2],[35.7,51.4,4],[33.3,44.4,3],[24.7,46.7,3],[25.3,55.3,3],[24.5,54.4,2],[25.3,51.5,2],[31.8,35.2,2],[32.1,34.8,3],[30,31.2,5],[33.9,35.5,2],[36.8,10.2,2],[36.75,3,2],[33.6,-7.6,3],[6.5,3.4,5],[9.1,7.5,2],[5.6,-.2,3],[-1.3,36.8,3],[9,38.7,3],[-4.3,15.3,4],[-26.2,28,4],[-33.9,18.4,3],[-29.9,31,2],[-25.9,32.6,2],[-18.9,47.5,2],[40.7,-74,7],[34,-118.2,6],[41.9,-87.6,5],[29.8,-95.4,4],[33.7,-84.4,4],[25.8,-80.2,4],[38.9,-77,4],[42.4,-71.1,4],[37.8,-122.4,4],[47.6,-122.3,3],[39.7,-105,3],[33.4,-112,3],[32.8,-96.8,4],[44,-79.4,4],[45.5,-73.6,3],[49.3,-123.1,3],[19.4,-99.1,6],[20.7,-103.4,3],[25.7,-100.3,3],[23.1,-82.4,2],[9,-79.5,2],[4.7,-74.1,4],[-12,-77,4],[-33.4,-70.7,4],[-34.6,-58.4,5],[-23.5,-46.6,6],[-22.9,-43.2,5],[-15.8,-47.9,3],[-3.1,-60,2],[10.5,-66.9,3],[-0.2,-78.5,2],[-34.9,-56.2,2],[-33.9,151.2,4],[-37.8,145,3],[-31.95,115.9,2],[-27.5,153,2],[-36.85,174.8,2],[64.1,-21.9,1],[21.3,-157.9,1],[61.2,-149.9,1],[43.2,76.9,2],[41.3,69.3,3],[40.4,49.9,2],[41.7,44.8,2],[56,92.9,1],[55,82.9,2],[56.8,60.6,2]];
+function glNight(X,cv,pr,R,CX,CY,G){
+  const d=new Date(),hU=d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600,N=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),Bq=2*Math.PI*(N-81)/365,eot=9.87*Math.sin(2*Bq)-7.53*Math.cos(Bq)-1.5*Math.sin(Bq),
+    sLat=23.44*Math.sin(2*Math.PI*(284+N)/365),sLon=-15*(hU-12)-eot/4,S0=pr(sLat,sLon),sx=S0[3],sy=S0[4],sz=S0[2],M=112;
+  if(!cv._nc){cv._nc=document.createElement('canvas');cv._nc.width=cv._nc.height=M;cv._ni=cv._nc.getContext('2d').createImageData(M,M)}
+  const im=cv._ni,D=im.data;let k=0;
+  for(let j=0;j<M;j++){const y=-((j+.5)/M*2-1);for(let i=0;i<M;i++,k+=4){const x=(i+.5)/M*2-1,r2=x*x+y*y;if(r2>1){D[k+3]=0;continue}
+    const z=Math.sqrt(1-r2),c=x*sx+y*sy+z*sz;                       /* c>0 día, c<0 noche */
+    const t=Math.max(0,Math.min(1,(.12-c)/.3)),an=.74*Math.pow(t,1.15),w=Math.max(0,1-Math.abs(c-.02)/.11)*.2,m=t>0?Math.min(1,t*1.6):0;
+    D[k]=Math.round(255*(1-m)+3*m);D[k+1]=Math.round(140*(1-m)+10*m);D[k+2]=Math.round(60*(1-m)+30*m);D[k+3]=Math.round(255*Math.max(an,w))}}
+  cv._nc.getContext('2d').putImageData(im,0,0);
+  X.save();X.imageSmoothingEnabled=true;X.imageSmoothingQuality='high';X.drawImage(cv._nc,CX-R,CY-R,2*R,2*R);X.restore();
+  /* luces de ciudades */
+  const tm=Date.now()/1000,red=lmReduced();
+  X.save();X.globalCompositeOperation='lighter';
+  GL_CITIES.forEach((c,n)=>{const q=pr(c[0],c[1]);if(q[2]<.08)return;const cc=q[3]*sx+q[4]*sy+q[2]*sz,f=Math.max(0,Math.min(1,(-cc-.02)/.2));if(f<=0)return;
+    const rr=(1.1+c[2]*.55)*Math.max(.6,R/230)*(.9+.1*q[2]),tw=red?1:.88+.12*Math.sin(tm*1.7+n*2.3),a=f*tw*(.5+.07*c[2]);
+    const gg=X.createRadialGradient(q[0],q[1],0,q[0],q[1],rr*3.2);gg.addColorStop(0,'rgba(255,230,150,'+Math.min(.95,a)+')');gg.addColorStop(.35,'rgba(255,190,90,'+a*.35+')');gg.addColorStop(1,'rgba(255,170,70,0)');X.fillStyle=gg;X.beginPath();X.arc(q[0],q[1],rr*3.2,0,7);X.fill()});
+  X.restore()}
 function glDraw(cv,dt){
   const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=o.pass?[]:liveFlights().filter(f=>!o.only||f.pid===o.only);
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
@@ -70,6 +90,7 @@ function glDraw(cv,dt){
   else if(typeof geoLoad==='function')geoLoad();
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
+  glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
   const arc3=(A,B,f0,f1,n)=>{const gg=gcF(A,B),hh=.03+.11*glAng(A,B)/Math.PI,pts=[];for(let i=0;i<=n;i++){const u=f0+(f1-f0)*i/n,q=gg(u);pts.push(pr(q[0],q[1],1+hh*Math.sin(Math.PI*u)))}return pts};
   X.lineCap='round';
