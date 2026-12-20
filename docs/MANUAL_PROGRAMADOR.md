@@ -765,3 +765,5 @@ Pulido del mapa: al pulsar un avión (en el mapa o desde la lista) `lmFit` (en `
 Globo: se quitó el «vuelo de bienvenida» (el avión decorativo que recorría las rutas de la portada; las rutas tenues de fondo siguen). Ahora el cielo del globo (`glSky` en `11zo-globo.js`) lleva 3 satélites en órbita —pasan por detrás y por delante de la Tierra— y una estrella fugaz cada 6-14 s. Con «reducir animaciones» los satélites quedan quietos y no hay estrellas fugaces. Solo afecta al globo, no al mapa plano.
 
 Globo: también se quitaron las rutas tenues decorativas de la portada (`lmDeco`). El globo solo dibuja vuelos reales, reservas del piloto y pasaporte.
+
+Globo: día y noche reales (`glNight` en `11zo-globo.js`). El Sol está en el punto subsolar de la hora UTC (declinación y ecuación del tiempo aproximadas); la sombra se calcula por píxel en un lienzo de 112×112 que se escala sobre el globo (crepúsculo cálido en el terminador) y ~140 ciudades fijas (`GL_CITIES`) se iluminan en el lado oscuro con un leve parpadeo (quieto con «reducir animaciones»). Es solo visual: no usa datos del servidor.
