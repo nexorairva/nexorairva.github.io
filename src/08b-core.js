@@ -121,7 +121,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
     g+=(sel?'<path d="'+rest+'" class="rp'+(wl?' wp':'')+'"/>':'')+(far?'<path d="'+pxD(fp)+'" class="ft '+f.pl+(sel?' sel':'')+'" style="stroke:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');   /* ruta recorrida (continua, lima) + lo que falta hasta el destino (punteada, solo con el avión pulsado) */
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/>'+(sel?'<circle r="5" class="halo"/>':'')+'<circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.72)"><path d="'+PLANE_M+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   const sf=V.sel&&F.find(f=>f.id===V.sel);if(sf&&!o.trail){const A2=geo(sf.from),B2=geo(sf.to);ap={};if(A2)ap[sf.from]=A2;if(B2)ap[sf.to]=B2}   /* con un avión pulsado solo salen sus dos aeropuertos */
-  g+=lfPulseSvg();
+  g+=lfPulseSvg();g+=fxSvg();
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+

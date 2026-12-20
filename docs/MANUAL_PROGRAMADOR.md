@@ -811,3 +811,6 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 
 ### Estela del avión (mapa plano)
 En `mapInner` (`src/08b-core.js`) la estela ya no es el cometa de `tailD`: es una línea (`pxD(fp)`, clase `.ft`) que sigue el camino real guardado (`f.trk`; sin él, el plan de SimBrief o el arco origen→avión), en lima de la marca con degradado que solo se apaga al principio. Con el avión pulsado se añade lo que falta hasta el destino punteado en gris (`.rp`). `tailD` sigue existiendo por si se usa en otra vista.
+
+### Cohetes y ovnis en el mapa plano
+`src/11zzh-extras-mapa.js`: adorno poco frecuente. Un temporizador (20 s) lanza, con baja probabilidad y solo si hay un mapa plano a la vista, un cohete (bases reales visibles en pantalla, `FX_PORTS`) o, más raro, un ovni sobre un sitio famoso (`FX_UFO`). El evento se guarda en `FX` con su hora y `fxSvg()` (llamado en `mapInner` tras `lfPulseSvg`) lo dibuja con animaciones CSS y desfase negativo, así sobrevive a los redibujados. No se puede pulsar. Se apaga con `prefers-reduced-motion` o `localStorage nx-fx=0`. Para probarlo desde la consola: `nxFx('rocket',true)` / `nxFx('ufo',true)`.
