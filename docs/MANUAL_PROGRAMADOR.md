@@ -790,5 +790,5 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 - **Noticias → Discord**: `nx_on_news` ahora se dispara también al actualizar el banner (`nx_news_discord_upd`) y reenvía el aviso con imagen una sola vez (tabla `nx_news_sent`) si la noticia se avisó sin imagen y tiene menos de 1 h.
 - **Compartir tarjeta**: botón «Compartir» (Web Share API con archivo) en el modal de repetir vuelo; solo aparece donde el navegador lo admite.
 
-### Flechas en las barras de pestañas
-`src/11zze-menu-flechas.js`: un `MutationObserver` añade a cada `.tabs[role=tablist]` dos botones `‹ ›` (CSS `.tabs-ar`, sticky en los extremos) que solo se ven si las pestañas no caben, y centra la pestaña activa al abrir. Sin cambios en las vistas: vale para Administración, Operaciones y el resto.
+### Barras de pestañas
+`.tabs` usa `flex-wrap:wrap`: las pestañas que no caben bajan a una segunda línea. Se descartó el desplazamiento horizontal con flechas porque la web se repinta al sincronizar y la barra volvía al principio.

@@ -219,6 +219,7 @@ body{background-image:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb
 .tabs{padding:5px;gap:4px;border:1px solid var(--line);border-radius:14px;margin-bottom:0;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow);width:fit-content;max-width:100%}
 .tabs a{border-radius:10px;padding:8px 16px;color:var(--fg);opacity:.8}.tabs a:hover{opacity:1;background:var(--surface2)}
 .tabs a[aria-selected="true"]{opacity:1;color:var(--brand-fg);background:var(--brand);box-shadow:0 6px 16px -8px var(--brand)}
+.tabs{flex-wrap:wrap;overflow:visible}   /* las pestañas que no caben bajan a otra línea (así no hay desplazamiento que se reinicie al repintar) */
 @media(max-width:860px){.side{padding:6px;border-radius:14px}.side a{padding:7px 12px}}
 /* ---- portada ---- */
 .hero2{position:relative;overflow:hidden;border-radius:26px;margin-top:16px;color:#fff;background:linear-gradient(105deg,#03100A 30%,rgba(3,16,10,.55) 100%),url(img/hero-x.jpg) right center/cover,#03100A;isolation:isolate}
@@ -515,7 +516,6 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 @media(max-width:760px){.avc2{grid-template-columns:minmax(0,1fr);padding:18px 16px}.avc-me{padding:0 0 20px;border-right:0;border-bottom:1px solid var(--line)}.avc-up{max-width:320px}}
 .fpm{border-radius:14px;overflow:hidden;background:#071d13;border:1px solid rgba(155,227,74,.35)}.fpm svg{display:block;width:100%;height:auto;aspect-ratio:100/56}.fpst{display:flex;flex-wrap:wrap;gap:6px 26px}.fpst small{display:block;opacity:.65}.fpct{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fpct input[type=range]{flex:1;min-width:140px;accent-color:#7ed321}
 .lmap .wv{fill:none;stroke:var(--lime);stroke-width:1.4;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;opacity:0;animation:onda 2.4s ease-out 1 both}.lmap .wv.arr{stroke:#7dd3fc}@keyframes onda{0%{transform:scale(1);opacity:.9}100%{transform:scale(12);opacity:0}}@media(prefers-reduced-motion:reduce){.lmap .wv{display:none}}
-.tabs-ar{position:sticky;flex:none;z-index:2;width:28px;align-self:stretch;border:0;border-radius:10px;background:color-mix(in srgb,var(--surface) 92%,var(--lime));color:var(--lime);font-size:1.3rem;line-height:1;cursor:pointer;padding:0}.tabs-ar.l{left:0;margin-right:2px}.tabs-ar.r{right:0;margin-left:2px}.tabs-ar:hover{background:var(--lime);color:#06100a}.tabs-ar[hidden]{display:none}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -5053,20 +5053,6 @@ Object.assign(A,{
   dgcopy:async()=>{const x=dgReport();if(!x)return;try{await navigator.clipboard.writeText(x);toast(t('Informe copiado','Report copied'))}catch(e){const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(t('Informe copiado','Report copied'))}catch(_){toast(t('No se pudo copiar','Could not copy'))}a.remove()}}
 });
 STF['s-diagnostico']=vSDiag;SPERM['s-diagnostico']='admin';TABL['s-diagnostico']=['Diagnóstico','Diagnostics'];sgAdd('s-marca','s-diagnostico');
-/* ===== Flechas en las barras de pestañas =====
-   Si las pestañas no caben (Administración, Operaciones…), salen flechas ‹ › en los extremos para desplazarlas, y la pestaña activa se centra al abrir. */
-(function(){
-  const mk=(c,s,tx,lb,bar)=>{const b=document.createElement('button');b.type='button';b.className='tabs-ar '+c;b.textContent=tx;b.setAttribute('aria-label',lb);b.hidden=true;
-    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();bar.scrollBy({left:s*Math.max(160,bar.clientWidth*.6),behavior:'smooth'})});return b};
-  const fix=bar=>{bar.dataset.ar='1';
-    const L=mk('l',-1,'‹',t('Pestañas anteriores','Previous tabs'),bar),R=mk('r',1,'›',t('Más pestañas','More tabs'),bar);bar.prepend(L);bar.append(R);
-    const upd=()=>{const o=bar.scrollWidth>bar.clientWidth+2;L.hidden=!o||bar.scrollLeft<4;R.hidden=!o||bar.scrollLeft+bar.clientWidth>=bar.scrollWidth-4};
-    bar.addEventListener('scroll',upd,{passive:true});try{new ResizeObserver(upd).observe(bar)}catch(e){}
-    const a=bar.querySelector('[aria-selected="true"]');if(a&&bar.scrollWidth>bar.clientWidth+2){const x=a.getBoundingClientRect().left-bar.getBoundingClientRect().left+bar.scrollLeft;bar.scrollLeft=Math.max(0,x-bar.clientWidth/2+a.offsetWidth/2)}
-    upd()};
-  let raf=0;const scan=()=>{raf=0;document.querySelectorAll('.tabs[role="tablist"]:not([data-ar])').forEach(fix)};
-  try{new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(scan)}).observe(document.body,{childList:true,subtree:true});scan()}catch(e){}
-})();
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
