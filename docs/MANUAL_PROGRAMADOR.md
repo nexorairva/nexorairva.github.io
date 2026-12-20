@@ -782,3 +782,10 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 
 ### Banner en el aviso de noticias a Discord (migración 058)
 `nx_on_news` (trigger `nx_news_discord`, alta de noticia pública) añade `embeds[0].image.url` con el banner de la noticia cuando es una dirección https (banners subidos al bucket `downloads`). Un banner incrustado (`data:`) no puede enviarse a Discord y se omite. Solo se envía al insertarse la noticia: un banner asignado después (Generador de banners) no reenvía el aviso.
+
+### Diagnóstico (migración 059) y reenvío de noticias con banner
+- **Qué recoge** (`nx_diag_log`, agrupado por huella del error; cuenta veces, primera/última; estados open/done/ignored; un error resuelto que reaparece se reabre solo): `src/02c-diagnostico-cliente.js` (`dg(kind,msg,src)`) envía a la RPC `nx_diag_report` (anon+authenticated, límites de tamaño y 1500 filas) los errores de la página, promesas rechazadas, recursos (img/script/link) que no cargan, guardados rechazados (`cloudSave`) y consultas públicas fallidas. En el servidor, `nx_diag_srv` anota los fallos de disparadores (`nx_on_news`, `nx_on_marketing`) y `nx_diag_harvest` (pg_cron cada minuto + al abrir el panel) copia a la lista las respuestas HTTP rechazadas de `net._http_response` (avisos a Discord) antes de que pg_net las borre a los 10 min.
+- **Panel**: `src/11zzd-diagnostico.js` → Staff › Administración › Diagnóstico (solo Admin; RPC `nx_diag_list`/`nx_diag_set` comprueban `has_perm('admin')`). Incluye estado en vivo de las redes (`net_diag`), integraciones con error y «Copiar informe».
+- **Privacidad**: solo texto técnico del error, pantalla sin parámetros, código de piloto y navegador resumido.
+- **Noticias → Discord**: `nx_on_news` ahora se dispara también al actualizar el banner (`nx_news_discord_upd`) y reenvía el aviso con imagen una sola vez (tabla `nx_news_sent`) si la noticia se avisó sin imagen y tiene menos de 1 h.
+- **Compartir tarjeta**: botón «Compartir» (Web Share API con archivo) en el modal de repetir vuelo; solo aparece donde el navegador lo admite.

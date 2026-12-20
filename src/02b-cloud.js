@@ -45,10 +45,10 @@ async function cloudPull(){const sb=CL.sb;
   const rows=await pullRows(sb);
   const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
-  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
-  try{const pa=await sb.rpc('nx_public_activity');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
-  try{const ph=await sb.rpc('nx_public_pilot_hours');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
-  try{const ps=await sb.rpc('nx_public_stats');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
+  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
+  try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
+  try{const ph=await sb.rpc('nx_public_pilot_hours');if(ph.error)dg('servidor','nx_public_pilot_hours: '+ph.error.message,'consulta pública');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
+  try{const ps=await sb.rpc('nx_public_stats');if(ps.error)dg('servidor','nx_public_stats: '+ps.error.message,'consulta pública');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
   const sess=S.session;
   try{S.ivchk={};if(CL.uid&&sess&&sess.staff){const ic=await fetchAll(()=>sb.from('ivao_check').select('log_id,state,our_mins,ivao_mins,note'));ic.forEach(x=>{S.ivchk[x.log_id]=x})}}catch(e){S.ivchk=S.ivchk||{}}   /* comprobación de vuelos con IVAO, solo staff (migración 041) */
   Object.keys(CAR).forEach(c=>{S[c]=[]});S.enroll={};S.delReq=[];S.revReq=[];
@@ -89,7 +89,7 @@ async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.
       const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
       const b=await sb.from('profile_private').upsert({id:p.uid,data:row.priv});if(b.error)throw b.error}
     cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p));
-  }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);try{await cloudPull();render()}catch(x){}}
+  }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);dg('guardado',m,'guardado en la nube');try{await cloudPull();render()}catch(x){}}
   finally{CL.busy=false;if(CL.dirty)cloudSaveSoon()}}
 /* «Recordarme»: con la casilla marcada la sesión se guarda en el dispositivo; sin marcar, solo hasta cerrar el navegador */
 const remGet=()=>{try{return localStorage.getItem('nx-rem')!=='0'}catch(e){return true}};
