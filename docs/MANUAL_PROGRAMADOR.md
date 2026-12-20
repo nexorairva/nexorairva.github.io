@@ -767,3 +767,5 @@ Globo: se quitó el «vuelo de bienvenida» (el avión decorativo que recorría 
 Globo: también se quitaron las rutas tenues decorativas de la portada (`lmDeco`). El globo solo dibuja vuelos reales, reservas del piloto y pasaporte.
 
 Globo: día y noche reales (`glNight` en `11zo-globo.js`). El Sol está en el punto subsolar de la hora UTC (declinación y ecuación del tiempo aproximadas); la sombra se calcula por píxel en un lienzo de 112×112 que se escala sobre el globo (crepúsculo cálido en el terminador) y ~140 ciudades fijas (`GL_CITIES`) se iluminan en el lado oscuro con un leve parpadeo (quieto con «reducir animaciones»). Es solo visual: no usa datos del servidor.
+
+Luces nocturnas del globo: `GL_CITIES` (~270 ciudades, más densas en India, China, Japón, Java, Nigeria, Nilo, Europa, este de EE. UU. y Brasil) y `glLights()` rodea cada ciudad de luces menores (tantas como su tamaño, posiciones fijas con semilla) para que las zonas muy pobladas brillen en mancha. Se dibujan con un sprite precalculado (`glSpr`), ~5 ms por fotograma.
