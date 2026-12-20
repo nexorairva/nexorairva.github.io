@@ -2,17 +2,18 @@
 --   · un piloto completa un TOUR o un EVENTO (aparece su certificado)
 --   · primer vuelo completado de un piloto
 --   · vuelo de largo radio (>= 3000 nm)
+--   · uno de cada 10 vuelos completados de toda la compañía (vuelo de la comunidad: el que cae en el múltiplo de 10)
 -- El enlace del webhook NO va en el código: se da de alta en Staff › Integraciones
 --   Nombre: «Discord Marketing» (debe contener «discord» y «marketing») · Tipo: Webhook · Dirección: la URL del webhook · Estado: distinto de «Desactivada».
 -- Si no hay integración, no hace nada. Nunca falla ni impide guardar. Solo avisa de cosas recientes (< 10 min) y una sola vez por piloto y logro (tabla nx_mkt_sent).
--- Para cambiar el umbral de largo radio, edita v_long más abajo. Idempotente.
+-- Para cambiar el umbral de largo radio o el «uno de cada N», edita v_long y v_every más abajo. Idempotente.
 create table if not exists public.nx_mkt_sent (k text primary key, ts timestamptz not null default now());
 alter table public.nx_mkt_sent enable row level security;   -- sin políticas: solo la función (security definer) la usa
 create or replace function public.nx_on_marketing() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   i jsonb; v_url text; v_name text; v_code text; v_key text; v_title text; v_desc text; v_now bigint;
-  v_ts bigint; v_long constant numeric := 3000; v_first boolean := false;
+  v_ts bigint; v_long constant numeric := 3000; v_every constant int := 10; v_first boolean := false;
 begin
   v_now := (extract(epoch from now()) * 1000)::bigint;
   if new.coll = 'tx' then
@@ -29,6 +30,8 @@ begin
       v_first := true; v_key := 'first:' || v_code; v_title := '✈️ ¡Primer vuelo!';
     elsif coalesce((new.data->>'nm')::numeric, 0) >= v_long then
       v_key := 'long:' || new.id; v_title := '🌍 Vuelo de largo radio';
+    elsif (select count(*) from public.nx_docs d where d.coll = 'log' and d.data->>'status' = 'Completado') % v_every = 0 then
+      v_key := 'every:' || new.id; v_title := '⭐ Vuelo de la comunidad';
     else return null; end if;
   else return null; end if;
   if v_ts < v_now - 600000 then return null; end if;
@@ -47,6 +50,8 @@ begin
       || case when coalesce((new.data->>'pts')::numeric, 0) > 0 then ' y suma **+' || (new.data->>'pts') || ' puntos**' else '' end || '. ¡Enhorabuena!';
   elsif v_first then
     v_desc := '**' || v_name || '** (' || v_code || ') ha completado su primer vuelo con NEXORA AIR: **' || coalesce(new.data->>'from','') || ' → ' || coalesce(new.data->>'to','') || '**. ¡Bienvenido a bordo!';
+  elsif v_key like 'every:%' then
+    v_desc := '**' || v_name || '** (' || v_code || ') ha completado **' || coalesce(new.data->>'from','') || ' → ' || coalesce(new.data->>'to','') || '**' || case when coalesce((new.data->>'nm')::numeric, 0) > 0 then ' · ' || round((new.data->>'nm')::numeric) || ' nm' else '' end || '. ¡Gracias por volar con NEXORA AIR!';
   else
     v_desc := '**' || v_name || '** (' || v_code || ') ha volado **' || coalesce(new.data->>'from','') || ' → ' || coalesce(new.data->>'to','') || '** · ' || round((new.data->>'nm')::numeric) || ' nm'
       || case when coalesce((new.data->>'mins')::numeric, 0) > 0 then ' · ' || (floor((new.data->>'mins')::numeric / 60))::int || ' h ' || lpad(((new.data->>'mins')::numeric % 60)::int::text, 2, '0') || ' min' else '' end || '.';
