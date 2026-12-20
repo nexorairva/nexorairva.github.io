@@ -112,9 +112,12 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
       wlk=k;dR=polyD(wl);dF=polyD(wl.slice(0,k+1).concat([[q[0],q[1]]]))}
     const p0=f.trk&&f.trk.length>1?px(f.trk[0][0],f.trk[0][1]):wl?px(wl[0][0],wl[0][1]):px(A[0],A[1]),nc=f.pl==='IVAO'?'#FB7185':'#38BDF8',gid='tg'+f.id.replace(/\W/g,''),far=Math.hypot(p[0]-p0[0],p[1]-p0[1])>1;   /* estela: se desvanece hacia el origen */
     if(far)g+='<defs><linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="'+p0[0]+'" y1="'+p0[1]+'" x2="'+p[0]+'" y2="'+p[1]+'"><stop offset="0" stop-color="'+nc+'" stop-opacity="0"/><stop offset=".55" stop-color="'+nc+'" stop-opacity=".45"/><stop offset="1" stop-color="'+nc+'" stop-opacity=".95"/></linearGradient></defs>';
-    /* estela: línea fina que sigue el camino real guardado por el servidor (f.trk); sin él, tramo recto del origen al avión. La ruta completa solo se dibuja del avión pulsado */
-    const hasT=f.trk&&f.trk.length>1;if(hasT){dF=polyD(f.trk.concat([[q[0],q[1]]]));}
-    g+=(sel?'<path d="'+dR+'" class="rt'+(wl?' wp':'')+' sel"/>':'')+(far?'<path d="'+dF+'" class="fl tk '+f.pl+(sel?' sel':'')+'" style="stroke:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');
+    /* estela con forma de cometa que sigue el camino real guardado por el servidor (f.trk); sin él, tramo recto del origen al avión.
+       Ruta del avión pulsado: lo volado (camino real) en continuo + lo que falta hasta el destino en punteado; sin camino guardado, origen→destino */
+    const hasT=f.trk&&f.trk.length>1;let fp;
+    if(hasT){fp=f.trk.map(z=>px(z[0],z[1]));fp.push(p)}else if(wl){fp=wl.slice(0,wlk+1).map(w=>px(w[0],w[1]));fp.push(p)}else{const gg=gcF(A,q);fp=[];for(let i=0;i<=48;i++){const z=gg(i/48);fp.push(px(z[0],z[1]))}}
+    let rest=dR;if(sel&&!wl&&hasT){rest=arc(q,B,0,1);const z0=f.trk[0];if(kmNm(A[0],A[1],z0[0],z0[1])>25)rest=arc(A,z0,0,1)+rest}
+    g+=(sel?'<path d="'+rest+'" class="rt'+(wl?' wp':'')+' sel"/>'+(hasT?'<path d="'+polyD(f.trk.concat([[q[0],q[1]]]))+'" class="rt flown"/>':''):'')+(far?'<path d="'+tailD(fp,3.4*V.w/360*(sel?1.35:1))+'" class="fl tk '+f.pl+(sel?' sel':'')+'" style="fill:url(#'+gid+')"/>':'<path d="'+dF+'" class="fl '+f.pl+'"/>');
     pl+='<g transform="translate('+p[0]+' '+p[1]+')" class="pl '+f.pl+(sel?' sel':'')+'" data-id="'+esc(f.id)+'" tabindex="0" role="button" aria-label="'+esc(f.cs+' '+icaoOf(f.from)+'→'+icaoOf(f.to))+'"><g class="ks"><circle r="6" class="hit"/><circle r="3.2" class="ring"/><g transform="rotate('+rot+') scale(.72)"><path d="'+PLANE_M+'"/></g></g><title>'+esc(f.cs+' · '+f.from+'→'+f.to+' · '+f.pl+' · '+Math.round(f.pr*100)+'%')+'</title></g>'});
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
