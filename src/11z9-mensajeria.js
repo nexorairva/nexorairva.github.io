@@ -63,7 +63,7 @@ const MBX={
 };
 /* ---- estado de interfaz ---- */
 const mbU=()=>ui.mb||(ui.mb={tab:'in',sel:'',nw:null,rep:'',rsn:'spam',img:'',draft:'',mod:'',modMsgs:null});
-const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;try{const n=await MBX.unread();if(n!==MB.unread){const up=n>MB.unread&&MB.seen;MB.unread=n;render0nav();if(up&&location.hash!=='#p-mensajes')toast(t('✉ Tienes un mensaje nuevo','✉ You have a new message'))}MB.seen=1
+const mbPoll=async()=>{if(!me()||!mbOk()||document.hidden)return;if(Date.now()-(CL.act||Date.now())>600000&&Date.now()-(MB.tp||0)<120000)return;MB.tp=Date.now();   /* sin actividad 10 min: cada 2 min en vez de 20 s */try{const n=await MBX.unread();if(n!==MB.unread){const up=n>MB.unread&&MB.seen;MB.unread=n;render0nav();if(up&&location.hash!=='#p-mensajes')toast(t('✉ Tienes un mensaje nuevo','✉ You have a new message'))}MB.seen=1
   if(location.hash==='#p-mensajes'&&!mbU().rep){const a=document.activeElement;if(!(a&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)))await mbRefresh(true)}}catch(e){}};
 /* botón de mensajes en la barra superior (visible, con contador) */
 function mbTopBtn(){if(!mbOk())return '';const n=MB.unread|0;return `<a class="btn sm tb${n?' alert':''}" id="mbtop" href="#p-mensajes" title="${t('Mensajes','Messages')}"><span class="ti">✉</span>${n?`<span class="tcn">${n>99?'99+':n}</span>`:''}</a>`}
