@@ -763,3 +763,5 @@ Ajuste posterior: la estela vuelve a tener forma de cometa (más ancha hacia el 
 Pulido del mapa: al pulsar un avión (en el mapa o desde la lista) `lmFit` (en `11j-mapa.js`) encuadra origen, destino y avión con margen; el tramo que falta de la ruta va punteado y animado hacia el destino (`marcha`); el avión pulsado lleva un halo que late (`.halo`); y con un avión pulsado solo se dibujan sus dos aeropuertos. Las animaciones se desactivan con «reducir movimiento».
 
 Globo: se quitó el «vuelo de bienvenida» (el avión decorativo que recorría las rutas de la portada; las rutas tenues de fondo siguen). Ahora el cielo del globo (`glSky` en `11zo-globo.js`) lleva 3 satélites en órbita —pasan por detrás y por delante de la Tierra— y una estrella fugaz cada 6-14 s. Con «reducir animaciones» los satélites quedan quietos y no hay estrellas fugaces. Solo afecta al globo, no al mapa plano.
+
+Globo: también se quitaron las rutas tenues decorativas de la portada (`lmDeco`). El globo solo dibuja vuelos reales, reservas del piloto y pasaporte.
