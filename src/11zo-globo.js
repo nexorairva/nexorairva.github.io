@@ -22,11 +22,6 @@ function lmInfo(V,F,o){
       row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+(sf.plan?row(t('Plan: nivel','Plan: level'),esc(sf.plan.fl||'—'))+row(t('Plan: combustible','Plan: fuel'),sf.plan.fuel?esc(sf.plan.fuel+' '+(sf.plan.units||'')):'—')+row(t('Plan: tiempo','Plan: time'),sf.plan.ete?Math.floor(sf.plan.ete/3600)+' h '+String(Math.round(sf.plan.ete%3600/60)).padStart(2,'0')+' min':'—'):'')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+'</div>'}
   return info}
 function lmGlobeHtml(o,key,V,F){return lmChrome(F,true)+'<canvas class="glc" data-k="'+esc(key)+'" role="img" aria-label="'+t('Globo con los vuelos en curso','Globe with live flights')+'"></canvas><div class="lm-att">'+t('Países: Natural Earth','Countries: Natural Earth')+'</div>'+lmInfo(V,F,o)}
-/* Rutas de la compañía, tenues, solo en el globo de la portada (muestra fija y repartida del catálogo) */
-let _deco=null,_decoN=-1;
-function lmDeco(){if(typeof RT==='undefined'||!RT||!RT.length||!S.ap)return[];if(_deco&&_decoN===RT.length+Object.keys(S.ap).length)return _deco;
-  const L=[];for(let i=0;i<RT.length&&L.length<4000;i++){const r=RT[i];if(!S.ap[r[0]]||!S.ap[r[1]])continue;const A=geo(r[0]),B=geo(r[1]);if(A&&B&&kmNm(A[0],A[1],B[0],B[1])>900)L.push([A,B])}
-  const n=Math.min(22,L.length),out=[];for(let i=0;i<n;i++)out.push(L[Math.floor(i*L.length/n)]);_decoN=RT.length+Object.keys(S.ap).length;return _deco=out}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 /* Cielo del globo: satélites en órbita (pasan por detrás y por delante de la Tierra) y alguna estrella fugaz. Con «reducir animaciones» los satélites quedan quietos y no hay estrellas fugaces. */
 const GL_SATS=[{rho:1.30,inc:.95,tilt:.55,sp:.05,ph:0,sz:1.6},{rho:1.52,inc:1.3,tilt:-.8,sp:-.032,ph:2.1,sz:1.1},{rho:1.19,inc:.45,tilt:2.4,sp:.068,ph:4.2,sz:1.1}];
@@ -78,8 +73,6 @@ function glDraw(cv,dt){
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
   const arc3=(A,B,f0,f1,n)=>{const gg=gcF(A,B),hh=.03+.11*glAng(A,B)/Math.PI,pts=[];for(let i=0;i<=n;i++){const u=f0+(f1-f0)*i/n,q=gg(u);pts.push(pr(q[0],q[1],1+hh*Math.sin(Math.PI*u)))}return pts};
   X.lineCap='round';
-  /* rutas de la compañía (solo portada) */
-  if(key==='{}'){X.strokeStyle='rgba(155,224,74,.20)';X.lineWidth=1.1;lmDeco().forEach(r=>trace(arc3(r[0],r[1],0,1,40)))}
   /* reservas del piloto (mapa del portal) */
   const ap={};
   if(o.trail)S.res.filter(r=>r.pilot===o.trail&&['reserved','checkedin','flying'].includes(r.status)).forEach(r=>{const A=geo(r.from),B=geo(r.to);if(A&&B){X.strokeStyle='rgba(190,240,120,.5)';X.lineWidth=1.4;X.setLineDash([4,5]);trace(arc3(A,B,0,1,48));X.setLineDash([]);ap[r.from]=A;ap[r.to]=B}});
