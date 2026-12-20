@@ -517,6 +517,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .lmap .wv{fill:none;stroke:var(--lime);stroke-width:1.4;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;opacity:0;animation:onda 2.4s ease-out 1 both}.lmap .wv.arr{stroke:#7dd3fc}@keyframes onda{0%{transform:scale(1);opacity:.9}100%{transform:scale(12);opacity:0}}@media(prefers-reduced-motion:reduce){.lmap .wv{display:none}}
 .tabs{scroll-behavior:auto}.tabs-ar{position:sticky;flex:none;z-index:2;width:30px;align-self:stretch;border:0;border-radius:10px;background:var(--surface2);color:var(--lime);font-size:1.25rem;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 14px 10px color-mix(in srgb,var(--surface) 92%,transparent)}.tabs-ar.l{left:0}.tabs-ar.r{right:0}.tabs-ar:hover{background:var(--lime);color:#06100a}.tabs-ar[hidden]{display:none}
 .h2-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.h2-cta span{max-width:230px;font-size:.88rem;line-height:1.3;color:rgba(255,255,255,.78)}@media(max-width:600px){.h2-cta .btn.join.lg{width:100%;text-align:center}.h2-cta span{max-width:none}}
+.lmap .nt-s{opacity:1}.lmap .nt-l{mix-blend-mode:screen;opacity:calc(.04 + .58*var(--k,1))}.lm-ctl .lm-nt{opacity:.7}.lm-ctl .lm-nt.on{opacity:1;color:var(--lime)}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1633,7 +1634,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+
-    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+g+pl+'</svg>'+'<div class="lm-att">Mapa © <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>'+info}
+    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmNightLayer()+g+pl+'</svg>'+'<div class="lm-att">Mapa © <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>'+info}
 const liveMap=o=>'<div class="lmap'+(lmGlobe(JSON.stringify(o||{}))?' lmg':'')+'" data-o="'+esc(JSON.stringify(o||{}))+'">'+mapInner(o)+'</div>';
 function liveList(o){o=o||{};const F=liveFlights().filter(f=>!o.only||f.pid===o.only).sort((a,b)=>b.pr-a.pr);
   return F.length?'<div class="scroll"><table><thead><tr><th>'+t('Vuelo','Flight')+'</th>'+(o.names?'<th>'+t('Piloto','Pilot')+'</th>':'')+'<th>'+t('Ruta','Route')+'</th><th>'+t('Red','Network')+'</th><th>'+t('Aeronave','Aircraft')+'</th><th style="min-width:120px">'+t('Progreso','Progress')+'</th></tr></thead><tbody>'+F.map(f=>'<tr class="clk" data-a="lmsel" data-id="'+esc(f.id)+'" title="'+t('Ver en el mapa','Show on map')+'"><td><span class="mono">'+esc(f.cs)+'</span></td>'+(o.names?'<td>'+esc(pilot(f.pid).name)+'</td>':'')+'<td>'+rt(f.from,f.to)+'</td><td><span class="pill net '+f.pl+'">'+f.pl+'</span></td><td>'+(TYPES[f.ty]?TYPES[f.ty].n:'')+'</td><td><div class="bar"><i style="width:'+Math.round(f.pr*100)+'%"></i></div>'+(f.pr>=.97?'<small class="muted">'+t('Desembarcando','Deplaning')+'</small>':f.eta!=null?'<small class="muted">ETA '+f.etaZ+'Z</small>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">'+t('Ningún piloto está en vuelo ahora mismo.','No pilots airborne right now.')+'</div>'}
@@ -4515,7 +4516,7 @@ const lmReduced=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').ma
 function lmChrome(F,G){const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length;
   return '<div class="lm-leg"><span><i class="VATSIM"></i>VATSIM '+v+'</span><span><i class="IVAO"></i>IVAO '+i+'</span><b>'+F.length+' '+t('en vuelo','airborne')+'</b></div>'+
     '<div class="lm-mode" role="group" aria-label="'+t('Tipo de mapa','Map type')+'"><button data-a="lmmode" data-id="m" class="'+(G?'':'on')+'" aria-pressed="'+(G?'false':'true')+'">'+t('Mapa','Map')+'</button><button data-a="lmmode" data-id="g" class="'+(G?'on':'')+'" aria-pressed="'+(G?'true':'false')+'">'+t('Globo','Globe')+'</button></div>'+
-    '<div class="lm-ctl"><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
+    '<div class="lm-ctl"><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
 /* Ficha del avión seleccionado (la misma en mapa y globo) */
 function lmInfo(V,F,o){
   const sf=F.find(f=>f.id===V.sel);let info='';
@@ -4629,7 +4630,7 @@ function glDraw(cv,dt){
   else if(typeof geoLoad==='function')geoLoad();
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
-  glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
+  if(lmNightOn())glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
   const arc3=(A,B,f0,f1,n)=>{const gg=gcF(A,B),hh=.03+.11*glAng(A,B)/Math.PI,pts=[];for(let i=0;i<=n;i++){const u=f0+(f1-f0)*i/n,q=gg(u);pts.push(pr(q[0],q[1],1+hh*Math.sin(Math.PI*u)))}return pts};
   X.lineCap='round';
@@ -5138,6 +5139,31 @@ Object.assign(A,{
     try{const r=await CL.sb.rpc('nx_backup_restore',{p_id:+id,p_coll:coll,p_replace:rp==='1'});if(r.error)throw r.error;aud('Restauró la colección '+coll+' desde la copia','#'+id);save();try{await cloudPull()}catch(x){}await bkLoad();render();toast(t('Restauradas ','Restored ')+r.data.restored+t(' elementos',' items')+(r.data.deleted?t(' · borrados ',' · removed ')+r.data.deleted:''))}catch(e){toast(t('No se pudo restaurar: ','Could not restore: ')+((e&&e.message)||e))}}
 });
 STF['s-copias']=vSCopias;SPERM['s-copias']='admin';TABL['s-copias']=['Copias de seguridad','Backups'];sgAdd('s-marca','s-copias');
+/* ===== Noche y luces en el mapa plano =====
+   Sombra de la noche con crepúsculo suave (según la hora UTC real, la misma posición del Sol que el globo) y luces de ciudades y aeropuertos (glLights) solo en la zona oscura.
+   Se pintan en dos imágenes (sombra y luces) generadas en un canvas cada 3 min y enseñadas como <image> bajo los aviones, así el mapa no se vuelve pesado.
+   Las luces se atenúan al acercar el zoom (--k) para no tapar los vuelos. Interruptor ☾ en los controles del mapa (se recuerda en este navegador; vale también para el globo). */
+const lmNightOn=()=>{try{return localStorage.getItem('nx-night')!=='0'}catch(e){return true}};
+function lmSun(){const d=new Date(),hU=d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600,N=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),Bq=2*Math.PI*(N-81)/365,eot=9.87*Math.sin(2*Bq)-7.53*Math.cos(Bq)-1.5*Math.sin(Bq);
+  return{lat:23.44*Math.sin(2*Math.PI*(284+N)/365),lon:-15*(hU-12)-eot/4}}
+const LMN={sh:'',li:'',ts:0,busy:false};
+function lmNightBuild(){if(LMN.busy)return;LMN.busy=true;setTimeout(()=>{try{
+  const S0=lmSun(),rad=Math.PI/180,sd=Math.sin(S0.lat*rad),cd=Math.cos(S0.lat*rad),alt=(la,lo)=>Math.asin(Math.max(-1,Math.min(1,Math.sin(la*rad)*sd+Math.cos(la*rad)*cd*Math.cos((lo-S0.lon)*rad))))/rad;
+  /* sombra: el mapa es Mercator cuadrado (x 0..360 = lon -180..180; y 0..360 = lat ±85,05) */
+  const N=360,c=document.createElement('canvas');c.width=c.height=N;const X=c.getContext('2d'),im=X.createImageData(N,N);
+  for(let y=0;y<N;y++){const la=Math.atan(Math.sinh((180-(y+.5))*rad))/rad;for(let x=0;x<N;x++){const a=alt(la,x+.5-180),t=Math.max(0,Math.min(1,(4-a)/22)),k=t*t*(3-2*t),i=(y*N+x)*4;im.data[i]=2;im.data[i+1]=9;im.data[i+2]=24;im.data[i+3]=Math.round(k*175)}}
+  X.putImageData(im,0,0);
+  /* luces: un punto suave por cada luz de glLights, solo si allí es de noche */
+  const M=1024,c2=document.createElement('canvas');c2.width=c2.height=M;const Y=c2.getContext('2d'),sp=document.createElement('canvas');sp.width=sp.height=32;const sx=sp.getContext('2d'),gr=sx.createRadialGradient(16,16,0,16,16,16);
+  gr.addColorStop(0,'rgba(255,236,170,.95)');gr.addColorStop(.3,'rgba(255,205,110,.4)');gr.addColorStop(1,'rgba(255,170,60,0)');sx.fillStyle=gr;sx.fillRect(0,0,32,32);
+  Y.globalCompositeOperation='lighter';
+  glLights().forEach(L=>{const a=alt(L[0],L[1]);if(a>3)return;const f=Math.max(0,Math.min(1,(3-a)/12));if(f<.03)return;const p=px(L[0],L[1]),r=(.3+L[2]*.17)*M/360*1.25;Y.globalAlpha=f*Math.min(1,L[3]*.75)*.8;Y.drawImage(sp,p[0]*M/360-r,p[1]*M/360-r,2*r,2*r)});
+  let n=0;const done=(k,b)=>{if(b){const old=LMN[k];LMN[k]=URL.createObjectURL(b);if(old)setTimeout(()=>URL.revokeObjectURL(old),4000)}if(++n===2){LMN.ts=Date.now();LMN.busy=false;document.querySelectorAll('.lmap:not(.lmg)').forEach(e=>{try{lmDraw(e)}catch(x){}})}};
+  c.toBlob(b=>done('sh',b));c2.toBlob(b=>done('li',b))}catch(e){LMN.busy=false;LMN.ts=Date.now()}},0)}
+/* capa que mapInner coloca bajo las rutas y los aviones */
+function lmNightLayer(){if(!lmNightOn())return '';if(!LMN.busy&&Date.now()-LMN.ts>180000)lmNightBuild();if(!LMN.sh)return '';
+  return '<image href="'+LMN.sh+'" x="0" y="0" width="360" height="360" preserveAspectRatio="none" class="nt-s" style="pointer-events:none"/><image href="'+LMN.li+'" x="0" y="0" width="360" height="360" preserveAspectRatio="none" class="nt-l" style="pointer-events:none"/>'}
+Object.assign(A,{lmnight:(id,el)=>{try{localStorage.setItem('nx-night',lmNightOn()?'0':'1')}catch(e){}document.querySelectorAll('.lmap').forEach(e=>{try{lmDraw(e)}catch(x){}})}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

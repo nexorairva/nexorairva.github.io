@@ -805,3 +805,6 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 - Zoom hasta ×16 (`GL_KMAX`) con rueda, pellizco, doble clic y botones +/−; al acercar, el centro se desplaza hacia el punto señalado (`glZoomAt`, `glUnproj`), como en el mapa plano. Con zoom (>1,6) el globo deja de girar solo.
 - Al pulsar un avión (`lmSelect` → `glFit`) el globo se centra entre origen, destino y avión y ajusta el zoom para que quepan los tres.
 - Con zoom >2,4 se piden las costas de Natural Earth 50m (`geo/countries-50m.json`, que el despliegue descarga en `pages.yml`; si no está, a jsDelivr) y se dibuja solo lo que cae en la vista (`glBB`, `far`). Las luces de ciudades se atenúan y no crecen con el zoom.
+
+### Noche y luces en el mapa plano
+`src/11zzg-noche-mapa.js`: `lmNightLayer()` (llamado en `mapInner` entre las teselas y las rutas/aviones) pone dos `<image>` Mercator generadas en canvas cada 3 min (`lmNightBuild`, blobs con `createObjectURL`): sombra de la noche con crepúsculo suave (posición del Sol igual que `glNight`, `lmSun`) y luces de `glLights()` solo donde es de noche (mezcla `screen`). Las luces se atenúan con el zoom por CSS (`opacity` con `--k`). Interruptor ☾ en `.lm-ctl` (`A.lmnight`, `localStorage nx-night`), que también apaga la noche del globo (`glNight`).

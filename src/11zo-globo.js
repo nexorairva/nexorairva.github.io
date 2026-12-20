@@ -11,7 +11,7 @@ const lmReduced=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').ma
 function lmChrome(F,G){const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length;
   return '<div class="lm-leg"><span><i class="VATSIM"></i>VATSIM '+v+'</span><span><i class="IVAO"></i>IVAO '+i+'</span><b>'+F.length+' '+t('en vuelo','airborne')+'</b></div>'+
     '<div class="lm-mode" role="group" aria-label="'+t('Tipo de mapa','Map type')+'"><button data-a="lmmode" data-id="m" class="'+(G?'':'on')+'" aria-pressed="'+(G?'false':'true')+'">'+t('Mapa','Map')+'</button><button data-a="lmmode" data-id="g" class="'+(G?'on':'')+'" aria-pressed="'+(G?'true':'false')+'">'+t('Globo','Globe')+'</button></div>'+
-    '<div class="lm-ctl"><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
+    '<div class="lm-ctl"><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
 /* Ficha del avión seleccionado (la misma en mapa y globo) */
 function lmInfo(V,F,o){
   const sf=F.find(f=>f.id===V.sel);let info='';
@@ -125,7 +125,7 @@ function glDraw(cv,dt){
   else if(typeof geoLoad==='function')geoLoad();
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
-  glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
+  if(lmNightOn())glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
   const arc3=(A,B,f0,f1,n)=>{const gg=gcF(A,B),hh=.03+.11*glAng(A,B)/Math.PI,pts=[];for(let i=0;i<=n;i++){const u=f0+(f1-f0)*i/n,q=gg(u);pts.push(pr(q[0],q[1],1+hh*Math.sin(Math.PI*u)))}return pts};
   X.lineCap='round';
