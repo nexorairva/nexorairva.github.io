@@ -131,3 +131,6 @@ La integración de correo es la que tiene el campo «Remitente» relleno; sirve 
 - **Hombreras de rango:** cada rango muestra su hombrera aeronáutica (1 a 4 barras doradas; el rango máximo añade una estrella) junto al nombre, en la tarjeta de piloto, el perfil y el editor de rangos del staff.
 - **Retos (antes «Logros»):** los 8 logros pasan a ser retos base de por vida (3 ocultos, con nuevas métricas de vuelos nocturnos y dobletes). La pestaña Retos separa los conseguidos (tarjeta destacada con medalla) de los pendientes (borde discontinuo, barra de progreso). El staff puede conceder o quitar a mano cualquier reto o título desde la fila del piloto (botón «Reto») si falla un reporte de vuelos u horas. Nuevo periodo «Permanente» para crear retos de por vida.
 - **Seguridad dentro de Roles y permisos:** los admin editan la longitud mínima de contraseña, los intentos fallidos y los minutos de bloqueo (colección secCfg, migración 019). El resto de reglas se muestran como información.
+
+## Licencia
+Todos los derechos reservados (ver [LICENSE](LICENSE)). El código y el diseño no pueden copiarse ni reutilizarse sin permiso por escrito.

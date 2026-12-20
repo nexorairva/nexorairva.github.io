@@ -1,0 +1,24 @@
+Copyright (c) 2026 NEXORA AIR Virtual Airline (NXR). All rights reserved.
+Copyright (c) 2026 NEXORA AIR Virtual Airline (NXR). Todos los derechos reservados.
+
+EN: This repository and the website it publishes (nexoraair.com) are proprietary.
+The source code, design, texts, images, logos and brand "NEXORA AIR" may not be
+copied, modified, redistributed, republished or used to create derivative works,
+in whole or in part, without prior written permission from the owners. Viewing the
+code on GitHub does not grant any licence to use it.
+
+ES: Este repositorio y la web que publica (nexoraair.com) son propietarios. El
+código fuente, el diseño, los textos, las imágenes, los logotipos y la marca
+"NEXORA AIR" no pueden copiarse, modificarse, redistribuirse, republicarse ni
+usarse para crear obras derivadas, total o parcialmente, sin permiso previo y
+por escrito de los titulares. Poder ver el código en GitHub no concede ninguna
+licencia de uso.
+
+Third-party components keep their own licences / Los componentes de terceros
+mantienen sus propias licencias: tipografías (SIL OFL, ver fonts/LICENSES.txt),
+datos cartográficos (© Esri, HERE, Garmin, © OpenStreetMap contributors) y
+datos de las redes VATSIM e IVAO.
+
+NEXORA AIR is a fictional virtual airline for flight simulation and is not
+affiliated with any real airline. / NEXORA AIR es una aerolínea virtual ficticia
+de simulación de vuelo y no está afiliada a ninguna aerolínea real.
