@@ -35,6 +35,7 @@ jobs:
         run: |
           mkdir -p public/geo
           curl -fsSL --retry 3 https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json -o public/geo/countries-110m.json || { rm -f public/geo/countries-110m.json; echo "Sin mapa de países: el navegador lo pedirá a jsDelivr"; }
+          curl -fsSL --retry 3 https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json -o public/geo/countries-50m.json || { rm -f public/geo/countries-50m.json; echo "Sin costas detalladas: el globo las pedirá a jsDelivr al acercar"; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

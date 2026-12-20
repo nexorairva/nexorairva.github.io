@@ -2541,7 +2541,7 @@ let lmD=null,lmHintT=0;
 function lmApply(el){const V=lmv(el.dataset.o),s=el.querySelector('svg');if(!s)return;s.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+lmH(V.w));s.style.setProperty('--k',V.w/360);s.classList.toggle('zm',V.w<359);lmTileSync(s,V)}
 function lmZoom(el,f,cx,cy){const V=lmv(el.dataset.o),r=el.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,u=V.x+fx*V.w,v=V.y+fy*lmH(V.w);V.w=Math.max(22,Math.min(360,V.w*f));V.x=u-fx*V.w;V.y=v-fy*lmH(V.w);lmClamp(V);lmApply(el)}
 function lmDraw(el){try{el.innerHTML=mapInner(JSON.parse(el.dataset.o))}catch(e){}}
-function lmSelect(el,id,center){const V=lmv(el.dataset.o);V.sel=id||null;if(id&&center&&lmGlobe(el.dataset.o)){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});G.lon=f.pos[1];G.lat=Math.max(-60,Math.min(60,f.pos[0]));G.idle=0}}else if(id){const f=liveFlights().find(x=>x.id===id);if(f)lmFit(V,f)}lmDraw(el)}
+function lmSelect(el,id,center){const V=lmv(el.dataset.o);V.sel=id||null;if(id&&center&&lmGlobe(el.dataset.o)){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});glFit(G,f)}}else if(id){const f=liveFlights().find(x=>x.id===id);if(f)lmFit(V,f)}lmDraw(el)}
 /* Encuadra origen, destino y avión del vuelo pulsado (con margen); si cruzan medio mundo, solo centra en el avión */
 function lmFit(V,f){const A=geo(f.from),B=geo(f.to),P=[f.pos||(A&&B?gcF(A,B)(f.pr):null)].filter(Boolean);if(!P.length)return;const pts=[px(P[0][0],P[0][1])];if(A)pts.push(px(A[0],A[1]));if(B)pts.push(px(B[0],B[1]));const xs=pts.map(z=>z[0]),ys=pts.map(z=>z[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),r=lmH(1);
   if(x1-x0>200){const p=pts[0];V.w=Math.min(V.w,90);V.x=p[0]-V.w/2;V.y=p[1]-lmH(V.w)/2;lmClamp(V);return}
@@ -2569,7 +2569,7 @@ document.addEventListener('keydown',e=>{const pl=e.target.closest&&e.target.clos
   else if(e.key==='Escape'){document.querySelectorAll('.lmap').forEach(el=>{if(lmv(el.dataset.o).sel)lmSelect(el,null)})}});
 Object.assign(A,{
  lmz:(id,el)=>{const m=el.closest('.lmap');if(!m)return;const V=lmv(m.dataset.o);
-   if(lmGlobe(m.dataset.o)){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});if(id==='reset'){G.lon=-20;G.lat=28;G.k=1}else G.k=Math.max(.6,Math.min(2.4,G.k*(id==='in'?1.25:.8)));G.idle=0;return}
+   if(lmGlobe(m.dataset.o)){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});if(id==='reset'){G.lon=-20;G.lat=28;G.k=1}else G.k=Math.max(.6,Math.min(GL_KMAX,G.k*(id==='in'?1.4:.71)));G.idle=0;return}
    if(id==='reset'){V.x=0;V.y=lmY0(360);V.w=360;lmClamp(V);lmApply(m)}else{const r=m.getBoundingClientRect();lmZoom(m,id==='in'?.5:2,r.left+r.width/2,r.top+r.height/2)}},
  lmmode:(id,el)=>{const m=el.closest('.lmap');if(!m)return;const on=id==='g';lmSetGlobe(m.dataset.o,on);m.classList.toggle('lmg',on);lmDraw(m)},
  lmclose:(id,el)=>{const m=el.closest('.lmap');if(m)lmSelect(m,null)},
@@ -4576,14 +4576,35 @@ function glNight(X,cv,pr,R,CX,CY,G){
   const tm=Date.now()/1000,red=lmReduced(),spr=glSpr();
   X.save();X.globalCompositeOperation='lighter';
   glLights().forEach(c=>{const q=pr(c[0],c[1]);if(q[2]<.08)return;const cc=q[3]*sx+q[4]*sy+q[2]*sz,f=Math.max(0,Math.min(1,(-cc-.02)/.2));if(f<=0)return;
-    const rr=(.8+c[2]*.4)*Math.max(.6,R/230)*(.9+.1*q[2]),tw=red?1:.86+.14*Math.sin(tm*1.7+c[4]*2.3),a=Math.min(1,f*tw*c[3]*(.27+.04*c[2])),ds=rr*3.9;X.globalAlpha=a;X.drawImage(spr,q[0]-ds/2,q[1]-ds/2,ds,ds)});
+    const rr=(.8+c[2]*.4)*Math.min(1.7,Math.max(.6,R/230))*(.9+.1*q[2]),tw=red?1:.86+.14*Math.sin(tm*1.7+c[4]*2.3),a=Math.min(1,f*tw*c[3]*(.27+.04*c[2]))*(G.k>2.5?Math.max(.22,2.5/G.k):1),ds=rr*3.9;X.globalAlpha=a;X.drawImage(spr,q[0]-ds/2,q[1]-ds/2,ds,ds)});
   X.restore()}
+/* ----- Zoom del globo (hasta ×16, hacia donde apuntas; costas más detalladas al acercar) ----- */
+const GL_KMAX=16;let GEO50=null,GEO50_P=null;
+function geo50Load(){if(GEO50_P)return;GEO50_P=(async()=>{for(const u of ['geo/countries-50m.json','https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json']){
+  try{const r=await fetch(u);if(!r.ok)continue;GEO50=geoBuild(await r.json());return}catch(e){}}})()}
+const glBBM=new WeakMap(),glDist=(la1,lo1,la2,lo2)=>{const r=Math.PI/180,c=Math.sin(la1*r)*Math.sin(la2*r)+Math.cos(la1*r)*Math.cos(la2*r)*Math.cos((lo2-lo1)*r);return Math.acos(Math.max(-1,Math.min(1,c)))/r};
+/* centro y radio aproximados (grados) de un anillo/arco [[lon,lat]…]: para no dibujar lo que queda fuera de la vista al acercar */
+function glBB(a){let b=glBBM.get(a);if(b)return b;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<a.length;i++){const p=a[i];if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}
+  const cl=(y0+y1)/2;b=[cl,(x0+x1)/2,Math.max((y1-y0)/2,(x1-x0)/2*Math.max(.2,Math.cos(cl*Math.PI/180)))*1.15+.3];glBBM.set(a,b);return b}
+/* lat/lon bajo un punto de la pantalla (null si cae fuera del globo) */
+function glUnproj(cv,G,cx,cy){const r=cv.getBoundingClientRect(),R=cv._R||200,x=(cx-r.left-r.width/2)/R,y=-(cy-r.top-r.height/2)/R,d=x*x+y*y;if(d>=1)return null;const z=Math.sqrt(1-d),rad=Math.PI/180,sp=Math.sin(G.lat*rad),cp=Math.cos(G.lat*rad);
+  return[Math.asin(Math.max(-1,Math.min(1,y*cp+z*sp)))/rad,G.lon+Math.atan2(x,z*cp-y*sp)/rad]}
+/* cambia el zoom por el factor f; si es acercar, el centro se desplaza hacia el punto señalado (como el zoom del mapa plano) */
+function glZoomAt(cv,G,f,cx,cy){const k0=G.k,k1=Math.max(.6,Math.min(GL_KMAX,k0*f));if(k1===k0)return;
+  if(f>1&&cx!=null){const P=glUnproj(cv,G,cx,cy);if(P){const t=1-k0/k1;let dl=((P[1]-G.lon+540)%360)-180;G.lon=((G.lon+dl*t+540)%360)-180;G.lat=Math.max(-80,Math.min(80,G.lat+(P[0]-G.lat)*t))}}
+  G.k=k1;G.idle=0}
+/* encuadre del vuelo pulsado: centro entre origen, destino y avión y zoom para que quepan los tres */
+function glFit(G,f){const A=geo(f.from),B=geo(f.to),pts=[f.pos,A,B].filter(Boolean);if(!pts.length)return;const rad=Math.PI/180,v=pts.map(p=>[Math.cos(p[0]*rad)*Math.cos(p[1]*rad),Math.cos(p[0]*rad)*Math.sin(p[1]*rad),Math.sin(p[0]*rad)]);
+  let c=[0,0,0];v.forEach(u=>{c[0]+=u[0];c[1]+=u[1];c[2]+=u[2]});const m=Math.hypot(...c);const P=f.pos||pts[0];
+  if(m<.2){G.lat=Math.max(-60,Math.min(60,P[0]));G.lon=P[1];G.k=1;G.idle=0;return}   /* se reparten por todo el globo: se centra en el avión */
+  c=c.map(x=>x/m);const lat=Math.asin(c[2])/rad,lon=Math.atan2(c[1],c[0])/rad;let th=0;v.forEach(u=>{th=Math.max(th,Math.acos(Math.max(-1,Math.min(1,u[0]*c[0]+u[1]*c[1]+u[2]*c[2]))))});
+  G.lat=Math.max(-75,Math.min(75,lat));G.lon=lon;G.k=th>1.2?1:Math.max(1,Math.min(GL_KMAX,.72/Math.max(.05,Math.sin(th))));G.idle=0}
 function glDraw(cv,dt){
   const key=cv.dataset.k,V=lmv(key),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:99}),o=JSON.parse(key),F=o.pass?[]:liveFlights().filter(f=>!o.only||f.pid===o.only);
   const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const X=cv.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
-  G.idle+=dt;if(!V.sel&&!cv._drag&&G.idle>4&&!lmReduced())G.lon=((G.lon+dt*6+540)%360)-180;
+  G.idle+=dt;if(!V.sel&&!cv._drag&&G.idle>4&&G.k<1.6&&!lmReduced())G.lon=((G.lon+dt*6+540)%360)-180;
   const R=Math.min(h*.47,w*.47)*G.k,CX=w/2,CY=h/2,rad=Math.PI/180,sp=Math.sin(G.lat*rad),cp0=Math.cos(G.lat*rad);cv._R=R;
   const pr=(lat,lon,k)=>{k=k||1;const l=(lon-G.lon)*rad,p=lat*rad,cp=Math.cos(p),x=cp*Math.sin(l),y=cp0*Math.sin(p)-sp*cp*Math.cos(l),z=sp*Math.sin(p)+cp0*cp*Math.cos(l);return[CX+R*k*x,CY-R*k*y,z,x,y]};
   const lim=(q)=>{const d=Math.hypot(q[3],q[4])||1;return[CX+R*q[3]/d,CY-R*q[4]/d]};
@@ -4600,9 +4621,11 @@ function glDraw(cv,dt){
   for(let lo=-180;lo<180;lo+=30){X.beginPath();let on=false;for(let la=-90;la<=90;la+=4){const q=pr(la,lo);if(q[2]<0){on=false;continue}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true}X.stroke()}
   for(let la=-60;la<=60;la+=30){X.beginPath();let on=false;for(let lo=-180;lo<=180;lo+=4){const q=pr(la,lo);if(q[2]<0){on=false;continue}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true}X.stroke()}
   /* países */
-  if(GEO&&GEO.rings){X.fillStyle='#2b8f4c';X.strokeStyle='#9be34a';X.lineWidth=1;
-    GEO.rings.forEach(r=>{X.beginPath();let any=false;for(let i=0;i<r.length;i++){const q=pr(r[i][1],r[i][0]);let x=q[0],y=q[1];if(q[2]<0){const l=lim(q);x=l[0];y=l[1]}else any=true;i?X.lineTo(x,y):X.moveTo(x,y)}if(!any)return;X.closePath();X.fill();X.stroke()});
-    if(R>140){X.strokeStyle='rgba(215,255,170,.28)';X.lineWidth=.6;GEO.bl.forEach(a=>{X.beginPath();let on=false;for(let i=0;i<a.length;i+=1){const q=pr(a[i][1],a[i][0]);if(q[2]<0){on=false;continue}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true}X.stroke()})}}
+  if(G.k>2.4&&!GEO50_P)geo50Load();
+  const GE=(G.k>2.4&&GEO50)||GEO,alp=Math.asin(Math.min(1,Math.hypot(w,h)/2/R))/rad*1.05+3,far=r=>{if(alp>=90)return false;const b=glBB(r);return glDist(G.lat,G.lon,b[0],b[1])-b[2]>alp};
+  if(GE&&GE.rings){X.fillStyle='#2b8f4c';X.strokeStyle='#9be34a';X.lineWidth=1;
+    GE.rings.forEach(r=>{if(far(r))return;X.beginPath();let any=false;for(let i=0;i<r.length;i++){const q=pr(r[i][1],r[i][0]);let x=q[0],y=q[1];if(q[2]<0){const l=lim(q);x=l[0];y=l[1]}else any=true;i?X.lineTo(x,y):X.moveTo(x,y)}if(!any)return;X.closePath();X.fill();X.stroke()});
+    if(R>140){X.strokeStyle='rgba(215,255,170,.28)';X.lineWidth=.6;GE.bl.forEach(a=>{if(far(a))return;X.beginPath();let on=false;for(let i=0;i<a.length;i+=1){const q=pr(a[i][1],a[i][0]);if(q[2]<0){on=false;continue}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true}X.stroke()})}}
   else if(typeof geoLoad==='function')geoLoad();
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
@@ -4650,7 +4673,7 @@ document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.
   if(!GLD||GLD.cv!==cv)GLD={cv,pts:new Map(),moved:false,sx:e.clientX,sy:e.clientY};if(GLD.pts.size===0){GLD.sx=e.clientX;GLD.sy=e.clientY;GLD.moved=false}else GLD.moved=true;GLD.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv._drag=1;const G=lmv(cv.dataset.k).gl;if(G)G.idle=0});
 document.addEventListener('pointermove',e=>{if(!GLD||!GLD.pts.has(e.pointerId))return;const cv=GLD.cv,V=lmv(cv.dataset.k),G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0}),p=GLD.pts.get(e.pointerId),R=cv._R||200;
   if(GLD.pts.size===1){if(!GLD.moved&&Math.hypot(e.clientX-GLD.sx,e.clientY-GLD.sy)<5)return;GLD.moved=true;const dg=180/Math.PI/R;G.lon=((G.lon-(e.clientX-p.x)*dg+540)%360)-180;G.lat=Math.max(-80,Math.min(80,G.lat+(e.clientY-p.y)*dg));G.idle=0;cv.classList.add('drag')}
-  else if(GLD.pts.size===2){const o=[...GLD.pts.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d0>0&&d1>0)G.k=Math.max(.6,Math.min(2.4,G.k*d1/d0))}
+  else if(GLD.pts.size===2){const o=[...GLD.pts.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d0>0&&d1>0)glZoomAt(cv,G,d1/d0,(e.clientX+o.x)/2,(e.clientY+o.y)/2)}
   GLD.pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 const glEnd=e=>{if(!GLD||!GLD.pts.has(e.pointerId))return;const cv=GLD.cv;GLD.pts.delete(e.pointerId);
   if(GLD.pts.size===0){const tap=e.type==='pointerup'&&!GLD.moved;cv._drag=0;cv.classList.remove('drag');const m=cv.closest('.lmap');GLD=null;
@@ -4659,8 +4682,8 @@ const glEnd=e=>{if(!GLD||!GLD.pts.has(e.pointerId))return;const cv=GLD.cv;GLD.pt
 document.addEventListener('pointerup',glEnd);document.addEventListener('pointercancel',glEnd);
 /* Rueda del ratón = zoom (como el mapa plano). Con el globo ya alejado al mínimo y la rueda hacia abajo no se captura, para poder seguir bajando por la página. Doble clic acerca. */
 document.addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(!G)return;const dy=e.deltaY*(e.deltaMode===1?16:1);if(!dy)return;
-  if(!e.ctrlKey&&!e.metaKey&&dy>0&&G.k<=.601)return;e.preventDefault();G.k=Math.max(.6,Math.min(2.4,G.k*Math.exp(-dy*(e.ctrlKey?.0025:.0016))));G.idle=0},{passive:false});
-document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(G){G.k=Math.min(2.4,G.k*1.4);G.idle=0}});
+  if(!e.ctrlKey&&!e.metaKey&&dy>0&&G.k<=.601)return;e.preventDefault();glZoomAt(cv,G,Math.exp(-dy*(e.ctrlKey?.0025:.0016)),e.clientX,e.clientY)},{passive:false});
+document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.glc');if(!cv)return;const G=lmv(cv.dataset.k).gl;if(G)glZoomAt(cv,G,1.6,e.clientX,e.clientY)});
 /* ===== Carné de piloto: brillo holográfico que sigue al puntero y descarga como imagen ===== */
 /* Brillo + ligera inclinación solo con ratón (hover) y sin «reducir animaciones» */
 (function(){let on=null;const ok=()=>{try{return matchMedia('(hover:hover)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}};

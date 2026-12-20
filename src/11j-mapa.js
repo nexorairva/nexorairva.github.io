@@ -5,7 +5,7 @@ let lmD=null,lmHintT=0;
 function lmApply(el){const V=lmv(el.dataset.o),s=el.querySelector('svg');if(!s)return;s.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+lmH(V.w));s.style.setProperty('--k',V.w/360);s.classList.toggle('zm',V.w<359);lmTileSync(s,V)}
 function lmZoom(el,f,cx,cy){const V=lmv(el.dataset.o),r=el.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,u=V.x+fx*V.w,v=V.y+fy*lmH(V.w);V.w=Math.max(22,Math.min(360,V.w*f));V.x=u-fx*V.w;V.y=v-fy*lmH(V.w);lmClamp(V);lmApply(el)}
 function lmDraw(el){try{el.innerHTML=mapInner(JSON.parse(el.dataset.o))}catch(e){}}
-function lmSelect(el,id,center){const V=lmv(el.dataset.o);V.sel=id||null;if(id&&center&&lmGlobe(el.dataset.o)){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});G.lon=f.pos[1];G.lat=Math.max(-60,Math.min(60,f.pos[0]));G.idle=0}}else if(id){const f=liveFlights().find(x=>x.id===id);if(f)lmFit(V,f)}lmDraw(el)}
+function lmSelect(el,id,center){const V=lmv(el.dataset.o);V.sel=id||null;if(id&&center&&lmGlobe(el.dataset.o)){const f=liveFlights().find(x=>x.id===id);if(f&&f.pos){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});glFit(G,f)}}else if(id){const f=liveFlights().find(x=>x.id===id);if(f)lmFit(V,f)}lmDraw(el)}
 /* Encuadra origen, destino y avión del vuelo pulsado (con margen); si cruzan medio mundo, solo centra en el avión */
 function lmFit(V,f){const A=geo(f.from),B=geo(f.to),P=[f.pos||(A&&B?gcF(A,B)(f.pr):null)].filter(Boolean);if(!P.length)return;const pts=[px(P[0][0],P[0][1])];if(A)pts.push(px(A[0],A[1]));if(B)pts.push(px(B[0],B[1]));const xs=pts.map(z=>z[0]),ys=pts.map(z=>z[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),r=lmH(1);
   if(x1-x0>200){const p=pts[0];V.w=Math.min(V.w,90);V.x=p[0]-V.w/2;V.y=p[1]-lmH(V.w)/2;lmClamp(V);return}
@@ -33,7 +33,7 @@ document.addEventListener('keydown',e=>{const pl=e.target.closest&&e.target.clos
   else if(e.key==='Escape'){document.querySelectorAll('.lmap').forEach(el=>{if(lmv(el.dataset.o).sel)lmSelect(el,null)})}});
 Object.assign(A,{
  lmz:(id,el)=>{const m=el.closest('.lmap');if(!m)return;const V=lmv(m.dataset.o);
-   if(lmGlobe(m.dataset.o)){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});if(id==='reset'){G.lon=-20;G.lat=28;G.k=1}else G.k=Math.max(.6,Math.min(2.4,G.k*(id==='in'?1.25:.8)));G.idle=0;return}
+   if(lmGlobe(m.dataset.o)){const G=V.gl||(V.gl={lon:-20,lat:28,k:1,idle:0});if(id==='reset'){G.lon=-20;G.lat=28;G.k=1}else G.k=Math.max(.6,Math.min(GL_KMAX,G.k*(id==='in'?1.4:.71)));G.idle=0;return}
    if(id==='reset'){V.x=0;V.y=lmY0(360);V.w=360;lmClamp(V);lmApply(m)}else{const r=m.getBoundingClientRect();lmZoom(m,id==='in'?.5:2,r.left+r.width/2,r.top+r.height/2)}},
  lmmode:(id,el)=>{const m=el.closest('.lmap');if(!m)return;const on=id==='g';lmSetGlobe(m.dataset.o,on);m.classList.toggle('lmg',on);lmDraw(m)},
  lmclose:(id,el)=>{const m=el.closest('.lmap');if(m)lmSelect(m,null)},
