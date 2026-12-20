@@ -777,10 +777,10 @@ async function cloudPull(){const sb=CL.sb;
   const rows=await pullRows(sb);
   const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
-  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
-  try{const pa=await sb.rpc('nx_public_activity');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
-  try{const ph=await sb.rpc('nx_public_pilot_hours');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
-  try{const ps=await sb.rpc('nx_public_stats');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
+  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
+  try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
+  try{const ph=await sb.rpc('nx_public_pilot_hours');if(ph.error)dg('servidor','nx_public_pilot_hours: '+ph.error.message,'consulta pública');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
+  try{const ps=await sb.rpc('nx_public_stats');if(ps.error)dg('servidor','nx_public_stats: '+ps.error.message,'consulta pública');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
   const sess=S.session;
   try{S.ivchk={};if(CL.uid&&sess&&sess.staff){const ic=await fetchAll(()=>sb.from('ivao_check').select('log_id,state,our_mins,ivao_mins,note'));ic.forEach(x=>{S.ivchk[x.log_id]=x})}}catch(e){S.ivchk=S.ivchk||{}}   /* comprobación de vuelos con IVAO, solo staff (migración 041) */
   Object.keys(CAR).forEach(c=>{S[c]=[]});S.enroll={};S.delReq=[];S.revReq=[];
@@ -821,7 +821,7 @@ async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.
       const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
       const b=await sb.from('profile_private').upsert({id:p.uid,data:row.priv});if(b.error)throw b.error}
     cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p));
-  }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);try{await cloudPull();render()}catch(x){}}
+  }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);dg('guardado',m,'guardado en la nube');try{await cloudPull();render()}catch(x){}}
   finally{CL.busy=false;if(CL.dirty)cloudSaveSoon()}}
 /* «Recordarme»: con la casilla marcada la sesión se guarda en el dispositivo; sin marcar, solo hasta cerrar el navegador */
 const remGet=()=>{try{return localStorage.getItem('nx-rem')!=='0'}catch(e){return true}};
@@ -982,6 +982,26 @@ function ensureType(k){if(TYPES[k])return true;const c=ACAT.find(x=>x[0]===k);if
 function acInfo(k){if(TYPES[k])return TYPES[k];const c=ACAT.find(x=>x[0]===k);return c?{mf:c[1],n:c[2],r:c[3],v:c[4],seats:c[5]}:null}
 /* tipos elegibles como «aeronave propia»: los del catálogo OACI más los que añadió el staff; con nm, solo los que alcanzan la distancia */
 function acOwnKeys(nm){const o=new Set(Object.keys(TYPES));ACAT.forEach(c=>o.add(c[0]));return[...o].filter(k=>{const i=acInfo(k);return i&&(!nm||i.r*.9>=nm)}).sort()}
+/* ===== Diagnóstico: la web avisa a la base de datos de lo que le falla (migración 059) =====
+   Errores de la página, promesas rechazadas, imágenes/scripts que no cargan y guardados o consultas rechazados. Solo se envía el texto técnico del error,
+   la pantalla (sin parámetros), el código de piloto si hay sesión y el navegador resumido. Admin lo ve en Staff › Administración › Diagnóstico. */
+const DG={q:[],seen:new Set(),n:0,busy:false};
+const dgRoute=()=>{try{return (location.pathname+(location.hash||'').split('?')[0]).slice(0,120)}catch(e){return ''}};
+function dg(kind,msg,src){try{msg=String(msg==null?'':msg).replace(/\s+/g,' ').trim().slice(0,400);if(!msg||/^script error\.?$/i.test(msg)||/ResizeObserver loop/i.test(msg))return;
+  const k=kind+'|'+msg+'|'+(src||'');if(DG.seen.has(k)||DG.n>=40)return;DG.seen.add(k);DG.n++;DG.q.push([kind,msg,String(src||'').slice(0,300),dgRoute()]);dgFlush()}catch(e){}}
+async function dgFlush(){if(DG.busy||!DG.q.length)return;if(typeof CL==='undefined'||!CL.on||!CL.sb)return;DG.busy=true;
+  try{const ua=(navigator.userAgent||'').replace(/^Mozilla\/5\.0 /,'').slice(0,160),pid=(typeof S!=='undefined'&&S.session&&S.session.id)||'';
+    while(DG.q.length){const z=DG.q.shift(),r=await CL.sb.rpc('nx_diag_report',{p_kind:z[0],p_msg:z[1],p_src:z[2],p_route:z[3],p_pilot:pid,p_ua:ua});if(r.error){DG.q.length=0;break}}}catch(e){}
+  DG.busy=false}
+try{
+  window.addEventListener('error',ev=>{try{const el=ev.target;
+    if(el&&el!==window&&el.tagName){   /* recurso que no carga */
+      const u=el.currentSrc||el.src||el.href||'';if(!u||/^data:|^blob:/i.test(u)||!/^(IMG|SCRIPT|LINK|SOURCE)$/.test(el.tagName))return;
+      if(navigator.onLine===false)return;dg('recurso','No carga '+el.tagName.toLowerCase()+': '+u.slice(0,300),'recurso');return}
+    const f=ev.filename||'';if(f&&f.indexOf(location.origin)!==0)return;   /* errores de extensiones del navegador u otros orígenes */
+    dg('web',ev.message||(ev.error&&ev.error.message),f?(f.split('/').pop()+':'+ev.lineno):'')}catch(e){}},true);
+  window.addEventListener('unhandledrejection',ev=>{try{const r=ev.reason;dg('promesa',(r&&r.message)||String(r),'')}catch(e){}});
+  setInterval(dgFlush,10000)}catch(e){}
 /* Aeronaves con perfil en SimBrief (data/simbrief_aircraft_types.csv): [código OACI, nombre en SimBrief] */
 const SBT=[["A320","A320-200"],["B738","B737-800"],["A20N","A320-200N"],["GLEX","Global 6000"],["A359","A350-900"],["A321","A321-200"],["B77W","B777-300ER"],["B38M","B737 MAX 8"],["A21N","A321-200N"],["A388","A380-800"],["A319","A319-100"],["A333","A330-300"],["A35K","A350-1000"],["B752","B757-200"],["B77F","B777-F"],["A339","A330-900"],["B772","B777-200ER"],["B737","B737-700"],["BCS3","A220-300"],["A332","A330-200"],["B789","B787-9"],["B739","B737-900"],["A343","A340-300"],["AT76","ATR-72-600"],["FA8X","Falcon 8X"],["C750","Citation X"],["MD1F","MD-11F"],["C172","Cessna 172R"],["A346","A340-600"],["B77L","B777-200LR"],["B748","B747-8"],["B78X","B787-10"],["C700","Longitude"],["E175","ERJ-175"],["E190","ERJ-190"],["PC12","Pilatus PC12"],["B736","B737-600"],["E55P","Phenom 300"],["MD11","MD-11"],["C208","Cessna 208B"],["TBM9","TBM 900"],["C25C","Citation CJ4"],["C680","SOVEREIGN+"],["E195","ERJ-195"],["SF50","Vision JET"],["TBM8","TBM 850"],["CL60","Challenger 650"],["B788","B787-8"],["CRJ9","CRJ-900"],["DH8D","DHC8-402"],["B350","King AIR 350"],["B763","B767-300ER"],["H25B","Hawker 800XP"],["BBJ2","B737 BBJ2"],["B48F","B747-8F"],["BE58","Baron 58"],["F100","Fokker 100"],["CRJ7","CRJ-700"],["HDJT","Hondajet"],["A306","A300B4-600"],["A310","A310-304"],["AT46","ATR-42-600"],["B742","B747-200B"],["B744","B747-400"],["BBJ1","B737 BBJ"],["FA50","Falcon 50"],["DA62","Diamond DA62"],["PA24","Piper Comanche"],["A30F","A300F4-600R"],["B722","B727-200"],["E170","ERJ-170"],["P46T","Piper M500"],["BE36","Bonanza A36"],["LJ35","Learjet 35A"],["MD82","DC-9-82"],["B732","B737-200"],["CL35","Challenger 350"],["KODI","Kodiak 100"],["SR2T","Cirrus SR22T"],["B37M","B737 MAX 7"],["B39M","B737 MAX 9"],["B58T","Baron 58P"],["E145","ERJ-145LR"],["L101","L1011-500"],["P180","P.180 Avanti II"],["SR22","Cirrus SR22"],["A318","A318-100"],["A338","A330-800"],["B703","B707-320C"],["B74F","B747-400F"],["B75F","B757-200PF"],["B76F","B767-300F"],["BE20","King AIR 200"],["C25B","Citation CJ3"],["CRJ5","CRJ-550"],["DA42","Diamond DA42"],["DC3","Douglas DC-3"],["GLF4","GLF.IV-SP"],["GLF6","GLF.VI G650"],["MD88","MD-88"],["PC24","Pilatus PC24"],["B60T","Turbine Duke"],["B733","B737-300"],["BE9L","King AIR C90B"],["C182","Cessna 182T"],["C414","Cessna 414AW"],["F70","Fokker 70"],["RJ1H","Avro RJ100"],["SF34","Saab 340B"],["AEST","Aerostar 600"],["C17","C-17A Globemaster"],["C30J","C-130J Super Hercules"],["DC6","Douglas DC-6"],["DHC6","Twin Otter"],["MD83","DC-9-83"],["B463","BAE 146-300"],["B753","B757-300"],["BT36","Bonanza B36TC"],["E19L","Lineage 1000"],["T154","TU-154B2"],["B36T","Bonanza B36TP"],["B712","B717-200"],["B721","B727-100"],["B762","B767-200ER"],["B764","B767-400ER"],["BE6G","Grand Duke"],["C25A","Citation CJ2"],["CRJX","CRJ-1000"],["DA40","Diamond DA40"],["DA4N","Diamond DA40 NG"],["DC10","DC-10-30"],["FA7X","Falcon 7X"],["PA34","Piper Seneca"],["R722","B727-200 Super 27"],["RJ85","Avro RJ85"],["STAR","Starship 2000A"],["A225","Antonov AN-225"],["A3ST","A300F4-608ST"],["AC11","Commander 114"],["AT72","ATR-72-201"],["AT75","ATR-72-500"],["B461","BAE 146-100"],["B462","BAE 146-200"],["B734","B737-400"],["BE60","Duke B60"],["C310","Cessna 310R"],["C404","C404 Titan"],["C510","C510 Mustang"],["C919","C919-100"],["CRJ2","CRJ-200"],["DH8C","DHC8-311"],["E13L","Legacy 600"],["E50P","Phenom 100"],["M600","Piper M600"],["P212","Tecnam P2012"],["PA31","Piper Chieftain"],["R182","Cessna 182RG"],["SH33","Short 330"],["SW4","Metroliner"],["YS11","Namc YS-11"],["A30B","A300B4-200"],["A342","A340-200"],["A345","A340-500"],["AC1T","Commander 114 TN"],["AT45","ATR-42-500"],["B190","B1900D"],["B735","B737-500"],["BCS1","A220-100"],["BE24","Beechcraft C24R"],["C160","Transall C-160"],["C337","Cessna 337H"],["C525","Citation CJ1/M2"],["C550","Citation II"],["C56X","Citation 560 XLS+"],["C68A","Latitude"],["CL30","Challenger 300"],["CONS","L-1049G"],["DH8A","DHC8-102"],["DH8B","DHC8-200"],["DHC2","Beaver"],["DHC7","Dash 7"],["E135","ERJ-135LR"],["EA50","Eclipse 550"],["F406","Cessna F406"],["F50","Fokker F50"],["GA8C","GLF.VIII G800"],["JS41","BAE JS-41"],["LJ25","Learjet 25"],["LJ45","Learjet 45"],["MD90","MD-90-30"],["MU2","MU-2B-60"],["P06T","Tecnam P2006T"],["P18E","P.180 Avanti EVO"],["PA44","Piper Seminole"],["RJ70","Avro RJ70"],["SH36","Short 360"],["T134","TU-134A-3"],["AT43","ATR-42-300"],["AT73","ATR-72-211"],["BBJ3","B737 BBJ3"],["CONI","L-049"],["DC85","DC-8-55"],["DC86","DC-8-63"],["DC91","DC-9-15"],["DC93","DC-9-32"],["E140","ERJ-140LR"],["EVAL","Eviation Alice"],["IL18","Ilyushin IL-18D"],["PAY3","Piper Cheyenne III"]];
 /* ===== Categorías de aeronave para exigir en tours y eventos =====
@@ -4933,6 +4953,8 @@ function fpTick(now){if(!FP||!$('#fpsvg')){FP=null;return}
   FP.last=now;fpSet(FP.prog);requestAnimationFrame(fpTick)}
 function fpBtn(){const b=$('#fpbp');if(b&&FP)b.textContent=(FP.playing?'⏸ ':'▶ ')+(FP.playing?t('Pausa','Pause'):t('Reproducir','Play'))}
 Object.assign(A,{
+  fpshare:async()=>{if(!FP)return;const e=FP.e;try{const b=await fpCard(e),f=new File([b],'NEXORA-AIR-'+String(e.cs||e.no||'vuelo').replace(/[^\w-]+/g,'')+'.png',{type:'image/png'}),tx=t('Mi vuelo ','My flight ')+(e.cs||e.no||'')+' · '+icaoOf(e.from)+' → '+icaoOf(e.to)+' · NEXORA AIR';
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:tx,title:'NEXORA AIR'});else await navigator.share({text:tx,url:'https://nexoraair.com'})}catch(x){if(x&&x.name!=='AbortError')toast(t('No se pudo compartir; descarga la tarjeta.','Could not share; download the card instead.'))}},
   fpl:id=>fpOpen(id),
   fpplay:()=>{if(!FP)return;if(FP.prog>=1)FP.prog=0;FP.playing=!FP.playing;FP.last=0;fpBtn()},
   fprestart:()=>{if(!FP)return;FP.prog=0;FP.playing=true;FP.last=0;fpBtn()},
@@ -4990,6 +5012,46 @@ const lfActive=()=>{const n=Date.now();return LF_PULSES.filter(z=>n-z.t<LF_PULSE
 function lfPulseSvg(){const L=lfActive();if(!L.length)return '';let g='';const n=Date.now();
   L.forEach(z=>{const A=geo(z.ap);if(!A)return;const p=px(A[0],A[1]),age=(n-z.t)/1000;
     for(let i=0;i<3;i++){const d=age-i*.7;if(d<0||d>2.4)continue;g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1" class="wv'+(z.k==='arr'?' arr':'')+'" style="animation-delay:-'+d.toFixed(2)+'s"/>'}});return g}
+/* ===== Staff › Administración › Diagnóstico (solo Admin; migración 059) =====
+   Lista agrupada de todo lo que falla en la web y en el servidor, con estado (abierto / resuelto / ignorado), estado en vivo de las redes
+   y un informe en texto para copiar y pasar tal cual. Un error resuelto que vuelve a ocurrir se reabre solo. */
+const DGK={web:['Error de la página','Page error'],promesa:['Operación fallida','Failed operation'],recurso:['No carga un archivo','File not loading'],guardado:['Guardado rechazado','Save rejected'],servidor:['Servidor','Server'],'servidor-http':['Aviso saliente (Discord…)','Outgoing call (Discord…)']};
+const dgKind=k=>DGK[k]?t(DGK[k][0],DGK[k][1]):esc(k);
+async function dgLoad(st){if(!CL.on||!CL.sb){ui.dgD={off:1};render();return}
+  ui.dgBusy=true;if(st)ui.dgSt=st;
+  try{const r=await CL.sb.rpc('nx_diag_list',{p_status:ui.dgSt||'open'});
+    if(r.error)ui.dgD={err:/function|does not exist|schema cache/i.test(r.error.message)?'mig':r.error.message};else ui.dgD=r.data}
+  catch(e){ui.dgD={err:(e&&e.message)||String(e)}}
+  ui.dgBusy=false;if(/s-diagnostico/.test(location.hash))render()}
+function vSDiag(){if(!ui.dgD&&!ui.dgBusy)setTimeout(()=>dgLoad(),0);const d=ui.dgD,st=ui.dgSt||'open';
+  const act=btn('↻ '+t('Actualizar','Refresh'),'dgref','','sm')+btn('⧉ '+t('Copiar informe','Copy report'),'dgcopy','','sm')+btn(t('Limpiar resueltos','Clear resolved'),'dgpurge','','sm');
+  const hd=head(t('Diagnóstico','Diagnostics'),t('Todo lo que falla en la web y en el servidor, agrupado por error. Marca cada uno como resuelto cuando lo corrijas: si vuelve a ocurrir, se reabre solo.','Everything that fails on the site and on the server, grouped by error. Mark each as resolved once fixed: if it happens again it reopens by itself.'),'<div style="display:flex;gap:8px;flex-wrap:wrap">'+act+'</div>');
+  if(!d)return hd+card(t('Diagnóstico','Diagnostics'),'<p class="pad muted">'+t('Cargando…','Loading…')+'</p>');
+  if(d.off)return hd+card(t('Sin conexión a la base de datos','No database connection'),'<p class="pad muted">'+t('El diagnóstico solo funciona con la base de datos conectada.','Diagnostics only work with the database connected.')+'</p>');
+  if(d.err)return hd+card(t('No se pudo cargar','Could not load'),'<p class="pad">'+(d.err==='mig'?t('Falta ejecutar la migración <b>059_diagnostico.sql</b> en Supabase → SQL Editor.','The migration <b>059_diagnostico.sql</b> has not been run in Supabase → SQL Editor yet.'):esc(d.err))+'</p>');
+  const C=d.counts||{},tabs='<div class="tabs" role="tablist">'+[['open',t('Abiertos','Open')],['done',t('Resueltos','Resolved')],['ignored',t('Ignorados','Ignored')],['all',t('Todos','All')]].map(z=>'<button type="button" class="btn sm'+(st===z[0]?' pri':'')+'" data-a="dgtab" data-id="'+z[0]+'">'+z[1]+(z[0]==='all'?'':' · '+(C[z[0]]||0))+'</button>').join(' ')+'</div>';
+  const now=Date.now(),L=(d.live||[]).map(x=>{const age=x.ts?now-Date.parse(x.ts):0,stale=x.enabled&&age>5*60000;return[`<b>${esc(x.plat)}</b>`,x.ts?fdt(Date.parse(x.ts)):'—',x.http==null?'—':String(x.http),x.err?pill(esc(x.err).slice(0,120),'bad'):stale?pill(t('Sin actualizar desde hace '+Math.round(age/60000)+' min','No update for '+Math.round(age/60000)+' min'),'warn'):pill(t('Correcto','OK'),'good')]}),
+    ig=(S.intg||[]).filter(x=>x.st==='Con error').map(x=>[`<b>${esc(x.n)}</b>`,esc(x.k||''),'—',pill(t('Integración con error','Integration with error'),'bad')]);
+  const live=card(t('Estado en vivo','Live status'),tbl([t('Origen','Source'),t('Última lectura','Last read'),'HTTP',t('Estado','Status')],L.concat(ig),t('Sin datos de las redes todavía.','No network data yet.')));
+  const R=d.rows||[],body=card((st==='all'?t('Todos','All'):st==='open'?t('Abiertos','Open'):st==='done'?t('Resueltos','Resolved'):t('Ignorados','Ignored'))+' · '+R.length,tbl([t('Tipo','Type'),t('Qué pasa','What happens'),t('Dónde','Where'),'>'+t('Veces','Times'),t('Última vez','Last time'),t('Quién','Who'),''],
+    R.map(r=>[pill(dgKind(r.kind),r.kind.indexOf('servidor')===0||r.kind==='guardado'?'bad':'warn')+(r.reopened?'<div class="muted">↺ '+t('reabierto','reopened')+' ×'+r.reopened+'</div>':''),
+      `<span style="word-break:break-word">${esc(r.msg)}</span>${r.src?`<div class="muted mono" style="word-break:break-all">${esc(r.src)}</div>`:''}`,
+      `<span class="mono">${esc(r.route||'—')}</span>`,'>'+r.n,fdt(Date.parse(r.last_at))+`<div class="muted">${t('desde','since')} ${fd(Date.parse(r.first_at))}</div>`,
+      r.pilot?`<span class="mono">${esc(r.pilot)}</span>`:'—',
+      r.status==='open'?btn(t('Resuelto','Resolved'),'dgset',r.id+'|done','sm')+' '+btn(t('Ignorar','Ignore'),'dgset',r.id+'|ignored','sm'):btn(t('Reabrir','Reopen'),'dgset',r.id+'|open','sm')]),
+    t('No hay nada en esta lista. Todo en orden.','Nothing in this list. All good.')));
+  return hd+live+tabs+body}
+function dgReport(){const d=ui.dgD;if(!d||!d.rows)return '';const o=d.rows.filter(r=>r.status==='open');
+  return 'DIAGNÓSTICO NEXORA AIR · '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC\nAbiertos: '+o.length+'\n\n'+o.map((r,i)=>(i+1)+'. ['+r.kind+'] '+r.msg+(r.src?'\n   origen: '+r.src:'')+'\n   pantalla: '+(r.route||'—')+' · veces: '+r.n+' · última: '+r.last_at+(r.pilot?' · piloto: '+r.pilot:'')+(r.ua?'\n   navegador: '+r.ua:'')).join('\n\n')}
+Object.assign(A,{
+  dgref:()=>dgLoad(),
+  dgtab:id=>{if(['open','done','ignored','all'].includes(id))dgLoad(id)},
+  dgset:async v=>{if(!isAdmin(me()))return;const[id,st]=String(v).split('|');if(!/^\d+$/.test(id)||!['open','done','ignored'].includes(st))return;
+    const r=await CL.sb.rpc('nx_diag_set',{p_id:+id,p_status:st});if(r.error)return toast(r.error.message);dgLoad()},
+  dgpurge:async()=>{if(!isAdmin(me()))return;const r=await CL.sb.rpc('nx_diag_set',{p_id:0,p_status:'purge'});if(r.error)return toast(r.error.message);toast(t('Resueltos e ignorados antiguos eliminados','Old resolved and ignored items removed'));dgLoad()},
+  dgcopy:async()=>{const x=dgReport();if(!x)return;try{await navigator.clipboard.writeText(x);toast(t('Informe copiado','Report copied'))}catch(e){const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(t('Informe copiado','Report copied'))}catch(_){toast(t('No se pudo copiar','Could not copy'))}a.remove()}}
+});
+STF['s-diagnostico']=vSDiag;SPERM['s-diagnostico']='admin';TABL['s-diagnostico']=['Diagnóstico','Diagnostics'];sgAdd('s-marca','s-diagnostico');
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();

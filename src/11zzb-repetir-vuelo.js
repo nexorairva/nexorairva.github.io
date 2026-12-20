@@ -51,6 +51,8 @@ function fpTick(now){if(!FP||!$('#fpsvg')){FP=null;return}
   FP.last=now;fpSet(FP.prog);requestAnimationFrame(fpTick)}
 function fpBtn(){const b=$('#fpbp');if(b&&FP)b.textContent=(FP.playing?'⏸ ':'▶ ')+(FP.playing?t('Pausa','Pause'):t('Reproducir','Play'))}
 Object.assign(A,{
+  fpshare:async()=>{if(!FP)return;const e=FP.e;try{const b=await fpCard(e),f=new File([b],'NEXORA-AIR-'+String(e.cs||e.no||'vuelo').replace(/[^\w-]+/g,'')+'.png',{type:'image/png'}),tx=t('Mi vuelo ','My flight ')+(e.cs||e.no||'')+' · '+icaoOf(e.from)+' → '+icaoOf(e.to)+' · NEXORA AIR';
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:tx,title:'NEXORA AIR'});else await navigator.share({text:tx,url:'https://nexoraair.com'})}catch(x){if(x&&x.name!=='AbortError')toast(t('No se pudo compartir; descarga la tarjeta.','Could not share; download the card instead.'))}},
   fpl:id=>fpOpen(id),
   fpplay:()=>{if(!FP)return;if(FP.prog>=1)FP.prog=0;FP.playing=!FP.playing;FP.last=0;fpBtn()},
   fprestart:()=>{if(!FP)return;FP.prog=0;FP.playing=true;FP.last=0;fpBtn()},
