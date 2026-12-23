@@ -5,7 +5,7 @@ const nwUrg=n=>{if(!n||!n.urg||!n.ut)return false;const h=nwDay();return (n.uf||
 const nwSort=l=>l.map((n,i)=>[n,i]).sort((a,b)=>(nwUrg(b[0])?1:0)-(nwUrg(a[0])?1:0)||a[1]-b[1]).map(x=>x[0]);
 const nwDmy=s=>String(s||'').split('-').reverse().join('/');
 const nwTag=n=>nwUrg(n)?`<span class="urgtag"><i></i>${t('Última hora','Breaking news')}</span>`:'';
-const nwStaffMark=n=>{const h=nwDay();return nwUrg(n)?`<span class="urgtag"><i></i>${t('Última hora hasta ','Breaking until ')}${nwDmy(n.ut)}</span>`:`<span class="muted">(${(n.uf||'')>h?t('Última hora desde ','Breaking from ')+nwDmy(n.uf):t('Última hora terminada','Breaking ended')})</span>`};
+const nwStaffMark=n=>{const h=nwDay();return nwUrg(n)?`<span class="urgtag st"><i></i>${t('Última hora hasta ','Breaking until ')}${nwDmy(n.ut)}</span>`:`<span class="muted">(${(n.uf||'')>h?t('Última hora desde ','Breaking from ')+nwDmy(n.uf):t('Última hora terminada','Breaking ended')})</span>`};
 const nwFormFields=e=>`<label class="full" style="flex-direction:row;align-items:center;gap:8px"><input id="nnw-urg" type="checkbox" name="urg" ${e&&e.urg?'checked':''}> ${t('Última hora: resaltar esta noticia en Noticias entre las fechas que elijas','Breaking news: highlight this item in News between the dates you choose')}</label><label>${t('Resaltar desde','Highlight from')}<input id="nnw-uf" type="date" name="uf" value="${esc((e&&e.uf)||nwDay())}"></label><label>${t('Hasta (inclusive)','Until (inclusive)')}<input id="nnw-ut" type="date" name="ut" value="${esc((e&&e.ut)||nwDay(7))}"></label>`;
 function nwRead(d){
   if(!d.get('urg'))return{urg:0,uf:undefined,ut:undefined};
