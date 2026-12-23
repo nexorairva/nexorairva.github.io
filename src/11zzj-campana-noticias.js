@@ -1,23 +1,29 @@
 /* Avisos de noticias a los pilotos:
-   1) Campana: las noticias marcadas «Importante» o «Última hora» generan UNA notificación para cada piloto que pueda verlas (marca n.bell dentro de la noticia).
-      La crea el primer miembro del staff con permiso de Noticias que tenga la web abierta (al publicar/editar y, si no, en el repaso de cada minuto).
+   1) Campana: las noticias marcadas «Importante» o «Última hora» generan UNA notificación en la campana de cada piloto que pueda verlas (la crea su propio navegador).
    2) Punto de «no leído» en el menú del portal (Noticias) hasta que el piloto abre Noticias. Se recuerda en este navegador (sin tocar la base de datos). */
 const nwVisible=(n,p)=>n.aud==='public'||n.aud==='internal'||(((S.groups||[]).find(g=>g.n===n.aud)||{m:[]}).m||[]).includes(p.id);
-function nwBell(){
+/* Cada piloto genera SU PROPIA notificación en su navegador (así no depende del staff, no se repite y no choca con los permisos de la base de datos).
+   Se recuerda qué noticias ya avisó en este navegador; al leerla (se borra) no vuelve a salir. */
+const nwBellK=p=>'nx-nwbell-'+p.id;
+function nwBellSelf(){
   try{
-    if(!S.session||typeof can!=='function'||!can('noticias'))return;
-    let ch=0;
-    for(const n of (S.news||[])){
-      if(n.bell!==undefined||!(nwImp(n)||nwUrg(n)))continue;
-      const urg=nwUrg(n),es=(urg?'ÚLTIMA HORA: ':'Noticia importante: ')+n.n,en=(urg?'BREAKING: ':'Important news: ')+n.n,ts=Date.now();
-      (S.pilots||[]).forEach(p=>{if(p.sys||p.status!=='Active'||!nwVisible(n,p))return;S.notes.push({id:uid('N'),to:p.id,text:es,en,ts,read:false})});
-      n.bell=1;ch=1;
-    }
-    if(ch){save();if(typeof render==='function')render()}
+    const p=me();if(!p||p.status!=='Active'||!S.notes)return;
+    let got=[];try{got=JSON.parse(localStorage.getItem(nwBellK(p))||'[]')}catch(e){}
+    const set=new Set(got);let ch=0;
+    /* limpieza de las notificaciones repetidas que creó la versión anterior (texto igual, sin marca): se deja una sola */
+    const seenT=new Set(),keep=[];
+    S.notes.forEach(x=>{if(x.to===p.id&&!x.nw&&/^(ÚLTIMA HORA|Noticia importante): /.test(x.text||'')){if(seenT.has(x.text)){ch=1;return}seenT.add(x.text)}keep.push(x)});
+    if(ch)S.notes=keep;
+    (S.news||[]).forEach(n=>{
+      if(!(nwImp(n)||nwUrg(n))||!nwVisible(n,p)||set.has(n.id))return;
+      const urg=nwUrg(n),es=(urg?'ÚLTIMA HORA: ':'Noticia importante: ')+n.n,en=(urg?'BREAKING: ':'Important news: ')+n.n;
+      set.add(n.id);ch=1;
+      if(!S.notes.some(x=>x.to===p.id&&x.text===es))S.notes.push({id:uid('N'),to:p.id,text:es,en,ts:Date.now(),read:false,nw:n.id});   /* si ya había una de la versión anterior, no se duplica */
+    });
+    if(ch){try{localStorage.setItem(nwBellK(p),JSON.stringify([...set].slice(-200)))}catch(e){}save();if(typeof render==='function')render()}
   }catch(e){}
 }
-{const o=F.nnw;F.nnw=function(){const r=o.apply(this,arguments);setTimeout(nwBell,300);return r}}
-setInterval(()=>{if(!document.hidden)nwBell()},60000);setTimeout(nwBell,7000);
+setInterval(()=>{if(!document.hidden)nwBellSelf()},15000);setTimeout(nwBellSelf,4000);
 /* punto de no leído en el menú */
 const nwSeenK=p=>'nx-nwseen-'+p.id;
 function nwUnread(){
