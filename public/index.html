@@ -5426,7 +5426,7 @@ function xmGlobeDraw(X,pr,R,pass){try{
 /* Navidad (extra): adornos y nieve sobre las pestañas, muñeco de nieve y villancicos sintetizados (Web Audio, sin archivos).
    Se activan/desactivan en la misma tarjeta de Staff (S.brand.xmas: deco, man, carol, vol). Los villancicos son melodías tradicionales
    de dominio público (Jingle Bells, We Wish You a Merry Christmas, Noche de paz) y solo suenan tras el primer clic/toque/tecla del visitante,
-   porque los navegadores no permiten audio automático. Icono 🔔 para silenciar (se recuerda en este navegador). */
+   porque los navegadores no permiten audio automático. Icono 🔊/🔇 para silenciar (se recuerda en este navegador). */
 const XMD_CSS='.xm-d .nav a,.xm-d .tabs a,.xm-d .seg>*{position:relative}'+
 '.xm-d .nav a::before,.xm-d .tabs a::before,.xm-d .seg>*::before{content:"";position:absolute;left:12%;right:12%;top:0;height:7px;pointer-events:none;border-radius:0 0 9px 9px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));background:radial-gradient(circle at 10% 0,#fff 0 3.2px,transparent 3.7px),radial-gradient(circle at 38% 0,#fff 0 4.4px,transparent 4.9px),radial-gradient(circle at 66% 0,#fff 0 3.4px,transparent 3.9px),radial-gradient(circle at 92% 0,#fff 0 3.8px,transparent 4.3px),linear-gradient(#fff,#fff) top/100% 2.5px no-repeat}'+
 '.xm-d .nav a::after,.xm-d .tabs a::after,.xm-d .seg>*::after{content:"";position:absolute;top:5px;right:4px;width:7px;height:7px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff9 0 1.2px,transparent 1.6px),#e8372c;box-shadow:0 0 5px #e8372c99}'+
@@ -5477,27 +5477,33 @@ const XMS=[
  {u:.2,n:'D4:2 G4:2 G4:1 A4:1 G4:1 Fs4:1 E4:2 E4:2 E4:2 A4:2 A4:1 B4:1 A4:1 G4:1 Fs4:2 D4:2 D4:2 B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 E4:2 D4:1 D4:1 E4:2 A4:2 Fs4:2 G4:6'},
  /* Noche de paz / Silent Night */
  {u:.3,n:'G4:3 A4:1 G4:2 E4:6 G4:3 A4:1 G4:2 E4:6 D5:4 D5:2 B4:6 C5:4 C5:2 G4:6 A4:4 A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 A4:4 A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 D5:4 D5:2 F5:3 D5:1 B4:2 C5:6 E5:6 C5:2 G4:2 E4:2 G4:3 F4:1 D4:2 C4:9'}];
-let xmAC=null,xmGain=null,xmSong=0,xmTm=0,xmArmed=false;
+let xmAC=null,xmSG=null,xmEnd=0,xmPoll=0,xmSong=0,xmArmed=false;
 const xmMuted=()=>{try{return localStorage.getItem('nx-xm-mute')==='1'}catch(e){return false}};
-function xmBell(f,t0,dur,g){const o=xmAC.createOscillator(),o2=xmAC.createOscillator(),e=xmAC.createGain();
+function xmBell(dst,f,t0,dur,g){const o=xmAC.createOscillator(),o2=xmAC.createOscillator(),e=xmAC.createGain();
   o.type='sine';o.frequency.value=f;o2.type='triangle';o2.frequency.value=f*2.01;
   e.gain.setValueAtTime(0,t0);e.gain.linearRampToValueAtTime(g,t0+.012);e.gain.exponentialRampToValueAtTime(g*.35,t0+dur*.5);e.gain.exponentialRampToValueAtTime(.0008,t0+dur+.5);
-  o.connect(e);o2.connect(e);e.connect(xmGain);o.start(t0);o2.start(t0);o.stop(t0+dur+.6);o2.stop(t0+dur+.6)}
-function xmPlayNext(){
-  clearTimeout(xmTm);
+  o.connect(e);o2.connect(e);e.connect(dst);o.start(t0);o2.start(t0);o.stop(t0+dur+.6);o2.stop(t0+dur+.6)}
+/* Corta de golpe lo que esté sonando (cada villancico tiene su propio nodo de volumen) */
+function xmKill(){if(xmSG){try{xmSG.disconnect()}catch(e){}xmSG=null}xmEnd=0}
+/* Un único reloj, el del propio audio: el siguiente villancico solo empieza cuando el anterior (y su pausa) han terminado, y si el audio se pausa, la cuenta también */
+function xmTick(){
   const c=xmCfg();
-  if(!xmAC||!xmActive()||!c.carol||xmMuted()){return}
-  xmGain.gain.value=(+c.vol||40)/100*.5;
-  const S0=XMS[xmSong%XMS.length];xmSong++;let t0=xmAC.currentTime+.15,tot=0;
-  S0.n.split(' ').forEach(x=>{const[k,d]=x.split(':'),n=XMN[k.replace('#','s')],u=+d*S0.u;if(n){xmBell(n,t0+tot,Math.max(u*1.6,.5),.5)}tot+=u});
-  xmTm=setTimeout(xmPlayNext,(tot+6)*1000);
-}
+  if(!xmAC)return;
+  if(!xmActive()||!c.carol||xmMuted()){xmKill();return}
+  if(xmAC.state!=='running')return;
+  if(xmSG)xmSG.gain.value=(+c.vol||40)/100*.5;
+  if(xmAC.currentTime<xmEnd)return;
+  const S0=XMS[xmSong%XMS.length];xmSong++;let t0=xmAC.currentTime+.2,tot=0;
+  xmSG=xmAC.createGain();xmSG.gain.value=(+c.vol||40)/100*.5;xmSG.connect(xmAC.destination);
+  S0.n.split(' ').forEach(x=>{const[k,d]=x.split(':'),n=XMN[k.replace('#','s')],u=+d*S0.u;if(n)xmBell(xmSG,n,t0+tot,Math.max(u*1.6,.5),.5);tot+=u});
+  xmEnd=t0+tot+6}
 function xmSndStart(){
   try{const c=xmCfg();if(!c.carol||!xmActive()||xmMuted())return;
-    if(!xmAC){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;xmAC=new AC();xmGain=xmAC.createGain();xmGain.connect(xmAC.destination)}
+    if(!xmAC){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;xmAC=new AC()}
     if(xmAC.state==='suspended')xmAC.resume();
-    if(!xmTm)xmPlayNext()}catch(e){}}
-function xmSndStop(){clearTimeout(xmTm);xmTm=0;if(xmAC&&xmAC.state==='running')xmAC.suspend()}
+    if(!xmPoll)xmPoll=setInterval(xmTick,400);
+    xmTick()}catch(e){}}
+function xmSndStop(){xmKill();if(xmAC&&xmAC.state==='running')xmAC.suspend()}
 function xmArm(){if(xmArmed)return;xmArmed=true;const go=()=>{['pointerdown','keydown','touchend'].forEach(e=>removeEventListener(e,go,true));xmArmed=false;xmSndStart()};['pointerdown','keydown','touchend'].forEach(e=>addEventListener(e,go,true))}
 document.addEventListener('visibilitychange',()=>{if(!xmAC)return;if(document.hidden)xmAC.suspend();else if(xmCfg().carol&&xmActive()&&!xmMuted())xmAC.resume()});
 function xmExtra(){try{
@@ -5512,9 +5518,9 @@ function xmExtra(){try{
     if(!b){b=document.createElement('button');b.id='xm-snd';b.type='button';document.body.appendChild(b);
       b.addEventListener('click',e=>{e.stopPropagation();const mu=!xmMuted();try{localStorage.setItem('nx-xm-mute',mu?'1':'0')}catch(x){}
         if(mu)xmSndStop();else{if(xmAC&&xmAC.state==='suspended')xmAC.resume();xmSndStart()}xmExtra()})}
-    const mu=xmMuted();b.textContent=mu?'🔕':'🔔';b.className=mu?'off':'';b.title=mu?t('Activar villancicos','Turn carols on'):t('Silenciar villancicos','Mute carols');b.setAttribute('aria-label',b.title);
-    if(!xmAC&&!mu)xmArm();else if(xmAC&&!xmTm&&!mu)xmSndStart();
-  }else{if(b)b.remove();if(xmTm)xmSndStop()}
+    const mu=xmMuted();b.textContent=mu?'🔇':'🔊';b.className=mu?'off':'';b.title=mu?t('Activar villancicos','Turn carols on'):t('Silenciar villancicos','Mute carols');b.setAttribute('aria-label',b.title);
+    if(!xmAC&&!mu)xmArm();else if(xmAC&&!mu)xmSndStart();
+  }else{if(b)b.remove();xmKill()}
 }catch(e){}}
 {const a0=xmApply;xmApply=function(){a0.apply(this,arguments);xmExtra()}}
 setInterval(xmExtra,30000);setTimeout(xmExtra,1600);
