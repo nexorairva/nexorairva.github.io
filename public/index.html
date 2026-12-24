@@ -5360,7 +5360,7 @@ function xmApply(){
     if(c.msg&&!sessionStorage.getItem('nx-xm-x')){
       if(!m){m=document.createElement('div');m.id='xm-msg';m.setAttribute('role','status');document.body.appendChild(m);
         m.addEventListener('click',e=>{if(e.target.closest('button')){try{sessionStorage.setItem('nx-xm-x','1')}catch(x){}m.remove()}});
-        clearTimeout(xmHide);xmHide=setTimeout(()=>{const q=document.getElementById('xm-msg');if(q){q.style.opacity='0';setTimeout(()=>q.remove(),700)}},30000)}
+        clearTimeout(xmHide);xmHide=setTimeout(()=>{const q=document.getElementById('xm-msg');if(q){try{sessionStorage.setItem('nx-xm-x','1')}catch(x){}q.style.opacity='0';setTimeout(()=>q.remove(),700)}},30000)}
       const h='<b class="xmi">🎄</b><span>'+esc(xmText())+'</span><b class="xmi">✨</b><button type="button" aria-label="'+t('Cerrar','Close')+'">×</button>';if(m.innerHTML!==h)m.innerHTML=h;
     }else if(m)m.remove();
   }catch(e){}
