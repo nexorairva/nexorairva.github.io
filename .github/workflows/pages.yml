@@ -24,9 +24,10 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          CARTO_KEY: ${{ vars.CARTO_KEY }}
         run: |
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            printf 'window.NX_CFG = { supabaseUrl: "%s", anonKey: "%s" };\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > public/config.js
+            printf 'window.NX_CFG = { supabaseUrl: "%s", anonKey: "%s", cartoKey: "%s" };\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" "$CARTO_KEY" > public/config.js
             echo "Modo nube activado"
           else
             echo "Sin variables de Supabase: modo demostración"
