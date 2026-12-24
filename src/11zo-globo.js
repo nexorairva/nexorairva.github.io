@@ -157,6 +157,7 @@ function glDraw(cv,dt){
     for(let i=0;i<3;i++){const d=age-i*.7;if(d<0||d>2.4)continue;const u=d/2.4;X.strokeStyle=(z.k==='arr'?'rgba(125,211,252,':'rgba(190,255,120,')+(.85*(1-u)).toFixed(2)+')';X.lineWidth=2*(1-u)+.5;X.beginPath();X.arc(q[0],q[1],4+34*u,0,7);X.stroke()}});   /* ondas de despegue/llegada */
   X.restore();
   fxGlobeDraw(X,pr,R,CX,CY);   /* cohetes y ovnis ocasionales */
+  if(typeof xmGlobeDraw==='function')xmGlobeDraw(X,pr,R,o.pass);   /* Papá Noel y Reyes Magos (Navidad) */
   X.strokeStyle='rgba(160,255,120,.42)';X.lineWidth=1.4;X.beginPath();X.arc(CX,CY,R,0,7);X.stroke();
   glSky(X,cv,tmS,dt,w,h,CX,CY,R,true);   /* satélites por delante de la Tierra */
   cv._hits=hits}

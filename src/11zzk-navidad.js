@@ -1,7 +1,7 @@
 /* Decoración de Navidad (nieve, luces y mensaje). Se controla desde Staff › Configuración de la página (solo admin):
    S.brand.xmas = {mode:'auto'|'on'|'off', from, to, snow, lights, msg, text}. En «auto» se ve entre las dos fechas y desaparece sola.
    Sin cambios de esquema (S.brand ya se sincroniza). Respeta «reducir movimiento» (sin nieve) y se detiene con la pestaña oculta. */
-const XM0={mode:'auto',from:'2026-12-24',to:'2027-01-06',snow:1,lights:1,msg:1,text:'',santa:1,sf:'2026-12-24',st:'2026-12-25',kings:1,kf:'2027-01-05',kt:'2027-01-06'};
+const XM0={mode:'auto',from:'2026-12-24',to:'2027-01-06',snow:1,lights:1,msg:1,text:'',santa:1,sf:'2026-12-24',st:'2026-12-25',kings:1,kf:'2027-01-05',kt:'2027-01-06',deco:1,man:1,carol:0,vol:40};
 const xmCfg=()=>Object.assign({},XM0,(S.brand&&S.brand.xmas)||{});
 const xmActive=()=>{const c=xmCfg();if(window.__xmPrev&&Date.now()<window.__xmPrev)return true;if(c.mode==='on')return true;if(c.mode==='off')return false;const h=nwDay();return c.from<=h&&h<=c.to};
 const xmText=()=>xmCfg().text||t('Felices fiestas, de parte de NEXORA AIR','Happy holidays from NEXORA AIR');
@@ -46,8 +46,8 @@ function xmApply(){
     if(c.msg&&!sessionStorage.getItem('nx-xm-x')){
       if(!m){m=document.createElement('div');m.id='xm-msg';m.setAttribute('role','status');document.body.appendChild(m);
         m.addEventListener('click',e=>{if(e.target.closest('button')){try{sessionStorage.setItem('nx-xm-x','1')}catch(x){}m.remove()}});
-        clearTimeout(xmHide);xmHide=setTimeout(()=>{const q=document.getElementById('xm-msg');if(q){q.style.opacity='0';setTimeout(()=>q.remove(),700)}},20000)}
-      const h='🎄 <span>'+esc(xmText())+'</span><button type="button" aria-label="'+t('Cerrar','Close')+'">×</button>';if(m.innerHTML!==h)m.innerHTML=h;
+        clearTimeout(xmHide);xmHide=setTimeout(()=>{const q=document.getElementById('xm-msg');if(q){q.style.opacity='0';setTimeout(()=>q.remove(),700)}},30000)}
+      const h='<b class="xmi">🎄</b><span>'+esc(xmText())+'</span><b class="xmi">✨</b><button type="button" aria-label="'+t('Cerrar','Close')+'">×</button>';if(m.innerHTML!==h)m.innerHTML=h;
     }else if(m)m.remove();
   }catch(e){}
 }
@@ -57,13 +57,15 @@ const xmCard=()=>{const c=xmCfg(),on=xmActive(),o=(v,l)=>`<option value="${v}"${
   <label>${t('Estado','Status')}<select name="mode">${o('auto',t('Automática por fechas','Automatic by dates'))}${o('on',t('Encendida siempre','Always on'))}${o('off',t('Apagada','Off'))}</select></label>
   <label>${t('Desde','From')}<input type="date" name="from" value="${esc(c.from)}"></label><label>${t('Hasta (inclusive)','Until (inclusive)')}<input type="date" name="to" value="${esc(c.to)}"></label>
   ${ck('snow',t('Nieve','Snow'))}${ck('lights',t('Luces en la parte superior','Lights at the top'))}${ck('msg',t('Mensaje de felicitación','Greeting message'))}
+  ${ck('deco',t('Adornos y nieve en las pestañas','Ornaments and snow on the tabs'))}${ck('man',t('Muñeco de nieve','Snowman'))}
+  ${ck('carol',t('Villancicos (suenan tras el primer clic del visitante)','Carols (play after the visitor\'s first click)'))}<label>${t('Volumen','Volume')} <input type="range" name="vol" min="5" max="100" value="${+c.vol||40}"></label>
   ${ck('santa',t('Papá Noel volando por el mapa','Santa flying over the map'))}<label>${t('Papá Noel desde','Santa from')}<input type="date" name="sf" value="${esc(c.sf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="st" value="${esc(c.st)}"></label>
   ${ck('kings',t('Reyes Magos cruzando el mapa','Three Kings crossing the map'))}<label>${t('Reyes desde','Kings from')}<input type="date" name="kf" value="${esc(c.kf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="kt" value="${esc(c.kt)}"></label>
   <label class="full">${t('Texto del mensaje (opcional)','Message text (optional)')}<input name="text" maxlength="90" value="${esc(c.text)}" placeholder="${esc(t('Felices fiestas, de parte de NEXORA AIR','Happy holidays from NEXORA AIR'))}"></label>
   <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar','Save')}</button>${btn(t('Vista previa (15 s)','Preview (15 s)'),'xmprev','','sm')}</div></form>`};
 {const v=STF['s-marca'];if(v){const w=()=>v()+(isAdmin(me())?xmCard():'');STF['s-marca']=w;STF['s-config']=w}}
 F.xmas=d=>{if(!isAdmin(me()))return;
-  const o={mode:['auto','on','off'].includes(d.get('mode'))?d.get('mode'):'auto',from:d.get('from')||XM0.from,to:d.get('to')||XM0.to,snow:d.get('snow')?1:0,lights:d.get('lights')?1:0,msg:d.get('msg')?1:0,text:String(d.get('text')||'').trim().slice(0,90),santa:d.get('santa')?1:0,sf:d.get('sf')||XM0.sf,st:d.get('st')||XM0.st,kings:d.get('kings')?1:0,kf:d.get('kf')||XM0.kf,kt:d.get('kt')||XM0.kt};
+  const o={mode:['auto','on','off'].includes(d.get('mode'))?d.get('mode'):'auto',from:d.get('from')||XM0.from,to:d.get('to')||XM0.to,snow:d.get('snow')?1:0,lights:d.get('lights')?1:0,msg:d.get('msg')?1:0,text:String(d.get('text')||'').trim().slice(0,90),deco:d.get('deco')?1:0,man:d.get('man')?1:0,carol:d.get('carol')?1:0,vol:Math.max(5,Math.min(100,+d.get('vol')||40)),santa:d.get('santa')?1:0,sf:d.get('sf')||XM0.sf,st:d.get('st')||XM0.st,kings:d.get('kings')?1:0,kf:d.get('kf')||XM0.kf,kt:d.get('kt')||XM0.kt};
   if(o.to<o.from||o.st<o.sf||o.kt<o.kf){toast(t('La fecha final no puede ser anterior a la inicial.','The end date cannot be before the start date.'));return}
   S.brand=Object.assign({},S.brand,{xmas:o});try{sessionStorage.removeItem('nx-xm-x')}catch(e){}
   aud('Cambió la decoración de Navidad',o.mode+' · '+o.from+' → '+o.to);done(t('Decoración guardada','Decoration saved'))};
