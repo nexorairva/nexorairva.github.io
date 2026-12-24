@@ -1,18 +1,27 @@
 /* Decoración de Navidad (nieve, luces y mensaje). Se controla desde Staff › Configuración de la página (solo admin):
    S.brand.xmas = {mode:'auto'|'on'|'off', from, to, snow, lights, msg, text}. En «auto» se ve entre las dos fechas y desaparece sola.
    Sin cambios de esquema (S.brand ya se sincroniza). Respeta «reducir movimiento» (sin nieve) y se detiene con la pestaña oculta. */
-const XM0={mode:'auto',from:'2026-12-24',to:'2027-01-06',snow:1,lights:1,msg:1,text:''};
+const XM0={mode:'auto',from:'2026-12-24',to:'2027-01-06',snow:1,lights:1,msg:1,text:'',santa:1,sf:'2026-12-24',st:'2026-12-25',kings:1,kf:'2027-01-05',kt:'2027-01-06'};
 const xmCfg=()=>Object.assign({},XM0,(S.brand&&S.brand.xmas)||{});
 const xmActive=()=>{const c=xmCfg();if(window.__xmPrev&&Date.now()<window.__xmPrev)return true;if(c.mode==='on')return true;if(c.mode==='off')return false;const h=nwDay();return c.from<=h&&h<=c.to};
 const xmText=()=>xmCfg().text||t('Felices fiestas, de parte de NEXORA AIR','Happy holidays from NEXORA AIR');
 let xmRaf=0,xmFl=[],xmCv=null,xmHide=0;
+const xmBulb=(x,y,c,n)=>'<radialGradient id="g'+n+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".6"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient><circle cx="'+x+'" cy="'+(y+9)+'" r="13" fill="url(#g'+n+')"/><rect x="'+(x-2.4)+'" y="'+(y-1)+'" width="4.8" height="4.4" rx="1" fill="#2b2b2b"/><ellipse cx="'+x+'" cy="'+(y+9)+'" rx="4.6" ry="6.4" fill="'+c+'"/><ellipse cx="'+(x-1.5)+'" cy="'+(y+6.4)+'" rx="1.3" ry="2.2" fill="#fff" fill-opacity=".6"/>';
+const xmSvg=b=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="32" viewBox="0 0 128 32">'+b+'</svg>')+'")';
+function xmLightsSet(el){
+  const W='<path d="M-2,4 Q64,17 130,4" fill="none" stroke="#0f4a26" stroke-width="3.6"/><path d="M-2,4 Q64,17 130,4" fill="none" stroke="#49b86a" stroke-width="1.5" stroke-dasharray="2 2.6"/><circle cx="64" cy="10.6" r="2.3" fill="#ff4d3d"/><circle cx="62" cy="10.3" r="1.6" fill="#ff7a6e"/><circle cx="66" cy="10.3" r="1.6" fill="#ff7a6e"/>';
+  el.style.setProperty('--xw',xmSvg(W));
+  el.style.setProperty('--xa',xmSvg(xmBulb(18,6,'#ff4d3d',1)+xmBulb(82,10,'#ffd36b',2)));
+  el.style.setProperty('--xb',xmSvg(xmBulb(46,9,'#7ED321',3)+xmBulb(110,6,'#5ec8ff',4)));
+  el.innerHTML='<i class="w"></i><i class="a"></i><i class="b"></i>';
+}
 function xmCss(){if(document.getElementById('xm-css'))return;const s=document.createElement('style');s.id='xm-css';s.textContent=
-'#xm-lights{position:fixed;top:0;left:0;right:0;height:18px;pointer-events:none;z-index:70;background:radial-gradient(circle at 14px 8px,#ff5a4d 0 3.5px,transparent 4.5px),radial-gradient(circle at 42px 11px,#7ED321 0 3.5px,transparent 4.5px),radial-gradient(circle at 70px 8px,#ffd36b 0 3.5px,transparent 4.5px),radial-gradient(circle at 98px 11px,#6fc3ff 0 3.5px,transparent 4.5px);background-size:112px 18px;background-repeat:repeat-x;filter:drop-shadow(0 0 4px rgba(255,255,255,.4));animation:xmtw 1.5s ease-in-out infinite alternate}'+
-'@keyframes xmtw{0%{opacity:1}100%{opacity:.4}}'+
+'#xm-lights{position:fixed;top:0;left:0;right:0;height:32px;pointer-events:none;z-index:70;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}#xm-lights i{position:absolute;inset:0;background-repeat:repeat-x;background-size:128px 32px}#xm-lights .w{background-image:var(--xw)}#xm-lights .a{background-image:var(--xa);animation:xmtw 1.3s steps(1,end) infinite}#xm-lights .b{background-image:var(--xb);animation:xmtw 1.3s steps(1,end) infinite;animation-delay:-.65s}'+
+'@keyframes xmtw{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}'+
 '#xm-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:65}'+
 '#xm-msg{position:fixed;bottom:16px;left:16px;z-index:60;display:flex;align-items:center;gap:10px;background:rgba(8,32,15,.94);border:1px solid #7ED321;color:#F4F6F8;border-radius:999px;padding:7px 8px 7px 16px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px);transition:opacity .6s}'+
 '#xm-msg button{border:0;background:rgba(255,255,255,.14);color:inherit;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1;flex:none}'+
-'@media(prefers-reduced-motion:reduce){#xm-lights{animation:none}}';document.head.appendChild(s)}
+'@media(prefers-reduced-motion:reduce){#xm-lights .a,#xm-lights .b{animation:none}}';document.head.appendChild(s)}
 function xmSnow(on){
   if(!on){if(xmRaf)cancelAnimationFrame(xmRaf);xmRaf=0;if(xmCv){xmCv.remove();xmCv=null}return}
   if(xmCv)return;
@@ -30,7 +39,7 @@ function xmApply(){
       red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(!on){['xm-lights','xm-msg'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});xmSnow(false);return}
     xmCss();
-    if(c.lights&&!still){const l=document.createElement('div');l.id='xm-lights';l.setAttribute('aria-hidden','true');document.body.appendChild(l)}
+    if(c.lights&&!still){const l=document.createElement('div');l.id='xm-lights';l.setAttribute('aria-hidden','true');xmLightsSet(l);document.body.appendChild(l)}
     if(!c.lights&&still)still.remove();
     xmSnow(!!c.snow&&!red);
     let m=document.getElementById('xm-msg');
@@ -48,12 +57,14 @@ const xmCard=()=>{const c=xmCfg(),on=xmActive(),o=(v,l)=>`<option value="${v}"${
   <label>${t('Estado','Status')}<select name="mode">${o('auto',t('Automática por fechas','Automatic by dates'))}${o('on',t('Encendida siempre','Always on'))}${o('off',t('Apagada','Off'))}</select></label>
   <label>${t('Desde','From')}<input type="date" name="from" value="${esc(c.from)}"></label><label>${t('Hasta (inclusive)','Until (inclusive)')}<input type="date" name="to" value="${esc(c.to)}"></label>
   ${ck('snow',t('Nieve','Snow'))}${ck('lights',t('Luces en la parte superior','Lights at the top'))}${ck('msg',t('Mensaje de felicitación','Greeting message'))}
+  ${ck('santa',t('Papá Noel volando por el mapa','Santa flying over the map'))}<label>${t('Papá Noel desde','Santa from')}<input type="date" name="sf" value="${esc(c.sf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="st" value="${esc(c.st)}"></label>
+  ${ck('kings',t('Reyes Magos cruzando el mapa','Three Kings crossing the map'))}<label>${t('Reyes desde','Kings from')}<input type="date" name="kf" value="${esc(c.kf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="kt" value="${esc(c.kt)}"></label>
   <label class="full">${t('Texto del mensaje (opcional)','Message text (optional)')}<input name="text" maxlength="90" value="${esc(c.text)}" placeholder="${esc(t('Felices fiestas, de parte de NEXORA AIR','Happy holidays from NEXORA AIR'))}"></label>
   <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar','Save')}</button>${btn(t('Vista previa (15 s)','Preview (15 s)'),'xmprev','','sm')}</div></form>`};
 {const v=STF['s-marca'];if(v){const w=()=>v()+(isAdmin(me())?xmCard():'');STF['s-marca']=w;STF['s-config']=w}}
 F.xmas=d=>{if(!isAdmin(me()))return;
-  const o={mode:['auto','on','off'].includes(d.get('mode'))?d.get('mode'):'auto',from:d.get('from')||XM0.from,to:d.get('to')||XM0.to,snow:d.get('snow')?1:0,lights:d.get('lights')?1:0,msg:d.get('msg')?1:0,text:String(d.get('text')||'').trim().slice(0,90)};
-  if(o.to<o.from){toast(t('La fecha final no puede ser anterior a la inicial.','The end date cannot be before the start date.'));return}
+  const o={mode:['auto','on','off'].includes(d.get('mode'))?d.get('mode'):'auto',from:d.get('from')||XM0.from,to:d.get('to')||XM0.to,snow:d.get('snow')?1:0,lights:d.get('lights')?1:0,msg:d.get('msg')?1:0,text:String(d.get('text')||'').trim().slice(0,90),santa:d.get('santa')?1:0,sf:d.get('sf')||XM0.sf,st:d.get('st')||XM0.st,kings:d.get('kings')?1:0,kf:d.get('kf')||XM0.kf,kt:d.get('kt')||XM0.kt};
+  if(o.to<o.from||o.st<o.sf||o.kt<o.kf){toast(t('La fecha final no puede ser anterior a la inicial.','The end date cannot be before the start date.'));return}
   S.brand=Object.assign({},S.brand,{xmas:o});try{sessionStorage.removeItem('nx-xm-x')}catch(e){}
   aud('Cambió la decoración de Navidad',o.mode+' · '+o.from+' → '+o.to);done(t('Decoración guardada','Decoration saved'))};
 A.xmprev=()=>{window.__xmPrev=Date.now()+15000;try{sessionStorage.removeItem('nx-xm-x')}catch(e){}xmApply();setTimeout(xmApply,15300);toast(t('Vista previa durante 15 segundos','Preview for 15 seconds'))};
