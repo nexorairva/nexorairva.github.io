@@ -5370,7 +5370,7 @@ const xmCard=()=>{const c=xmCfg(),on=xmActive(),o=(v,l)=>`<option value="${v}"${
   return `<h2 class="rt-h">${t('Decoración de Navidad','Christmas decoration')}</h2><form data-f="xmas" class="card form pad"><p class="full muted">${t('Ahora mismo está','Right now it is')} <b>${on?t('ACTIVA','ON'):t('apagada','off')}</b>. ${t('En «Automática» se ve entre las dos fechas (inclusive) y desaparece sola.','In “Automatic” it shows between the two dates (inclusive) and turns itself off.')}</p>
   <label>${t('Estado','Status')}<select name="mode">${o('auto',t('Automática por fechas','Automatic by dates'))}${o('on',t('Encendida siempre','Always on'))}${o('off',t('Apagada','Off'))}</select></label>
   <label>${t('Desde','From')}<input type="date" name="from" value="${esc(c.from)}"></label><label>${t('Hasta (inclusive)','Until (inclusive)')}<input type="date" name="to" value="${esc(c.to)}"></label>
-  ${ck('snow',t('Nieve','Snow'))}${ck('lights',t('Luces en la parte superior','Lights at the top'))}${ck('msg',t('Mensaje de felicitación','Greeting message'))}
+  ${ck('snow',t('Nieve','Snow'))}${ck('lights',t('Luces arriba y guirnaldas laterales','Lights on top and side garlands'))}${ck('msg',t('Mensaje de felicitación','Greeting message'))}
   ${ck('deco',t('Adornos y nieve en las pestañas','Ornaments and snow on the tabs'))}${ck('man',t('Muñeco de nieve','Snowman'))}
   ${ck('carol',t('Villancicos (suenan tras el primer clic del visitante)','Carols (play after the visitor\'s first click)'))}<label>${t('Volumen','Volume')} <input type="range" name="vol" min="5" max="100" value="${+c.vol||40}"></label>
   ${ck('santa',t('Papá Noel volando por el mapa','Santa flying over the map'))}<label>${t('Papá Noel desde','Santa from')}<input type="date" name="sf" value="${esc(c.sf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="st" value="${esc(c.st)}"></label>
@@ -5443,6 +5443,24 @@ const XMM_CSS='#xm-msg{bottom:20px;left:20px;gap:14px;max-width:min(470px,calc(1
 '#xm-msg button{width:26px;height:26px;font-size:17px;align-self:flex-start;margin-top:2px}'+
 '@keyframes xmpop{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}'+
 '@media(max-width:700px){#xm-msg{font-size:17px;padding:14px 14px 14px 16px;bottom:12px;left:12px}#xm-msg .xmi{font-size:26px}}@media(prefers-reduced-motion:reduce){#xm-msg{animation:none}}';
+
+/* ---- nieve más real (perfil irregular con volumen) y guirnaldas laterales ---- */
+const XMSNOW=(()=>{const d='M0,0 H160 V6 Q150,6 146,9 Q142,14 136,10 Q130,6 120,7 Q112,8 108,12 Q105,16 99,12 Q94,8 84,7 Q72,6 66,9 Q62,12 56,9 Q50,5 40,7 Q32,9 28,13 Q25,16 20,12 Q15,8 8,7 Q4,6 0,6 Z';
+  const sv='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="17" viewBox="0 0 160 17"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1f7fd"/><stop offset="1" stop-color="#c9daee"/></linearGradient></defs><path transform="translate(0 1.6)" d="'+d+'" fill="#8fa9c6" fill-opacity=".55"/><path d="'+d+'" fill="url(#a)"/><path d="M6,1.2 H60 M84,1.4 H140" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/><circle cx="30" cy="4" r=".9" fill="#dff0ff"/><circle cx="104" cy="3.4" r=".8" fill="#dff0ff"/></svg>';
+  return 'url("data:image/svg+xml,'+encodeURIComponent(sv)+'")'})();
+const XMS_CSS='.xm-d .nav a::before,.xm-d .tabs a::before,.xm-d .seg>*::before{left:3px;right:3px;height:9px;border-radius:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));background:'+XMSNOW+' repeat-x left top/72px 8px}'+
+'.xm-d .card::before,.xm-d .accl::before{left:8px;right:8px;height:17px;border-radius:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));background:'+XMSNOW+' repeat-x left top/160px 17px}'+
+'#xm-gl,#xm-gr{position:fixed;top:30px;bottom:0;width:32px;z-index:69;pointer-events:none;filter:drop-shadow(2px 0 3px rgba(0,0,0,.5))}#xm-gl{left:0}#xm-gr{right:0;transform:scaleX(-1)}'+
+'#xm-gl i,#xm-gr i{position:absolute;inset:0;background-repeat:repeat-y;background-size:32px 128px}#xm-gl .w,#xm-gr .w{background-image:var(--yw)}#xm-gl .a,#xm-gr .a{background-image:var(--ya);animation:xmtw 1.3s steps(1,end) infinite}#xm-gl .b,#xm-gr .b{background-image:var(--yb);animation:xmtw 1.3s steps(1,end) infinite;animation-delay:-.65s}'+
+'@media(max-width:1000px){#xm-gl,#xm-gr{display:none}}@media(prefers-reduced-motion:reduce){#xm-gl .a,#xm-gl .b,#xm-gr .a,#xm-gr .b{animation:none}}';
+const xmBulbV=(y,c,n)=>{const t=(y+2)/132,x=4+36*t*(1-t);return'<radialGradient id="v'+n+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".6"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient><circle cx="'+(x+10)+'" cy="'+y+'" r="13" fill="url(#v'+n+')"/><rect x="'+(x-1)+'" y="'+(y-2.4)+'" width="4.4" height="4.8" rx="1" fill="#2b2b2b"/><ellipse cx="'+(x+9)+'" cy="'+y+'" rx="6.4" ry="4.6" fill="'+c+'"/><ellipse cx="'+(x+6.5)+'" cy="'+(y-1.6)+'" rx="2.2" ry="1.2" fill="#fff" fill-opacity=".6"/>'};
+const xmSvgV=b=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="128" viewBox="0 0 32 128">'+b+'</svg>')+'")';
+function xmLatSet(el){
+  const W='<path d="M4,-2 Q22,64 4,130" fill="none" stroke="#0f4a26" stroke-width="3.6"/><path d="M4,-2 Q22,64 4,130" fill="none" stroke="#49b86a" stroke-width="1.5" stroke-dasharray="2 2.6"/>';
+  el.style.setProperty('--yw',xmSvgV(W));
+  el.style.setProperty('--ya',xmSvgV(xmBulbV(22,'#ff4d3d',1)+xmBulbV(86,'#ffd36b',2)));
+  el.style.setProperty('--yb',xmSvgV(xmBulbV(54,'#7ED321',3)+xmBulbV(118,'#5ec8ff',4)));
+  el.innerHTML='<i class="w"></i><i class="a"></i><i class="b"></i>'}
 const XMD_MAN='<svg id="xm-man" viewBox="0 0 84 112" aria-hidden="true"><g stroke="#8a5a3a" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M18,66 L3,54 M3,54 L1,47 M3,54 L-2,53"/><path d="M66,66 L80,56 M80,56 L83,49 M80,56 L84,57"/></g>'+
 '<ellipse cx="42" cy="95" rx="25" ry="17" fill="#fff" stroke="#c9d6e2" stroke-width="1.5"/><circle cx="42" cy="66" r="19" fill="#fff" stroke="#c9d6e2" stroke-width="1.5"/><circle cx="42" cy="39" r="15" fill="#fff" stroke="#c9d6e2" stroke-width="1.5"/>'+
 '<circle cx="42" cy="73" r="2.2" fill="#222"/><circle cx="42" cy="84" r="2.2" fill="#222"/><circle cx="42" cy="96" r="2.2" fill="#222"/><circle cx="37" cy="36" r="2" fill="#222"/><circle cx="47" cy="36" r="2" fill="#222"/><path d="M42,40 L55,43 L42,45 Z" fill="#f08a24"/>'+
@@ -5485,7 +5503,8 @@ document.addEventListener('visibilitychange',()=>{if(!xmAC)return;if(document.hi
 function xmExtra(){try{
   const on=xmActive(),c=xmCfg(),d=document.documentElement;
   d.classList.toggle('xm-d',!!(on&&c.deco));
-  if(on&&!document.getElementById('xm-deco-css')){const s=document.createElement('style');s.id='xm-deco-css';s.textContent=XMD_CSS+XMM_CSS;document.head.appendChild(s)}
+  if(on&&!document.getElementById('xm-deco-css')){const s=document.createElement('style');s.id='xm-deco-css';s.textContent=XMD_CSS+XMM_CSS+XMS_CSS;document.head.appendChild(s)}
+  [['xm-gl'],['xm-gr']].forEach(a=>{const id=a[0];let g=document.getElementById(id);if(on&&c.lights){if(!g){g=document.createElement('div');g.id=id;g.setAttribute('aria-hidden','true');xmLatSet(g);document.body.appendChild(g)}}else if(g)g.remove()});
   let m=document.getElementById('xm-man');
   if(on&&c.man){if(!m){const w=document.createElement('div');w.innerHTML=XMD_MAN;document.body.appendChild(w.firstChild)}}else if(m)m.remove();
   let b=document.getElementById('xm-snd');
