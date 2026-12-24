@@ -1641,7 +1641,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+
-    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmNightLayer()+g+pl+'</svg>'+'<div class="lm-att">'+lmAtt()+'</div>'+info}
+    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmNightLayer()+g+pl+xmMapLayer(V)+'</svg>'+'<div class="lm-att">'+lmAtt()+'</div>'+info}
 const liveMap=o=>'<div class="lmap'+(lmGlobe(JSON.stringify(o||{}))?' lmg':'')+'" data-o="'+esc(JSON.stringify(o||{}))+'">'+mapInner(o)+'</div>';
 function liveList(o){o=o||{};const F=liveFlights().filter(f=>!o.only||f.pid===o.only).sort((a,b)=>b.pr-a.pr);
   return F.length?'<div class="scroll"><table><thead><tr><th>'+t('Vuelo','Flight')+'</th>'+(o.names?'<th>'+t('Piloto','Pilot')+'</th>':'')+'<th>'+t('Ruta','Route')+'</th><th>'+t('Red','Network')+'</th><th>'+t('Aeronave','Aircraft')+'</th><th style="min-width:120px">'+t('Progreso','Progress')+'</th></tr></thead><tbody>'+F.map(f=>'<tr class="clk" data-a="lmsel" data-id="'+esc(f.id)+'" title="'+t('Ver en el mapa','Show on map')+'"><td><span class="mono">'+esc(f.cs)+'</span></td>'+(o.names?'<td>'+esc(pilot(f.pid).name)+'</td>':'')+'<td>'+rt(f.from,f.to)+'</td><td><span class="pill net '+f.pl+'">'+f.pl+'</span></td><td>'+(TYPES[f.ty]?TYPES[f.ty].n:'')+'</td><td><div class="bar"><i style="width:'+Math.round(f.pr*100)+'%"></i></div>'+(f.pr>=.97?'<small class="muted">'+t('Desembarcando','Deplaning')+'</small>':f.eta!=null?'<small class="muted">ETA '+f.etaZ+'Z</small>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">'+t('Ningún piloto está en vuelo ahora mismo.','No pilots airborne right now.')+'</div>'}
@@ -5314,18 +5314,27 @@ function nwDot(){
 /* Decoración de Navidad (nieve, luces y mensaje). Se controla desde Staff › Configuración de la página (solo admin):
    S.brand.xmas = {mode:'auto'|'on'|'off', from, to, snow, lights, msg, text}. En «auto» se ve entre las dos fechas y desaparece sola.
    Sin cambios de esquema (S.brand ya se sincroniza). Respeta «reducir movimiento» (sin nieve) y se detiene con la pestaña oculta. */
-const XM0={mode:'auto',from:'2026-12-24',to:'2027-01-06',snow:1,lights:1,msg:1,text:''};
+const XM0={mode:'auto',from:'2026-12-24',to:'2027-01-06',snow:1,lights:1,msg:1,text:'',santa:1,sf:'2026-12-24',st:'2026-12-25',kings:1,kf:'2027-01-05',kt:'2027-01-06'};
 const xmCfg=()=>Object.assign({},XM0,(S.brand&&S.brand.xmas)||{});
 const xmActive=()=>{const c=xmCfg();if(window.__xmPrev&&Date.now()<window.__xmPrev)return true;if(c.mode==='on')return true;if(c.mode==='off')return false;const h=nwDay();return c.from<=h&&h<=c.to};
 const xmText=()=>xmCfg().text||t('Felices fiestas, de parte de NEXORA AIR','Happy holidays from NEXORA AIR');
 let xmRaf=0,xmFl=[],xmCv=null,xmHide=0;
+const xmBulb=(x,y,c,n)=>'<radialGradient id="g'+n+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".6"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient><circle cx="'+x+'" cy="'+(y+9)+'" r="13" fill="url(#g'+n+')"/><rect x="'+(x-2.4)+'" y="'+(y-1)+'" width="4.8" height="4.4" rx="1" fill="#2b2b2b"/><ellipse cx="'+x+'" cy="'+(y+9)+'" rx="4.6" ry="6.4" fill="'+c+'"/><ellipse cx="'+(x-1.5)+'" cy="'+(y+6.4)+'" rx="1.3" ry="2.2" fill="#fff" fill-opacity=".6"/>';
+const xmSvg=b=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="32" viewBox="0 0 128 32">'+b+'</svg>')+'")';
+function xmLightsSet(el){
+  const W='<path d="M-2,4 Q64,17 130,4" fill="none" stroke="#0f4a26" stroke-width="3.6"/><path d="M-2,4 Q64,17 130,4" fill="none" stroke="#49b86a" stroke-width="1.5" stroke-dasharray="2 2.6"/><circle cx="64" cy="10.6" r="2.3" fill="#ff4d3d"/><circle cx="62" cy="10.3" r="1.6" fill="#ff7a6e"/><circle cx="66" cy="10.3" r="1.6" fill="#ff7a6e"/>';
+  el.style.setProperty('--xw',xmSvg(W));
+  el.style.setProperty('--xa',xmSvg(xmBulb(18,6,'#ff4d3d',1)+xmBulb(82,10,'#ffd36b',2)));
+  el.style.setProperty('--xb',xmSvg(xmBulb(46,9,'#7ED321',3)+xmBulb(110,6,'#5ec8ff',4)));
+  el.innerHTML='<i class="w"></i><i class="a"></i><i class="b"></i>';
+}
 function xmCss(){if(document.getElementById('xm-css'))return;const s=document.createElement('style');s.id='xm-css';s.textContent=
-'#xm-lights{position:fixed;top:0;left:0;right:0;height:18px;pointer-events:none;z-index:70;background:radial-gradient(circle at 14px 8px,#ff5a4d 0 3.5px,transparent 4.5px),radial-gradient(circle at 42px 11px,#7ED321 0 3.5px,transparent 4.5px),radial-gradient(circle at 70px 8px,#ffd36b 0 3.5px,transparent 4.5px),radial-gradient(circle at 98px 11px,#6fc3ff 0 3.5px,transparent 4.5px);background-size:112px 18px;background-repeat:repeat-x;filter:drop-shadow(0 0 4px rgba(255,255,255,.4));animation:xmtw 1.5s ease-in-out infinite alternate}'+
-'@keyframes xmtw{0%{opacity:1}100%{opacity:.4}}'+
+'#xm-lights{position:fixed;top:0;left:0;right:0;height:32px;pointer-events:none;z-index:70;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}#xm-lights i{position:absolute;inset:0;background-repeat:repeat-x;background-size:128px 32px}#xm-lights .w{background-image:var(--xw)}#xm-lights .a{background-image:var(--xa);animation:xmtw 1.3s steps(1,end) infinite}#xm-lights .b{background-image:var(--xb);animation:xmtw 1.3s steps(1,end) infinite;animation-delay:-.65s}'+
+'@keyframes xmtw{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}'+
 '#xm-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:65}'+
 '#xm-msg{position:fixed;bottom:16px;left:16px;z-index:60;display:flex;align-items:center;gap:10px;background:rgba(8,32,15,.94);border:1px solid #7ED321;color:#F4F6F8;border-radius:999px;padding:7px 8px 7px 16px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px);transition:opacity .6s}'+
 '#xm-msg button{border:0;background:rgba(255,255,255,.14);color:inherit;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1;flex:none}'+
-'@media(prefers-reduced-motion:reduce){#xm-lights{animation:none}}';document.head.appendChild(s)}
+'@media(prefers-reduced-motion:reduce){#xm-lights .a,#xm-lights .b{animation:none}}';document.head.appendChild(s)}
 function xmSnow(on){
   if(!on){if(xmRaf)cancelAnimationFrame(xmRaf);xmRaf=0;if(xmCv){xmCv.remove();xmCv=null}return}
   if(xmCv)return;
@@ -5343,7 +5352,7 @@ function xmApply(){
       red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(!on){['xm-lights','xm-msg'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});xmSnow(false);return}
     xmCss();
-    if(c.lights&&!still){const l=document.createElement('div');l.id='xm-lights';l.setAttribute('aria-hidden','true');document.body.appendChild(l)}
+    if(c.lights&&!still){const l=document.createElement('div');l.id='xm-lights';l.setAttribute('aria-hidden','true');xmLightsSet(l);document.body.appendChild(l)}
     if(!c.lights&&still)still.remove();
     xmSnow(!!c.snow&&!red);
     let m=document.getElementById('xm-msg');
@@ -5361,17 +5370,36 @@ const xmCard=()=>{const c=xmCfg(),on=xmActive(),o=(v,l)=>`<option value="${v}"${
   <label>${t('Estado','Status')}<select name="mode">${o('auto',t('Automática por fechas','Automatic by dates'))}${o('on',t('Encendida siempre','Always on'))}${o('off',t('Apagada','Off'))}</select></label>
   <label>${t('Desde','From')}<input type="date" name="from" value="${esc(c.from)}"></label><label>${t('Hasta (inclusive)','Until (inclusive)')}<input type="date" name="to" value="${esc(c.to)}"></label>
   ${ck('snow',t('Nieve','Snow'))}${ck('lights',t('Luces en la parte superior','Lights at the top'))}${ck('msg',t('Mensaje de felicitación','Greeting message'))}
+  ${ck('santa',t('Papá Noel volando por el mapa','Santa flying over the map'))}<label>${t('Papá Noel desde','Santa from')}<input type="date" name="sf" value="${esc(c.sf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="st" value="${esc(c.st)}"></label>
+  ${ck('kings',t('Reyes Magos cruzando el mapa','Three Kings crossing the map'))}<label>${t('Reyes desde','Kings from')}<input type="date" name="kf" value="${esc(c.kf)}"></label><label>${t('hasta (inclusive)','until (inclusive)')}<input type="date" name="kt" value="${esc(c.kt)}"></label>
   <label class="full">${t('Texto del mensaje (opcional)','Message text (optional)')}<input name="text" maxlength="90" value="${esc(c.text)}" placeholder="${esc(t('Felices fiestas, de parte de NEXORA AIR','Happy holidays from NEXORA AIR'))}"></label>
   <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar','Save')}</button>${btn(t('Vista previa (15 s)','Preview (15 s)'),'xmprev','','sm')}</div></form>`};
 {const v=STF['s-marca'];if(v){const w=()=>v()+(isAdmin(me())?xmCard():'');STF['s-marca']=w;STF['s-config']=w}}
 F.xmas=d=>{if(!isAdmin(me()))return;
-  const o={mode:['auto','on','off'].includes(d.get('mode'))?d.get('mode'):'auto',from:d.get('from')||XM0.from,to:d.get('to')||XM0.to,snow:d.get('snow')?1:0,lights:d.get('lights')?1:0,msg:d.get('msg')?1:0,text:String(d.get('text')||'').trim().slice(0,90)};
-  if(o.to<o.from){toast(t('La fecha final no puede ser anterior a la inicial.','The end date cannot be before the start date.'));return}
+  const o={mode:['auto','on','off'].includes(d.get('mode'))?d.get('mode'):'auto',from:d.get('from')||XM0.from,to:d.get('to')||XM0.to,snow:d.get('snow')?1:0,lights:d.get('lights')?1:0,msg:d.get('msg')?1:0,text:String(d.get('text')||'').trim().slice(0,90),santa:d.get('santa')?1:0,sf:d.get('sf')||XM0.sf,st:d.get('st')||XM0.st,kings:d.get('kings')?1:0,kf:d.get('kf')||XM0.kf,kt:d.get('kt')||XM0.kt};
+  if(o.to<o.from||o.st<o.sf||o.kt<o.kf){toast(t('La fecha final no puede ser anterior a la inicial.','The end date cannot be before the start date.'));return}
   S.brand=Object.assign({},S.brand,{xmas:o});try{sessionStorage.removeItem('nx-xm-x')}catch(e){}
   aud('Cambió la decoración de Navidad',o.mode+' · '+o.from+' → '+o.to);done(t('Decoración guardada','Decoration saved'))};
 A.xmprev=()=>{window.__xmPrev=Date.now()+15000;try{sessionStorage.removeItem('nx-xm-x')}catch(e){}xmApply();setTimeout(xmApply,15300);toast(t('Vista previa durante 15 segundos','Preview for 15 seconds'))};
 {const r0=render;render=function(){const r=r0.apply(this,arguments);try{xmApply()}catch(e){}return r}}
 setInterval(xmApply,30000);setTimeout(xmApply,1500);
+/* Papá Noel y los Reyes Magos cruzando el mapa de vuelos (mapa plano). Cada uno tiene su casilla y sus fechas en
+   Staff › Configuración de la página › Decoración de Navidad (S.brand.xmas: santa/sf/st y kings/kf/kt). Sin cambios de esquema.
+   Se mueven con <animateMotion> sincronizada con el reloj, así que no se reinician cuando el mapa se redibuja. */
+const xmVis=k=>{const c=xmCfg();if(c.mode==='off'||!c[k])return false;if(window.__xmPrev&&Date.now()<window.__xmPrev)return true;if(c.mode==='on')return true;const h=nwDay(),a=k==='santa'?c.sf:c.kf,b=k==='santa'?c.st:c.kt;return a<=h&&h<=b};
+const xmPath=pts=>pts.map((q,i)=>{const p=px(q[0],q[1]);return(i?'L':'M')+p[0]+','+p[1]}).join(' ');
+const xmSleigh='<g transform="translate(-6 0)"><g fill="none" stroke="#8a5a3a" stroke-width="1.3" stroke-linecap="round"><path d="M-16,3 L-18,9 M-12,3 L-13,9 M-7,3 L-6,9 M-3,3 L-1,9"/></g><ellipse cx="-10" cy="0" rx="8" ry="3.8" fill="#8a5a3a"/><circle cx="-19" cy="-4" r="2.9" fill="#8a5a3a"/><circle cx="-21.6" cy="-3.6" r="1.2" fill="#ff3b30"/><path d="M-19,-6 L-21,-12 M-20,-9 L-17,-10 M-19,-6 L-16,-11" fill="none" stroke="#c9a064" stroke-width="1.1" stroke-linecap="round"/></g>'+
+ '<path d="M-4,1 L6,5" stroke="#ffd36b" stroke-width=".9"/><path d="M7,3 Q9,-5 17,-6 L24,-6 Q25,5 15,9 L6,9 Z" fill="#d8332a"/><path d="M3,12 L22,12 Q29,12 29,5" fill="none" stroke="#ffd36b" stroke-width="1.7" stroke-linecap="round"/><path d="M8,9 L7,12 M20,9 L21,12" stroke="#ffd36b" stroke-width="1.1"/><circle cx="24" cy="-8" r="4.6" fill="#7a4a2a"/><circle cx="14" cy="-6" r="4.8" fill="#d8332a"/><circle cx="14" cy="-12" r="3" fill="#f6c7a0"/><circle cx="14" cy="-9.8" r="2.5" fill="#fff"/><path d="M11,-13.6 L17,-13.6 L15,-20 Z" fill="#d8332a"/><circle cx="15.5" cy="-20.3" r="1.5" fill="#fff"/><rect x="10.5" y="-13.9" width="7" height="1.6" rx=".8" fill="#fff"/>';
+const xmKing=(x,c)=>'<g transform="translate('+x+' 0)"><g stroke="#b88a4f" stroke-width="1.2" stroke-linecap="round"><path d="M-5,3 L-6,9 M-2,3 L-2,9 M3,3 L3,9 M6,3 L7,9"/></g><ellipse cx="0" cy="0" rx="7.5" ry="3.3" fill="#c9a064"/><circle cx="-2.2" cy="-3.4" r="2.5" fill="#c9a064"/><circle cx="3" cy="-3.6" r="2.3" fill="#c9a064"/><path d="M-6,-1 Q-10,-5 -9.5,-8" fill="none" stroke="#c9a064" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="-10.4" cy="-8.6" rx="2.4" ry="1.5" fill="#c9a064"/><path d="M-3,-3 Q0,-12 4,-3 Z" fill="'+c+'"/><circle cx="0.6" cy="-10.5" r="1.9" fill="#d9a77a"/><path d="M-1.2,-12 L-.6,-14.2 L.1,-12.6 L.8,-14.4 L1.4,-12.6 L2.3,-14 L2.4,-12 Z" fill="#ffd36b"/></g>';
+const xmKings='<g>'+xmKing(-26,'#8e44ad')+xmKing(0,'#2e86de')+xmKing(26,'#d63031')+'</g><text x="-30" y="-17" font-size="11" fill="#ffd36b" style="filter:drop-shadow(0 0 3px #ffd36b)">★</text>';
+function xmMapLayer(V){try{
+  const sa=xmVis('santa'),ki=xmVis('kings');if(!sa&&!ki)return'';
+  const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200),sc=(44*360/(70*cw)).toFixed(4),k=V.w/360,sw=(0.4*k).toFixed(3),now=Date.now()/1000;
+  const one=(path,dur,body,col)=>{const ph=(now%dur).toFixed(2);return'<g class="xmm" pointer-events="none"><path d="'+path+'" fill="none" stroke="'+col+'" stroke-opacity=".38" stroke-width="'+sw+'" stroke-dasharray="'+(1.5*k).toFixed(3)+' '+(3*k).toFixed(3)+'"/><g><animateMotion dur="'+dur+'s" repeatCount="indefinite" begin="-'+ph+'s" path="'+path+'"/><g style="transform:scale(calc(var(--k)*'+sc+'));transform-origin:0 0">'+body+'</g></g></g>'};
+  let o='';
+  if(sa){const pts=[];for(let lo=178;lo>=-178;lo-=6)pts.push([+(38+14*Math.sin(lo*Math.PI/55)).toFixed(2),lo]);o+=one(xmPath(pts),55,xmSleigh,'#ffd36b')}
+  if(ki)o+=one(xmPath([[33,44],[31.5,35],[33,22],[36,8],[38.5,-2],[40.4,-3.7]]),70,xmKings,'#ffd36b');
+  return o}catch(e){return''}}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
