@@ -60,12 +60,16 @@ function geoLoad(){if(GEO_P)return;GEO_P=(async()=>{for(const u of ['geo/countri
 /* ----- Teselas de fondo (Esri «World Dark Gray Base» (el de la captura: Esri, HERE, Garmin, © OpenStreetMap)) teñidas de verde con CSS (.tl) -----
    Se dibujan como <image> dentro del mismo SVG, con la misma proyección que los vuelos, así que hacen zoom y arrastre con el resto.
    Si no cargan (sin conexión, bloqueo), debajo siguen las fronteras vectoriales de siempre. Para cambiar de proveedor: LM_TILE. */
-const LM_TILE=(z,x,y)=>'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x;   /* Esri: orden z/y/x. CARTO ya exige clave de API */
+const LM_ESRI=(z,x,y)=>'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x;   /* Esri: orden z/y/x, sin clave */
+/* CARTO «Dark Matter» sin nombres (misma base gris oscura, se tiñe igual de verde). Su clave NO va en el código: viene de la variable CARTO_KEY del repositorio (config.js, window.NX_CFG.cartoKey). Sin clave, o si una tesela falla, se usa Esri */
+const lmKey=()=>{const k=(window.NX_CFG||{}).cartoKey||'';return /^[A-Za-z0-9_.-]{8,}$/.test(k)?k:''};
+const LM_TILE=(z,x,y,r)=>{const k=lmKey();return k?'https://basemaps.cartocdn.com/rastertiles/dark_nolabels/'+z+'/'+x+'/'+y+(r?'@2x':'')+'.png?key='+encodeURIComponent(k):LM_ESRI(z,x,y)};
+const lmAtt=()=>lmKey()?'Mapa © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':'Mapa © <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
 function lmTiles(V,h,cw0){try{
   const m=document.querySelector('.lmap'),cw=cw0||(m&&m.clientWidth)||Math.min(innerWidth,1200),ideal=Math.log2(cw/V.w*360/256),z=Math.max(1,Math.min(8,Math.round(ideal))),n=1<<z,ts=360/n,r=(window.devicePixelRatio||1)>1.4;
   const x0=Math.max(0,Math.floor(V.x/ts)),x1=Math.min(n-1,Math.floor((V.x+V.w)/ts)),y0=Math.max(0,Math.floor(V.y/ts)),y1=Math.min(n-1,Math.floor((V.y+h)/ts));
   if((x1-x0+1)*(y1-y0+1)>80)return'<g class="tl" data-k="-"></g>';
-  let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+LM_TILE(z,x,y,r)+'" x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
+  let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+LM_TILE(z,x,y,r)+'"'+(lmKey()?' onerror="this.onerror=null;this.setAttribute(\'href\',\''+LM_ESRI(z,x,y)+'\')"':'')+' x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
   return'<g class="tl" data-k="'+[z,x0,x1,y0,y1,r?2:1].join('.')+'">'+o+'</g>'}catch(e){return'<g class="tl" data-k="-"></g>'}}
 /* Al arrastrar o hacer zoom solo cambia el viewBox; aquí se cargan las teselas nuevas si hace falta */
 function lmTileSync(s,V){const old=s.querySelector('.tl');if(!old)return;const h=lmH(V.w),tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=lmTiles(V,h);const nw=tmp.firstChild;if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)}
