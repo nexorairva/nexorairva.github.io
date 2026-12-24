@@ -4699,6 +4699,7 @@ function glDraw(cv,dt){
     for(let i=0;i<3;i++){const d=age-i*.7;if(d<0||d>2.4)continue;const u=d/2.4;X.strokeStyle=(z.k==='arr'?'rgba(125,211,252,':'rgba(190,255,120,')+(.85*(1-u)).toFixed(2)+')';X.lineWidth=2*(1-u)+.5;X.beginPath();X.arc(q[0],q[1],4+34*u,0,7);X.stroke()}});   /* ondas de despegue/llegada */
   X.restore();
   fxGlobeDraw(X,pr,R,CX,CY);   /* cohetes y ovnis ocasionales */
+  if(typeof xmGlobeDraw==='function')xmGlobeDraw(X,pr,R,o.pass);   /* Papá Noel y Reyes Magos (Navidad) */
   X.strokeStyle='rgba(160,255,120,.42)';X.lineWidth=1.4;X.beginPath();X.arc(CX,CY,R,0,7);X.stroke();
   glSky(X,cv,tmS,dt,w,h,CX,CY,R,true);   /* satélites por delante de la Tierra */
   cv._hits=hits}
@@ -5402,6 +5403,26 @@ function xmMapLayer(V){try{
   if(sa){const pts=[];for(let lo=178;lo>=-178;lo-=6)pts.push([+(38+14*Math.sin(lo*Math.PI/55)).toFixed(2),lo]);o+=one(xmPath(pts),55,xmSleigh,'#ffd36b')}
   if(ki)o+=one(xmPath([[33,44],[31.5,35],[33,22],[36,8],[38.5,-2],[40.4,-3.7]]),70,xmKings,'#ffd36b');
   return o}catch(e){return''}}
+
+/* Globo 3D: mismos recorridos y mismo reloj que en el mapa plano (la posición coincide en ambos). */
+const xmSanP=lo=>38+14*Math.sin(lo*Math.PI/55);
+const xmKP=[[33,44],[31.5,35],[33,22],[36,8],[38.5,-2],[40.4,-3.7]];
+const xmImg={};
+function xmPic(k,vb,body){let i=xmImg[k];if(!i){i=xmImg[k]=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" width="'+vb.split(' ')[2]*4+'" height="'+vb.split(' ')[3]*4+'">'+body+'</svg>')}return i.complete&&i.naturalWidth?i:null}
+function xmGlobeDraw(X,pr,R,pass){try{
+  if(pass)return;
+  const sa=xmVis('santa'),ki=xmVis('kings');if(!sa&&!ki)return;const now=Date.now()/1000;
+  const at=(f,u)=>{let la,lo;if(f==='s'){lo=178-356*u;la=xmSanP(lo)}else{const n=xmKP.length-1,x=u*n,i=Math.min(n-1,Math.floor(x)),w=x-i;la=xmKP[i][0]+(xmKP[i+1][0]-xmKP[i][0])*w;lo=xmKP[i][1]+(xmKP[i+1][1]-xmKP[i][1])*w}return[la,lo]};
+  const one=(f,dur,img,wpx,hpx)=>{
+    X.save();X.strokeStyle='rgba(255,211,107,.35)';X.lineWidth=1;X.setLineDash([2,5]);X.beginPath();let on=false;
+    for(let i=0;i<=120;i++){const q=at(f,i/120),p=pr(q[0],q[1],1.04);if(p[2]<.03){on=false;continue}on?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]);on=true}X.stroke();X.restore();
+    const u=(now%dur)/dur,a=at(f,u),b=at(f,Math.min(1,u+.01)),P=pr(a[0],a[1],1.07),P2=pr(b[0],b[1],1.07);if(P[2]<.06||!img)return;
+    const fl=P2[0]>P[0]?-1:1,s=Math.max(.7,Math.min(1.6,R/260)),gl=X.createRadialGradient(P[0],P[1],0,P[0],P[1],26*s);gl.addColorStop(0,'rgba(255,211,107,.45)');gl.addColorStop(1,'rgba(255,211,107,0)');
+    X.fillStyle=gl;X.beginPath();X.arc(P[0],P[1],26*s,0,7);X.fill();
+    X.save();X.translate(P[0],P[1]);X.scale(fl,1);X.globalAlpha=Math.min(1,(P[2]-.06)*6);X.drawImage(img,-wpx*s/2,-hpx*s/2,wpx*s,hpx*s);X.restore()};
+  if(sa)one('s',55,xmPic('s','-26 -22 58 36',xmSleigh),50,31);
+  if(ki)one('k',70,xmPic('k','-42 -24 84 38',xmKings),66,30);
+}catch(e){}}
 /* Navidad (extra): adornos y nieve sobre las pestañas, muñeco de nieve y villancicos sintetizados (Web Audio, sin archivos).
    Se activan/desactivan en la misma tarjeta de Staff (S.brand.xmas: deco, man, carol, vol). Los villancicos son melodías tradicionales
    de dominio público (Jingle Bells, We Wish You a Merry Christmas, Noche de paz) y solo suenan tras el primer clic/toque/tecla del visitante,
