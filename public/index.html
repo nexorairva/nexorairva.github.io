@@ -2606,7 +2606,7 @@ function geoLoad(){if(GEO_P)return;GEO_P=(async()=>{for(const u of ['geo/countri
    Si no cargan (sin conexión, bloqueo), debajo siguen las fronteras vectoriales de siempre. Para cambiar de proveedor: LM_TILE. */
 const LM_ESRI=(z,x,y)=>'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x;   /* Esri: orden z/y/x, sin clave */
 /* CARTO «Dark Matter» sin nombres (misma base gris oscura, se tiñe igual de verde). Su clave NO va en el código: viene de la variable CARTO_KEY del repositorio (config.js, window.NX_CFG.cartoKey). Sin clave, o si una tesela falla, se usa Esri */
-const lmKey=()=>{const k=(window.NX_CFG||{}).cartoKey||'';return /^[A-Za-z0-9_.-]{8,}$/.test(k)?k:''};
+const lmKey=()=>{const k=String((window.NX_CFG||{}).cartoKey||'').replace(/\s+/g,'');return /^[A-Za-z0-9_.-]{8,}$/.test(k)?k:''};
 const LM_TILE=(z,x,y,r)=>{const k=lmKey();return k?'https://basemaps.cartocdn.com/rastertiles/dark_nolabels/'+z+'/'+x+'/'+y+(r?'@2x':'')+'.png?key='+encodeURIComponent(k):LM_ESRI(z,x,y)};
 const lmAtt=()=>lmKey()?'Mapa © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':'Mapa © <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
 function lmTiles(V,h,cw0){try{
