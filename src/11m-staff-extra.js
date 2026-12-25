@@ -63,6 +63,7 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
       if(tr.to&&e.depTs>tr.to)m.push(t('es posterior al fin del tour','it is after the tour end'));
       if(!acReqOk(stReq(tr,j),flAc(e)))m.push(t('la aeronave no es de la categoría exigida en esta etapa ('+acReqLab(stReq(tr,j))+')','the aircraft is not the category required for this leg ('+acReqLab(stReq(tr,j))+')'));
       if(!stFrOk(tr,e,j))m.push(t('el plan debe ser '+stFr(tr,j)+' y fue '+e.fr,'the plan must be '+stFr(tr,j)+' but was '+e.fr));
+      if(!netOk(tr,e))m.push(t('voló en '+e.platform+' y el tour es solo de '+tr.red,'flown on '+e.platform+' but the tour is '+tr.red+' only'));
       if(!tourRmkOk(tr,e,j))m.push(t('el remark no lleva el tour con «LEG '+(j+1)+'»','the remark lacks the tour with «LEG '+(j+1)+'»'));
       st=pill(t('No cuenta','Does not count'),'warn')+'<div class="muted" style="font-size:.8rem">'+(m.length?m.map(esc).join(' · '):t('otro vuelo ya cubre esa etapa','another flight already covers that leg'))+'</div>'}
     return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',esc(TYPES[e.type]?TYPES[e.type].n:e.type),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);
@@ -190,11 +191,11 @@ Object.assign(F,{
 
 /* eventos: cambiar el día de inicio y de fin */
 Object.assign(A,{
- evedit:id=>{const e=S.events.find(x=>x.id===id);if(!e)return;ui.evdBn=e.banner||'';modal(t('Fechas y aeronave del evento','Event dates and aircraft')+' · '+esc(e.n),`<form data-f="evd" data-id="${esc(id)}" class="form pad">${fld('evd','s',t('Día de inicio','Start day'),'date','required',dIso(e.s))}${fld('evd','e',t('Día de fin','End day'),'date','required',dIso(e.e))}${acReqSel('evd',e.ac||'')}${typeof bnField==='function'?bnField('v',bnCur('v')):''}<div class="full err" id="evd-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar fechas','Save dates')}</button><span class="cxl">${btn(t('Cancelar','Cancel'),'cxl','evd','')}</span></div></form>`)}
+ evedit:id=>{const e=S.events.find(x=>x.id===id);if(!e)return;ui.evdBn=e.banner||'';modal(t('Fechas y aeronave del evento','Event dates and aircraft')+' · '+esc(e.n),`<form data-f="evd" data-id="${esc(id)}" class="form pad">${fld('evd','s',t('Día de inicio','Start day'),'date','required',dIso(e.s))}${fld('evd','e',t('Día de fin','End day'),'date','required',dIso(e.e))}${acReqSel('evd',e.ac||'')}${redSel('evd',e.red||'')}${typeof bnField==='function'?bnField('v',bnCur('v')):''}<div class="full err" id="evd-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar fechas','Save dates')}</button><span class="cxl">${btn(t('Cancelar','Cancel'),'cxl','evd','')}</span></div></form>`)}
 });
 Object.assign(F,{
  evd:(d,f)=>{const e=S.events.find(x=>x.id===f.dataset.id);if(!e)return;const s=dayS(d.get('s')),en=dayE(d.get('e'));if(!s||!en||en<s)return err('evd-err',t('El día de fin no puede ser anterior al de inicio.','The end day cannot be before the start day.'));
-   e.s=s;e.e=en;e.rng=1;e.ac=d.get('ac')||undefined;if(ui.evdBn)e.banner=ui.evdBn;else delete e.banner;ui.evdBn=undefined;aud('Cambió las fechas o la aeronave del evento',e.n+' · '+d.get('s')+' → '+d.get('e'));done(t('Fechas guardadas','Dates saved'))}
+   e.s=s;e.e=en;e.rng=1;e.ac=d.get('ac')||undefined;e.red=['IVAO','VATSIM'].includes(d.get('red'))?d.get('red'):undefined;if(ui.evdBn)e.banner=ui.evdBn;else delete e.banner;ui.evdBn=undefined;aud('Cambió las fechas o la aeronave del evento',e.n+' · '+d.get('s')+' → '+d.get('e'));done(t('Fechas guardadas','Dates saved'))}
 });
 
 /* Configuración de la página: marca (logos, fondo) y configuración general en una sola pestaña */

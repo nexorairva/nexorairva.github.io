@@ -117,8 +117,11 @@ function stats(pid){const L=lE(pid),pp=!L.length?(S.pubph||{})[pid]:null,hl=pp?(
    Los vuelos anteriores a TOUR_RMK_DESDE se siguen contando solo por ruta, para no quitar etapas ni certificados ya logrados. */
 const TOUR_RMK_DESDE=Date.UTC(2026,11,12,23,0,0);   /* 13/12/2026 00:00 (Madrid) */
 const rmNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 \/-]/g,' ').replace(/\s+/g,' ').trim();
-const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x+=' '+remName(tr.n);return x};   /* sin nombre propio, usa el nombre del tour */
-const tourKey=tr=>{const m=rmNorm(tourRem(tr)).match(/RMK\/(.*)$/);return m?m[1].trim():''};
+/* Red exclusiva (tr.red / ev.red = 'IVAO' | 'VATSIM'): el remark lleva solo la etiqueta de esa red (marcador {NET:..} que remD() consume) y solo cuentan los vuelos hechos en esa red */
+const netMark=o=>o&&(o.red==='IVAO'||o.red==='VATSIM')?' {NET:'+o.red+'}':'';
+const netOk=(o,x)=>!o||!o.red||!x.platform||x.platform===o.red;
+const tourRem=tr=>{let x=remFix(tr.remark,'tour');if(/\bRMK\/TOUR\s*$/.test(x))x+=' '+remName(tr.n);return x+netMark(tr)};   /* sin nombre propio, usa el nombre del tour */
+const tourKey=tr=>{const m=rmNorm(tourRem(tr).replace(/\s*\{NET:[A-Z]+\}/,'')).match(/RMK\/(.*)$/);return m?m[1].trim():''};
 const tourLegOf=(tr,from,to,after)=>{const ix=[];tr.stages.forEach((s,i)=>{if(s.some(r=>sameRt(r,from,to)))ix.push(i)});if(!ix.length)return -1;const n=ix.find(i=>i>=after);return n===undefined?ix[0]:n};
 const hasWord=(h,w)=>{if(!w)return false;let i=h.indexOf(w);while(i>=0){const a=h[i-1],b=h[i+w.length];if(!(a&&/[A-Z0-9]/.test(a))&&!(b&&/[A-Z0-9]/.test(b)))return true;i=h.indexOf(w,i+1)}return false};
 /* El remark se lee sin distinguir mayúsculas, acentos, espacios ni signos: «LEG3», «LEG 3», «LEG-3», «LEG: 3», «LEG Nº3», «L E G 3» o «ETAPA 3» valen igual,
@@ -134,7 +137,7 @@ function tourRmkExp(tr,e,i){const real=rmCmp(e.rmk),key=rmCmp(tourKey(tr));if(!r
    (g.fuera) y pasa a contar solo en cuanto se completan las etapas anteriores. Los vuelos anteriores al corte de los remarks cuentan solo por ruta, también fuera de orden. Cuenta cualquier vuelo desde el inicio del tour (tr.from), aunque el piloto se haya inscrito después; sin fecha de inicio, desde la inscripción. */
 function tourProg(tr,pid){const en=(S.enroll[pid]||{})[tr.id];if(!en)return{en:0,done:false,st:[],fuera:[]};
   const L=lE(pid).sort((a,b)=>a.depTs-b.depTs),n=tr.stages.length,used=new Set(),st=[],fuera=[];let i=0;
-  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>sameRt(r,x.from,x.to))&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
+  const ok=(x,j)=>x.depTs>=(tr.from||en)&&(!tr.from||x.depTs>=tr.from)&&(!tr.to||x.depTs<=tr.to)&&tr.stages[j].some(r=>sameRt(r,x.from,x.to))&&acReqOk(stReq(tr,j),flAc(x))&&stFrOk(tr,x,j)&&netOk(tr,x)&&tourRmkOk(tr,x,j)&&(x.kind!=='free'||tourRmkExp(tr,x,j));
   for(;i<n;i++){const e=L.find(x=>!used.has(x.id)&&ok(x,i));if(!e)break;used.add(e.id);st.push(e)}
   for(let j=i+1;j<n;j++){const e=L.find(x=>!used.has(x.id)&&ok(x,j));if(e){used.add(e.id);fuera.push({i:j,e})}}
   return{en,st,fuera,done:st.length===n}}
@@ -201,7 +204,7 @@ function settle(silent){(S.res||[]).forEach(r=>{if(!r.fromI&&S.session&&r.pilot=
   TOURS.forEach(tr=>{if(tourProg(tr,p.id).done)want['tour:'+tr.id]={pts:tr.pts,xp:tr.xp,why:'Tour: '+tr.n,rw:tr.rw}});
   [...BASE,...CHALL].forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw,leg:c.leg}});
   MISS.forEach(c=>{const w=win(c.per);if(metric(chL(c,inW(L,w)),c.m)>=c.g||(p.man&&p.man[c.id]))want['ms:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:'Misión: '+c.n,bg:bgOf(c),rw:c.rw}});
-  S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:bgOf(ev),rw:ev.rw}});
+  S.events.forEach(ev=>{const l=(ev.part[p.id]||[]).filter(id=>S.log.some(e=>e.id===id&&e.status==='Completado'&&netOk(ev,e)));if(l.length)want['ev:'+ev.id]={pts:ev.x,xp:60,why:'Evento: '+ev.n,bg:bgOf(ev),rw:ev.rw}});
   /* Retos/misiones con periodo (día, semana, mes): el reto del periodo anterior ya cerrado se sigue evaluando (solo el inmediato) y nunca se borra, para no perder puntos ni certificados cuando empieza un periodo nuevo */
   const pastW=c=>{const w=win(c.per);return w[0]>0&&c.per!=='all'&&c.per!=='year'?win(c.per,w[0]-1):null};
   [...BASE,...CHALL].forEach(c=>{const w=pastW(c);if(w&&!(c.id+'').startsWith('lg-')&&(metric(chL(c,inW(L,w)),c.m)>=c.g))want['ch:'+c.id+':'+iso(w[0])]={pts:c.pts,xp:c.xp,why:(c.base?'Reto: ':'Desafío: ')+c.n,bg:bgOf(c),rw:c.rw}});
