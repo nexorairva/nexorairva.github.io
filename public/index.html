@@ -5540,6 +5540,20 @@ setInterval(xmExtra,30000);setTimeout(xmExtra,1600);
    - Staff → Tours → «¿Por qué no cuenta?» indica «voló en X y el tour es solo de Y». */
 const redSel=(f,v)=>sel(f,'red',t('Red de vuelo','Flight network'),[['',t('Cualquiera (IVAO o VATSIM)','Any (IVAO or VATSIM)')],['IVAO',t('Solo IVAO','IVAO only')],['VATSIM',t('Solo VATSIM','VATSIM only')]],v||'');
 const redPill=o=>o&&(o.red==='IVAO'||o.red==='VATSIM')?'<span class="chip" style="padding:2px 9px;border-color:var(--lime,#7ED321)">'+t('Solo '+o.red,o.red+' only')+'</span>':'';
+/* Corrector ortográfico (el del navegador) activado explícitamente solo para el staff, con el idioma de la web.
+   Se aplica a las áreas de texto y a los campos de texto libre (título, nombre, descripción, mensaje…), y deja fuera los campos con códigos
+   (remark, ICAO, ID, enlaces, correos, contraseñas) para que no se subrayen. No envía nada a ningún servicio: lo hace el propio navegador. */
+const SPK_SKIP=/(remark|rmk|id$|^id|icao|iata|code|cod|url|link|mail|pass|pwd|token|key|callsign|reg$|vid|cs$|ac$)/i;
+const SPK_OK=/^(n|name|nom|title|titulo|t|desc|descr|descripcion|d|text|txt|msg|mensaje|body|b|cuerpo|subject|asunto|why|motivo|note|notas?|nota|banner|obs|detalle|det|resumen|sum|info)$/i;
+function spkApply(root){try{
+  if(!S.session||!isStaff(me()))return;
+  (root||document).querySelectorAll('textarea,input[type=text],input:not([type])').forEach(el=>{
+    if(el.dataset.spk)return;el.dataset.spk='1';
+    const nm=el.getAttribute('name')||'',ta=el.tagName==='TEXTAREA';
+    if(ta?SPK_SKIP.test(nm):!(SPK_OK.test(nm)&&!SPK_SKIP.test(nm)))return;
+    el.setAttribute('spellcheck','true');el.setAttribute('lang',S.lang==='en'?'en':'es');el.setAttribute('autocorrect','on')})}catch(e){}}
+{const r0=render;render=function(){const o=r0.apply(this,arguments);spkApply();return o}}
+{let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(spkApply,60)}).observe(document.documentElement,{childList:true,subtree:true})}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
