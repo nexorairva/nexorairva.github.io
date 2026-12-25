@@ -42,7 +42,7 @@ const rcode=(a,b)=>S.routeCodes[a+b]||'NX-'+S.ap[a][0]+S.ap[b][0];
 function routeList(){const m={};S.flights.forEach(f=>{const k=f.from+f.to;(m[k]=m[k]||{from:f.from,to:f.to,n:[]}).n.push(f.no)});return Object.values(m)}
 function vTours(){const TY={permanent:t('Permanente','Permanent'),seasonal:t('Estacional','Seasonal'),recurring:t('Recurrente','Recurring'),temporary:t('Temporal','Temporary')};
   return head('Tours',t('Catálogo de tours. Cada etapa admite varias rutas válidas.','Tour catalog. Each stage accepts several valid routes.'))+`<div class="grid">${TOURS.map(x=>{const n=x.stages.length,a=x.stages[0]&&x.stages[0][0],z=x.stages[n-1]&&x.stages[n-1][0];
-    return`<div class="card pad stack" style="gap:10px">${tourBnImg(x)}<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(x.n)}</h3><span style="flex:none;white-space:nowrap">${pill(TY[x.type]||'','acc')}</span></div>
+    return`<div class="card pad stack" style="gap:10px">${tourBnImg(x)}<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(x.n)} ${redPill(x)}</h3><span style="flex:none;white-space:nowrap">${pill(TY[x.type]||'','acc')}</span></div>
    <p class="muted" style="margin:0">${n} ${n===1?t('etapa','stage'):t('etapas','stages')}${x.ac?' · '+esc(acReqLab(x.ac)):''}${x.from||x.to?' · '+dRange(x.from,x.to):''}</p>
    ${a&&z?`<p class="mono" style="margin:0">${esc(icaoOf(a[0]))} → … → ${esc(icaoOf(z[1]))}</p>`:''}
    <p class="mono" style="margin:0;color:var(--acc,#7ED321)">+${x.pts} pts · +${x.xp} XP</p>
