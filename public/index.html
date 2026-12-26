@@ -753,6 +753,20 @@ function nxBusy(){try{if(document.querySelector('#modal .bg'))return true;if(Dat
   return [...document.querySelectorAll('#app input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),#app textarea')].some(e=>e.value!==e.defaultValue)}catch(e){return false}}
 function nxPaint(){if(nxBusy()){NXPEND=true;return}NXPEND=false;const y=window.scrollY;render();if(window.scrollY!==y)window.scrollTo(0,y)}
 setInterval(()=>{if(NXPEND&&!document.hidden)nxPaint()},5000);
+/* Al volver a la pestaña (o a la ventana) se sincroniza y se repinta al momento, sin esperar al reloj de 10 s (que en segundo plano el navegador frena).
+   · Ya no depende de si hubo foco en un campo de texto: si hay algo escrito sin guardar, nxPaint lo respeta y espera.
+   · Se espera si hay un guardado en curso, se renueva la sesión antes de consultar y, si falla, se reintenta una vez a los 3 s.
+   · Si no cambió ningún dato pero se estuvo fuera más de 2 min, se repinta igualmente: cuentas atrás, estados y «hace X min» dependen de la hora. */
+var NXHID=0,NXBT=0,NXPULL=false;
+async function nxBack(retry){const now=Date.now();if(!retry){if(now-NXBT<1500||!(CL.on&&CL.sb))return;NXBT=now}
+  const away=NXHID?now-NXHID:0;if(!retry)NXHID=0;if(NXPULL||document.hidden)return;
+  if(!retry&&away<15000&&now-(CL.tPull||0)<=20000)return;   /* sincronizado hace nada: no repetir */
+  NXPULL=true;try{for(let i=0;i<8&&CL.busy;i++)await new Promise(r=>setTimeout(r,800));if(CL.busy||CL.dirty)return;
+    try{await CL.sb.auth.getSession()}catch(e){}
+    const r=await cloudPull();if(r===1||away>120000)nxPaint();else boardRefresh()}
+  catch(e){if(!retry)setTimeout(()=>{NXPULL=false;nxBack(true)},3000)}finally{NXPULL=false}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)NXHID=Date.now();else nxBack()});
+['focus','pageshow','online'].forEach(ev=>addEventListener(ev,()=>nxBack()));
 const loadSB=()=>new Promise((ok,ko)=>{if(window.supabase)return ok();const add=u=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();u.startsWith('vendor/')?add('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'):ko(new Error('supabase-js'))};document.head.appendChild(s)};add('vendor/supabase.min.js')});   /* primero la copia propia (public/vendor/supabase.min.js); si no está, la CDN */
 function cloudBlank(){seed();CL.cat={};CATS.forEach(k=>CL.cat[k]=JSON.parse(JSON.stringify(S[k]||[])));CL.cat.roles=clone(DEF_ROLES);CL.cat.social=clone(DEF_SOCIAL);
   ['pilots','log','tx','res','notes','audit','tickets','inc','sec','accept','live','delReq','revReq','redeem'].concat(CATS).forEach(k=>S[k]=[]);S.enroll={};S.brand={};S.session=null;S.maint=false}
@@ -849,7 +863,7 @@ async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anon
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
     const nxSync=async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull();if(r===1)nxPaint();else if(r===2)boardRefresh()}catch(e){}};
-    setInterval(()=>{if(Date.now()-(CL.tPull||0)>=nxGap()-1000)nxSync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(CL.tPull||0)>20000)nxSync()});   /* al volver a la pestaña se sincroniza al momento (en segundo plano no se consulta) */
+    setInterval(()=>{if(Date.now()-(CL.tPull||0)>=nxGap()-1000)nxSync()},10000);/* al volver a la pestaña se sincroniza con nxBack (más arriba) */
     return true}catch(e){console.error(e);CL.on=false;return false}}
 /* ===== Catálogo de tipos de aeronave (designadores OACI, Doc 8643) =====
    [OACI, fabricante, modelo, alcance típico (nm), crucero (kt), asientos típicos]. Valores orientativos: el staff puede ajustarlos al añadir el modelo a mano. */
