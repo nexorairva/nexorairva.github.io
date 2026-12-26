@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>NEXORA AIR, tablet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0A2318">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NEXORA EFB">
+<link rel="icon" href="/img/favicon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<style>html,body{margin:0;height:100%;background:#0A2318;overflow:hidden;touch-action:manipulation}#t{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}</style>
+</head><body><div id="t"></div><noscript>Activa JavaScript para usar la app.</noscript>
+<script>
+/* visor de las cartas en PDF (pdf.js, Apache 2.0). Solo se descarga al abrir la primera carta */
+window.NEXORA_PDF=function(datos){
+  return import('/vendor/pdfjs/pdf.min.mjs').then(function(l){
+    l.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';
+    return l.getDocument({data:datos,isEvalSupported:false,standardFontDataUrl:'/vendor/pdfjs/standard_fonts/',wasmUrl:'/vendor/pdfjs/wasm/'}).promise;
+  }).then(function(d){
+    var pags=[],url='',i=0;
+    function mide(){ if(i>=d.numPages)return Promise.resolve(); return d.getPage(++i).then(function(p){var v=p.getViewport({scale:1});pags.push({width:v.width,height:v.height});return mide()}) }
+    function suelta(){if(url){URL.revokeObjectURL(url);url=''}}
+    return mide().then(function(){return{pags:pags,cierra:function(){suelta();d.loadingTask.destroy()},pinta:function(n){return d.getPage(n+1).then(function(p){
+      /* nitida al ampliar, sin pasar del limite de memoria de las tablets */
+      var v=p.getViewport({scale:1}),e=Math.min(4,Math.sqrt(12e6/(v.width*v.height)));v=p.getViewport({scale:e});
+      var c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+      return p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:v}).promise.then(function(){return new Promise(function(ok,mal){c.toBlob(function(b){c.width=c.height=0;if(!b){mal(new Error('imagen'));return}suelta();url=URL.createObjectURL(b);ok(url)},'image/png')})})})}}});
+  });
+};
+window.NEXORA_WEB=function(x){
+  var ui=x.crear(document.getElementById('t')),luz=null;
+  /* que la pantalla no se apague durante el vuelo, si la tablet lo permite */
+  function despierta(){if(!document.hidden&&navigator.wakeLock&&!luz)navigator.wakeLock.request('screen').then(function(l){luz=l;l.addEventListener('release',function(){luz=null})}).catch(function(){})}
+  document.addEventListener('visibilitychange',function(){ui.visible(!document.hidden);despierta()});document.addEventListener('click',despierta);despierta();
+};
+</script><script src="app.js"></script></body></html>
