@@ -4,7 +4,7 @@ function wxIds(r){return[...new Set([r.fromI||icaoOf(r.from),r.toI||icaoOf(r.to)
 function wxFetch(ids){const need=ids.filter(i=>{const c=WXC[i];return!c||Date.now()-c.ts>(c.err?WXT.err:WXT.m)&&!c.busy});if(!need.length||!window.WXDEMO&&!(CL.on&&CL.sb))return;
   need.forEach(i=>WXC[i]=Object.assign(WXC[i]||{},{busy:1,ts:WXC[i]?WXC[i].ts:0}));
   const ld=()=>(window.WXDEMO?window.WXDEMO(need):CL.sb.functions.invoke('wx',{body:{ids:need}}).then(r=>{if(r.error||!r.data||r.data.error)throw 0;return r.data}));
-  ld().then(d=>{const m=d.metar,f=d.taf;need.forEach(i=>{const mm=(Array.isArray(m)?m:[]).find(x=>x.icaoId===i),tf=(Array.isArray(f)?f:[]).find(x=>x.icaoId===i);WXC[i]={ts:Date.now(),m:mm||null,f:tf||null}})}).catch(()=>{need.forEach(i=>WXC[i]={ts:Date.now(),err:1})}).then(()=>{const a=document.activeElement;if(/p-caso/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()})}
+  ld().then(d=>{const m=d.metar,f=d.taf;need.forEach(i=>{const mm=(Array.isArray(m)?m:[]).find(x=>x.icaoId===i),tf=(Array.isArray(f)?f:[]).find(x=>x.icaoId===i);WXC[i]={ts:Date.now(),m:mm||null,f:tf||null}})}).catch(()=>{need.forEach(i=>WXC[i]={ts:Date.now(),err:1})}).then(()=>{const a=document.activeElement;if(/p-caso/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render();if(typeof lmMetarDone==='function')lmMetarDone()})}
 function wxSum(m){const o=[],w=m.wspd;
   if(m.wdir!=null||w!=null)o.push((m.wdir==='VRB'?t('Variable','Variable'):m.wdir!=null?m.wdir+'°':'—')+' '+(w!=null?w+' kt':'')+(m.wgst?' ('+t('ráfagas ','gusts ')+m.wgst+')':''));
   if(m.visib!=null&&m.visib!=='')o.push(t('Vis ','Vis ')+m.visib+' SM');
