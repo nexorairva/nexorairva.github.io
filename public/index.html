@@ -518,7 +518,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .lmap .wv{fill:none;stroke:var(--lime);stroke-width:1.4;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;opacity:0;animation:onda 2.4s ease-out 1 both}.lmap .wv.arr{stroke:#7dd3fc}@keyframes onda{0%{transform:scale(1);opacity:.9}100%{transform:scale(12);opacity:0}}@media(prefers-reduced-motion:reduce){.lmap .wv{display:none}}
 .tabs{scroll-behavior:auto}.tabs-ar{position:sticky;flex:none;z-index:2;width:30px;align-self:stretch;border:0;border-radius:10px;background:var(--surface2);color:var(--lime);font-size:1.25rem;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 14px 10px color-mix(in srgb,var(--surface) 92%,transparent)}.tabs-ar.l{left:0}.tabs-ar.r{right:0}.tabs-ar:hover{background:var(--lime);color:#06100a}.tabs-ar[hidden]{display:none}
 .h2-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.h2-cta span{max-width:230px;font-size:.88rem;line-height:1.3;color:rgba(255,255,255,.78)}@media(max-width:600px){.h2-cta .btn.join.lg{width:100%;text-align:center}.h2-cta span{max-width:none}}
-.lmap .nt-s{opacity:1}.lmap .nt-l{mix-blend-mode:screen;opacity:calc(.04 + .58*var(--k,1))}.lm-ctl .lm-nt{opacity:.7}.lm-ctl .lm-nt.on{opacity:1;color:var(--lime)}
+.lmap .nt-s{opacity:1}.lmap .nt-l{mix-blend-mode:screen;opacity:calc(.04 + .58*var(--k,1))}.lm-ctl .lm-nt{opacity:.7}.lm-ctl .lm-nt.on{opacity:1;color:var(--lime)}.lm-ctl .lm-wx{opacity:.7}.lm-ctl .lm-wx.on{opacity:1;color:var(--lime)}.lmap .wx{opacity:.8}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1645,7 +1645,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+
-    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmNightLayer()+g+pl+xmMapLayer(V)+'</svg>'+'<div class="lm-att">'+lmAtt()+'</div>'+info}
+    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmWxLayer(V,h)+lmNightLayer()+g+pl+xmMapLayer(V)+'</svg>'+'<div class="lm-att">'+lmAtt()+'</div>'+info}
 const liveMap=o=>'<div class="lmap'+(lmGlobe(JSON.stringify(o||{}))?' lmg':'')+'" data-o="'+esc(JSON.stringify(o||{}))+'">'+mapInner(o)+'</div>';
 function liveList(o){o=o||{};const F=liveFlights().filter(f=>!o.only||f.pid===o.only).sort((a,b)=>b.pr-a.pr);
   return F.length?'<div class="scroll"><table><thead><tr><th>'+t('Vuelo','Flight')+'</th>'+(o.names?'<th>'+t('Piloto','Pilot')+'</th>':'')+'<th>'+t('Ruta','Route')+'</th><th>'+t('Red','Network')+'</th><th>'+t('Aeronave','Aircraft')+'</th><th style="min-width:120px">'+t('Progreso','Progress')+'</th></tr></thead><tbody>'+F.map(f=>'<tr class="clk" data-a="lmsel" data-id="'+esc(f.id)+'" title="'+t('Ver en el mapa','Show on map')+'"><td><span class="mono">'+esc(f.cs)+'</span></td>'+(o.names?'<td>'+esc(pilot(f.pid).name)+'</td>':'')+'<td>'+rt(f.from,f.to)+'</td><td><span class="pill net '+f.pl+'">'+f.pl+'</span></td><td>'+(TYPES[f.ty]?TYPES[f.ty].n:'')+'</td><td><div class="bar"><i style="width:'+Math.round(f.pr*100)+'%"></i></div>'+(f.pr>=.97?'<small class="muted">'+t('Desembarcando','Deplaning')+'</small>':f.eta!=null?'<small class="muted">ETA '+f.etaZ+'Z</small>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">'+t('Ningún piloto está en vuelo ahora mismo.','No pilots airborne right now.')+'</div>'}
@@ -2612,7 +2612,7 @@ const LM_ESRI=(z,x,y)=>'https://services.arcgisonline.com/ArcGIS/rest/services/C
 /* CARTO «Dark Matter» con nombres de países y ciudades (base gris oscura, se tiñe igual de verde). Su clave NO va en el código: viene de la variable CARTO_KEY del repositorio (config.js, window.NX_CFG.cartoKey). Sin clave, o si una tesela falla, se usa Esri */
 const lmKey=()=>{const k=String((window.NX_CFG||{}).cartoKey||'').replace(/\s+/g,'');return /^[A-Za-z0-9_.-]{8,}$/.test(k)?k:''};
 const LM_TILE=(z,x,y,r)=>{const k=lmKey();return k?'https://basemaps.cartocdn.com/rastertiles/dark_all/'+z+'/'+x+'/'+y+(r?'@2x':'')+'.png?key='+encodeURIComponent(k):LM_ESRI(z,x,y)};
-const lmAtt=()=>lmKey()?'Mapa © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':'Mapa © <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
+const lmAtt=()=>(lmKey()?'Mapa © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':'Mapa © <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>')+lmWxAtt();
 function lmTiles(V,h,cw0){try{
   const m=document.querySelector('.lmap'),cw=cw0||(m&&m.clientWidth)||Math.min(innerWidth,1200),ideal=Math.log2(cw/V.w*360/256),z=Math.max(1,Math.min(8,Math.round(ideal))),n=1<<z,ts=360/n,r=(window.devicePixelRatio||1)>1.4;
   const x0=Math.max(0,Math.floor(V.x/ts)),x1=Math.min(n-1,Math.floor((V.x+V.w)/ts)),y0=Math.max(0,Math.floor(V.y/ts)),y1=Math.min(n-1,Math.floor((V.y+h)/ts));
@@ -2620,7 +2620,7 @@ function lmTiles(V,h,cw0){try{
   let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+LM_TILE(z,x,y,r)+'"'+(lmKey()?' onerror="this.onerror=null;this.setAttribute(\'href\',\''+LM_ESRI(z,x,y)+'\')"':'')+' x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
   return'<g class="tl" data-k="'+[z,x0,x1,y0,y1,r?2:1].join('.')+'">'+o+'</g>'}catch(e){return'<g class="tl" data-k="-"></g>'}}
 /* Al arrastrar o hacer zoom solo cambia el viewBox; aquí se cargan las teselas nuevas si hace falta */
-function lmTileSync(s,V){const old=s.querySelector('.tl');if(!old)return;const h=lmH(V.w),tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=lmTiles(V,h);const nw=tmp.firstChild;if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)}
+function lmTileSync(s,V){if(typeof lmWxSync==='function')lmWxSync(s,V);const old=s.querySelector('.tl');if(!old)return;const h=lmH(V.w),tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=lmTiles(V,h);const nw=tmp.firstChild;if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)}
 /* ----- Conectados en Discord: widget público del servidor (Ajustes del servidor → Widget). Solo se muestran los ID NXR; el portal añade nombre y estado ----- */
 const DC={t:0,list:null,total:0,err:'',busy:false};
 const dcGid=()=>{const s=(S.social||[]).find(x=>x.k==='discord'&&/^\d{15,22}$/.test(x.gid||''));return s?s.gid:''};
@@ -4558,7 +4558,7 @@ const lmReduced=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').ma
 function lmChrome(F,G){const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length;
   return '<div class="lm-leg"><span><i class="VATSIM"></i>VATSIM '+v+'</span><span><i class="IVAO"></i>IVAO '+i+'</span><b>'+F.length+' '+t('en vuelo','airborne')+'</b></div>'+
     '<div class="lm-mode" role="group" aria-label="'+t('Tipo de mapa','Map type')+'"><button data-a="lmmode" data-id="m" class="'+(G?'':'on')+'" aria-pressed="'+(G?'false':'true')+'">'+t('Mapa','Map')+'</button><button data-a="lmmode" data-id="g" class="'+(G?'on':'')+'" aria-pressed="'+(G?'true':'false')+'">'+t('Globo','Globe')+'</button></div>'+
-    '<div class="lm-ctl"><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
+    '<div class="lm-ctl"><button data-a="lmwx" class="lm-wx'+(lmWxOn()?' on':'')+'" aria-pressed="'+(lmWxOn()?'true':'false')+'" aria-label="'+t('Meteo real (radar)','Real weather (radar)')+'" title="'+t('Meteo real (radar)','Real weather (radar)')+'">☁</button><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
 /* Ficha del avión seleccionado (la misma en mapa y globo) */
 function lmInfo(V,F,o){
   const sf=F.find(f=>f.id===V.sel);let info='';
@@ -4568,7 +4568,7 @@ function lmInfo(V,F,o){
       row(t('Aeronave','Aircraft'),TYPES[sf.ty]?esc(TYPES[sf.ty].mf+' '+TYPES[sf.ty].n):'—')+row(t('Altitud','Altitude'),sf.alt!=null?nf(Math.round(sf.alt))+' ft':'—')+row(t('Velocidad','Ground speed'),sf.gs!=null?Math.round(sf.gs)+' kt':'—')+
       row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+(sf.plan?row(t('Plan: nivel','Plan: level'),esc(sf.plan.fl||'—'))+row(t('Plan: combustible','Plan: fuel'),sf.plan.fuel?esc(sf.plan.fuel+' '+(sf.plan.units||'')):'—')+row(t('Plan: tiempo','Plan: time'),sf.plan.ete?Math.floor(sf.plan.ete/3600)+' h '+String(Math.round(sf.plan.ete%3600/60)).padStart(2,'0')+' min':'—'):'')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+'</div>'}
   return info}
-function lmGlobeHtml(o,key,V,F){return lmChrome(F,true)+'<canvas class="glc" data-k="'+esc(key)+'" role="img" aria-label="'+t('Globo con los vuelos en curso','Globe with live flights')+'"></canvas><div class="lm-att">'+t('Países: Natural Earth','Countries: Natural Earth')+'</div>'+lmInfo(V,F,o)}
+function lmGlobeHtml(o,key,V,F){return lmChrome(F,true)+'<canvas class="glc" data-k="'+esc(key)+'" role="img" aria-label="'+t('Globo con los vuelos en curso','Globe with live flights')+'"></canvas><div class="lm-att">'+t('Países: Natural Earth','Countries: Natural Earth')+lmWxAtt()+'</div>'+lmInfo(V,F,o)}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 /* Cielo del globo: satélites en órbita (pasan por detrás y por delante de la Tierra) y alguna estrella fugaz. Con «reducir animaciones» los satélites quedan quietos y no hay estrellas fugaces. */
 const GL_SATS=[{rho:1.30,inc:.95,tilt:.55,sp:.05,ph:0,sz:1.6},{rho:1.52,inc:1.3,tilt:-.8,sp:-.032,ph:2.1,sz:1.1},{rho:1.19,inc:.45,tilt:2.4,sp:.068,ph:4.2,sz:1.1}];
@@ -4673,6 +4673,7 @@ function glDraw(cv,dt){
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
   if(lmNightOn())glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
+  if(lmWxOn())glWx(X,cv,pr,R,CX,CY,G,w,h);   /* radar de lluvia (RainViewer) */
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
   const arc3=(A,B,f0,f1,n)=>{const gg=gcF(A,B),hh=.03+.11*glAng(A,B)/Math.PI,pts=[];for(let i=0;i<=n;i++){const u=f0+(f1-f0)*i/n,q=gg(u);pts.push(pr(q[0],q[1],1+hh*Math.sin(Math.PI*u)))}return pts};
   X.lineCap='round';
@@ -5554,6 +5555,55 @@ function spkApply(root){try{
     el.setAttribute('spellcheck','true');el.setAttribute('lang',S.lang==='en'?'en':'es');el.setAttribute('autocorrect','on')})}catch(e){}}
 {const r0=render;render=function(){const o=r0.apply(this,arguments);spkApply();return o}}
 {let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(spkApply,60)}).observe(document.documentElement,{childList:true,subtree:true})}
+/* ===== Meteo real en el mapa y en el globo (radar de lluvia) =====
+   Radar de RainViewer (https://www.rainviewer.com/api.html): sin clave, última imagen disponible (se renueva cada ~5 min). Solo hay que mostrar su crédito (lmWxAtt).
+   Interruptor ☁ en los controles del mapa y del globo; se recuerda en este navegador (nx-wx) y vale para todos los mapas. Por defecto apagado.
+   · Mapa plano: <g class="wx"> con teselas <image> en la misma rejilla Mercator que el fondo (lmTiles); lmTileSync (arrastre y zoom) la actualiza con lmWxSync.
+   · Globo: se monta un lienzo Mercator con 16 teselas de 512 px y se pega sobre la esfera troceado en celdas (transformación afín por celda). Así no hace falta leer píxeles
+     de las teselas, y funciona aunque el servidor no permita CORS. La capa se rehace como mucho cada ~110 ms y solo si cambia la vista.
+   El plan gratuito de RainViewer llega a zoom 7 y solo tiene el pasado (últimas 2 h): se usa siempre el último fotograma. Si no carga (sin conexión, bloqueo), simplemente no se ve. */
+const WX={host:'https://tilecache.rainviewer.com',path:'',t:0,ts:0,tr:0,busy:false,wc:null,wl:'',wv:0};
+const lmWxOn=()=>{try{return localStorage.getItem('nx-wx')==='1'}catch(e){return false}};
+const WX_URL=(sz,z,x,y)=>WX.host+WX.path+'/'+sz+'/'+z+'/'+x+'/'+y+'/2/1_1.png';   /* color 2 (Universal Blue), suavizado y nieve diferenciada */
+function wxLoad(){if(WX.busy||(WX.path&&Date.now()-WX.ts<300000)||Date.now()-WX.tr<60000)return;WX.busy=true;WX.tr=Date.now();
+  fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{const p=j&&j.radar&&j.radar.past;if(!p||!p.length)return;const f=p[p.length-1];
+    if(/^https:\/\/[a-z0-9.-]+$/i.test(j.host||''))WX.host=j.host;if(!/^\/[A-Za-z0-9\/_-]+$/.test(f.path||''))return;
+    const nw=f.path!==WX.path;WX.path=f.path;WX.t=f.time||0;WX.ts=Date.now();if(nw){WX.wv++;document.querySelectorAll('.lmap:not(.lmg)').forEach(e=>{try{lmDraw(e)}catch(x){}})}
+  }).catch(()=>{}).then(()=>{WX.busy=false})}
+/* Crédito obligatorio + hora del fotograma */
+function lmWxAtt(){if(!lmWxOn())return '';const h=WX.t?new Date(WX.t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  return ' · '+t('Radar','Radar')+' <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'+(h?' '+h:'')}
+/* ----- Mapa plano ----- */
+function lmWxLayer(V,h){if(!lmWxOn())return '';wxLoad();if(!WX.path)return '<g class="wx" data-k="-"></g>';
+  try{const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200);let z=Math.max(1,Math.min(7,Math.round(Math.log2(cw/V.w*360/256)))),n,ts,x0,x1,y0,y1;
+    for(;;){n=1<<z;ts=360/n;x0=Math.max(0,Math.floor(V.x/ts));x1=Math.min(n-1,Math.floor((V.x+V.w)/ts));y0=Math.max(0,Math.floor(V.y/ts));y1=Math.min(n-1,Math.floor((V.y+h)/ts));if((x1-x0+1)*(y1-y0+1)<=48||z<=1)break;z--}
+    let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+WX_URL(256,z,x,y)+'" x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
+    return '<g class="wx" data-k="'+[WX.path,z,x0,x1,y0,y1].join('.')+'" style="pointer-events:none">'+o+'</g>'}catch(e){return '<g class="wx" data-k="-"></g>'}}
+function lmWxSync(s,V){if(!lmWxOn())return;const old=s.querySelector('.wx');if(!old)return;const tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=lmWxLayer(V,lmH(V.w));const nw=tmp.firstChild;
+  if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)}
+/* ----- Globo ----- */
+function wxWorld(){if(!WX.path)return null;
+  if(WX.wl!==WX.path){WX.wl=WX.path;const path=WX.path,c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');let n=0,ok=0;
+    for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){const im=new Image(),fin=g=>{if(g){x.drawImage(im,tx*512,ty*512,512,512);ok++}if(++n===16&&ok&&path===WX.path){WX.wc=c;WX.wv++}};
+      im.onload=()=>fin(1);im.onerror=()=>fin(0);im.src=WX_URL(512,2,tx,ty)}}
+  return WX.wc}
+function glWx(X,cv,pr,R,CX,CY,G,w,h){wxLoad();const src=wxWorld();if(!src)return;
+  const st=cv._wx||(cv._wx={}),now=performance.now(),same=st.c&&st.v===WX.wv&&st.w===w&&st.h===h&&Math.abs(st.R-R)<.5&&Math.abs(st.la-G.lat)<.04&&Math.abs(st.lo-G.lon)<.04;
+  if(!same&&(!st.c||now-st.t>110)){
+    const dpr=cv.width/Math.max(1,w),q=Math.min(dpr,1300/Math.max(w,h)),o=st.c||(st.c=document.createElement('canvas')),rad=Math.PI/180,SW=src.width;
+    o.width=Math.round(w*q);o.height=Math.round(h*q);const Y=o.getContext('2d');Y.imageSmoothingEnabled=true;Y.imageSmoothingQuality='high';
+    const st2=G.k>3?2:G.k>1.4?3:4,U=lo=>(lo+180)/360*SW,Vm=la=>(1-Math.log(Math.tan(Math.PI/4+la*rad/2))/Math.PI)/2*SW;
+    for(let la=-80;la<80;la+=st2){const vB=Vm(la),vT=Vm(la+st2),dv=vB-vT;
+      for(let lo=-180;lo<180;lo+=st2){const a=pr(la,lo),b=pr(la,lo+st2),c=pr(la+st2,lo),d=pr(la+st2,lo+st2);
+        if(a[2]<.06||b[2]<.06||c[2]<.06||d[2]<.06)continue;
+        const mx=Math.min(a[0],b[0],c[0],d[0]),Mx=Math.max(a[0],b[0],c[0],d[0]),my=Math.min(a[1],b[1],c[1],d[1]),My=Math.max(a[1],b[1],c[1],d[1]);if(Mx<0||mx>w||My<0||my>h)continue;
+        const u0=U(lo),du=U(lo+st2)-u0,m11=(b[0]-a[0])/du,m12=(b[1]-a[1])/du,m21=(c[0]-a[0])/(vT-vB),m22=(c[1]-a[1])/(vT-vB);
+        const cx=(a[0]+b[0]+c[0]+d[0])/4,cy=(a[1]+b[1]+c[1]+d[1])/4,ex=P=>{const dx=P[0]-cx,dy=P[1]-cy,l=Math.hypot(dx,dy)||1;return[P[0]+dx/l*.45,P[1]+dy/l*.45]};
+        Y.save();Y.setTransform(q,0,0,q,0,0);const A=ex(a),B=ex(b),D=ex(d),C=ex(c);Y.beginPath();Y.moveTo(A[0],A[1]);Y.lineTo(B[0],B[1]);Y.lineTo(D[0],D[1]);Y.lineTo(C[0],C[1]);Y.closePath();Y.clip();
+        Y.setTransform(q*m11,q*m12,q*m21,q*m22,q*(a[0]-m11*u0-m21*vB),q*(a[1]-m12*u0-m22*vB));Y.drawImage(src,u0-.5,vT-.5,du+1,dv+1,u0-.5,vT-.5,du+1,dv+1);Y.restore()}}
+    st.t=now;st.v=WX.wv;st.w=w;st.h=h;st.R=R;st.la=G.lat;st.lo=G.lon}
+  if(st.c){X.save();X.globalAlpha=.82;X.drawImage(st.c,0,0,w,h);X.restore()}}
+Object.assign(A,{lmwx:(id,el)=>{try{localStorage.setItem('nx-wx',lmWxOn()?'0':'1')}catch(e){}if(lmWxOn())wxLoad();document.querySelectorAll('.lmap').forEach(e=>{try{lmDraw(e)}catch(x){}})}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
