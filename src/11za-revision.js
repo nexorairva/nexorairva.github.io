@@ -4,7 +4,7 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
   sbL=e.sb==='ok'?t('Coincide con el plan de SimBrief','Matches the SimBrief plan'):e.sb==='discrepancia'?t('Discrepancia con el plan de SimBrief','Discrepancy with the SimBrief plan'):t('Sin comprobar','Not checked'),
   rev=e.status==='En revisión',
   nrm=x=>String(x||'').toUpperCase().split(/\s+/).filter(Boolean),
-  rmk=(()=>{try{const src=res||e;let x=remOf(src);const d=new Date(e.depTs||Date.now()),ds=String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');x=String(x).replace(/\{DOF\}/g,ds);if(/\{REG\}/.test(x))x=x.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(x))x+=' DOF/'+ds;return x}catch(_){return ''}})(),
+  rmk=(()=>{try{const src=res||e;let x=remOf(src);const d=new Date(e.depTs||Date.now()),ds=String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');x=String(x).replace(/\{DOF\}/g,ds);if(/\{REG\}/.test(x))x=x.replace(/\s*REG\/\{REG\}/g,'').replace(/\{REG\}/g,'');if(!/DOF\//.test(x))x+=' DOF/'+ds;/* cada red solo pide su propio remark: en IVAO no se echa en falta el de VATSIM y al revés */x=String(x).split(/\s+/).filter(w=>!(e.platform==='IVAO'&&w==='TEAM/VATSIM-ES')&&!(e.platform==='VATSIM'&&w==='IVAOVA/NXR')).join(' ');return x}catch(_){return ''}})(),
   real=String(e.rmk||'').trim(),
   miss=real&&rmk?nrm(rmk).filter(w=>!/^OPR\//.test(w)&&w!=='AIR'&&!nrm(real).includes(w)):[],
   miss2=miss.filter(w=>!((e.an||[]).some(a=>/Observaciones del plan de IVAO/.test(a))&&/^(IVAOVA\/NXR|RADIO\/NEXO)$/.test(w))),
@@ -21,7 +21,7 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
     if(res){L.push(t('Reserva a la que quedó enlazado: ','Booking it was linked to: ')+R(res));
       if(sm(rtt(res),e.from))L.push(pill(t('Posible tramo encadenado','Possible chained leg'),'warn')+' '+t('El vuelo sale de '+e.from+', donde terminaba esa reserva.','The flight departs from '+e.from+', where that booking ended.'));
       const flown=near.some(x=>sm(x.from,rf(res))&&sm(x.to,rtt(res)));
-      L.push(flown?pill(t('El tramo reservado consta volado','The booked leg is on record as flown'),'good'):pill(t('El tramo reservado no consta volado en ±3 días','The booked leg is not on record as flown within ±3 days'),'warn'))}
+      if(flown)L.push(pill(t('El tramo reservado consta volado','The booked leg is on record as flown'),'good'))}   /* si no consta volado no se avisa: no es obligatorio */
     else L.push(t('El vuelo no está enlazado con ninguna reserva.','The flight is not linked to any booking.'));
     if(exact.length)L.push(pill(t('Tiene una reserva con la ruta volada','Has a booking for the flown route'),'bad')+' '+exact.map(R).join(' · ')+' — '+t('puede ser la que le correspondía.','it may be the one that applied.'));
     if(mine.length)L.push(t('Otras reservas abiertas: ','Other open bookings: ')+mine.map(R).join(' · '));
