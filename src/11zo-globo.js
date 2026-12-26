@@ -11,7 +11,7 @@ const lmReduced=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').ma
 function lmChrome(F,G){const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length;
   return '<div class="lm-leg"><span><i class="VATSIM"></i>VATSIM '+v+'</span><span><i class="IVAO"></i>IVAO '+i+'</span><b>'+F.length+' '+t('en vuelo','airborne')+'</b></div>'+
     '<div class="lm-mode" role="group" aria-label="'+t('Tipo de mapa','Map type')+'"><button data-a="lmmode" data-id="m" class="'+(G?'':'on')+'" aria-pressed="'+(G?'false':'true')+'">'+t('Mapa','Map')+'</button><button data-a="lmmode" data-id="g" class="'+(G?'on':'')+'" aria-pressed="'+(G?'true':'false')+'">'+t('Globo','Globe')+'</button></div>'+
-    '<div class="lm-ctl"><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
+    '<div class="lm-ctl"><button data-a="lmwx" class="lm-wx'+(lmWxOn()?' on':'')+'" aria-pressed="'+(lmWxOn()?'true':'false')+'" aria-label="'+t('Meteo real (radar)','Real weather (radar)')+'" title="'+t('Meteo real (radar)','Real weather (radar)')+'">☁</button><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
 /* Ficha del avión seleccionado (la misma en mapa y globo) */
 function lmInfo(V,F,o){
   const sf=F.find(f=>f.id===V.sel);let info='';
@@ -21,7 +21,7 @@ function lmInfo(V,F,o){
       row(t('Aeronave','Aircraft'),TYPES[sf.ty]?esc(TYPES[sf.ty].mf+' '+TYPES[sf.ty].n):'—')+row(t('Altitud','Altitude'),sf.alt!=null?nf(Math.round(sf.alt))+' ft':'—')+row(t('Velocidad','Ground speed'),sf.gs!=null?Math.round(sf.gs)+' kt':'—')+
       row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+(sf.plan?row(t('Plan: nivel','Plan: level'),esc(sf.plan.fl||'—'))+row(t('Plan: combustible','Plan: fuel'),sf.plan.fuel?esc(sf.plan.fuel+' '+(sf.plan.units||'')):'—')+row(t('Plan: tiempo','Plan: time'),sf.plan.ete?Math.floor(sf.plan.ete/3600)+' h '+String(Math.round(sf.plan.ete%3600/60)).padStart(2,'0')+' min':'—'):'')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+'</div>'}
   return info}
-function lmGlobeHtml(o,key,V,F){return lmChrome(F,true)+'<canvas class="glc" data-k="'+esc(key)+'" role="img" aria-label="'+t('Globo con los vuelos en curso','Globe with live flights')+'"></canvas><div class="lm-att">'+t('Países: Natural Earth','Countries: Natural Earth')+'</div>'+lmInfo(V,F,o)}
+function lmGlobeHtml(o,key,V,F){return lmChrome(F,true)+'<canvas class="glc" data-k="'+esc(key)+'" role="img" aria-label="'+t('Globo con los vuelos en curso','Globe with live flights')+'"></canvas><div class="lm-att">'+t('Países: Natural Earth','Countries: Natural Earth')+lmWxAtt()+'</div>'+lmInfo(V,F,o)}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
 /* Cielo del globo: satélites en órbita (pasan por detrás y por delante de la Tierra) y alguna estrella fugaz. Con «reducir animaciones» los satélites quedan quietos y no hay estrellas fugaces. */
 const GL_SATS=[{rho:1.30,inc:.95,tilt:.55,sp:.05,ph:0,sz:1.6},{rho:1.52,inc:1.3,tilt:-.8,sp:-.032,ph:2.1,sz:1.1},{rho:1.19,inc:.45,tilt:2.4,sp:.068,ph:4.2,sz:1.1}];
@@ -126,6 +126,7 @@ function glDraw(cv,dt){
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
   if(lmNightOn())glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
+  if(lmWxOn())glWx(X,cv,pr,R,CX,CY,G,w,h);   /* radar de lluvia (RainViewer) */
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
   const arc3=(A,B,f0,f1,n)=>{const gg=gcF(A,B),hh=.03+.11*glAng(A,B)/Math.PI,pts=[];for(let i=0;i<=n;i++){const u=f0+(f1-f0)*i/n,q=gg(u);pts.push(pr(q[0],q[1],1+hh*Math.sin(Math.PI*u)))}return pts};
   X.lineCap='round';
