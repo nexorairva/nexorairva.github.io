@@ -518,7 +518,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(126,211,33,.07)}
 .lmap .wv{fill:none;stroke:var(--lime);stroke-width:1.4;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;opacity:0;animation:onda 2.4s ease-out 1 both}.lmap .wv.arr{stroke:#7dd3fc}@keyframes onda{0%{transform:scale(1);opacity:.9}100%{transform:scale(12);opacity:0}}@media(prefers-reduced-motion:reduce){.lmap .wv{display:none}}
 .tabs{scroll-behavior:auto}.tabs-ar{position:sticky;flex:none;z-index:2;width:30px;align-self:stretch;border:0;border-radius:10px;background:var(--surface2);color:var(--lime);font-size:1.25rem;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 14px 10px color-mix(in srgb,var(--surface) 92%,transparent)}.tabs-ar.l{left:0}.tabs-ar.r{right:0}.tabs-ar:hover{background:var(--lime);color:#06100a}.tabs-ar[hidden]{display:none}
 .h2-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.h2-cta span{max-width:230px;font-size:.88rem;line-height:1.3;color:rgba(255,255,255,.78)}@media(max-width:600px){.h2-cta .btn.join.lg{width:100%;text-align:center}.h2-cta span{max-width:none}}
-.lmap .nt-s{opacity:1}.lmap .nt-l{mix-blend-mode:screen;opacity:calc(.04 + .58*var(--k,1))}.lm-ctl .lm-nt{opacity:.7}.lm-ctl .lm-nt.on{opacity:1;color:var(--lime)}.lm-ctl .lm-wx{opacity:.7}.lm-ctl .lm-wx.on{opacity:1;color:var(--lime)}.lmap .wx{opacity:.8}
+.lmap .nt-s{opacity:1}.lmap .nt-l{mix-blend-mode:screen;opacity:calc(.04 + .58*var(--k,1))}.lm-ctl .lm-nt{opacity:.7}.lm-ctl .lm-nt.on{opacity:1;color:var(--lime)}.lm-ctl .lm-sat{opacity:.7}.lm-ctl .lm-sat.on{opacity:1;color:var(--lime)}.lm-info .lm-wxh{margin:8px 0 2px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.lm-info .lm-wxb{margin:3px 0;font-size:.74rem;line-height:1.35}.lm-info .lm-wxb code{display:block;margin-top:2px;font-size:.62rem;opacity:.65;word-break:break-word;white-space:normal}.lm-fc{font-style:normal;font-weight:700;font-size:.66rem;padding:0 6px;border-radius:6px;background:rgba(126,211,33,.2);color:#7ED321}.lm-fc.MVFR{background:rgba(56,189,248,.2);color:#38BDF8}.lm-fc.IFR{background:rgba(251,113,133,.22);color:#FB7185}.lm-fc.LIFR{background:rgba(192,132,252,.22);color:#C084FC}.lm-ctl .lm-wx{opacity:.7}.lm-ctl .lm-wx.on{opacity:1;color:var(--lime)}.lmap .wx{opacity:.8}
 </style>
 <div id="app"><div class="boot" role="status" aria-label="Cargando NEXORA AIR"><img src="img/brand-logo-dark.png" alt="NEXORA AIR" width="240" height="80"><div class="boot-bar"><i></i></div><span>Cargando…</span></div><main class="seo"><h1>NEXORA AIR · Aerolínea virtual</h1><p>Conecta. Vuela. Disfruta. NEXORA AIR es una aerolínea virtual sin ánimo de lucro para simuladores de vuelo. El piloto vuela, NEXORA AIR hace el resto: elige volar donde quieras, con el avión que quieras, y supera nuestros desafíos. El cielo está en tus manos.</p><ul><li>Vuelos y rutas para volar en las redes de vuelo con el indicativo NXR.</li><li>Tours, eventos y desafíos con puntos e insignias.</li><li>Flota, rankings, logbook y estadísticas de cada piloto.</li><li>Comunidad de pilotos y normativa de la compañía.</li></ul><p>Solo simulación: NEXORA AIR no opera vuelos reales. Contacto: contacto@nexoraair.com</p></main></div><noscript><style>.boot{display:none!important}.seo{position:static!important;width:auto!important;height:auto!important;clip:auto!important;margin:0 auto!important;padding:40px 16px!important;max-width:760px}</style></noscript><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -1645,7 +1645,7 @@ function mapInner(o){o=o||{};const key=JSON.stringify(o),V=lmv(key),F=liveFlight
   Object.keys(ap).forEach(k=>{const p=px(ap[k][0],ap[k][1]);const nm=String(apName(k)).split(/[\/,(-]/)[0].trim().slice(0,16);g+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="ks"><circle r="1.1" class="ap"/><text class="apl" x="2.6" y="1">'+esc(nm)+'</text></g></g>'});
   const h=lmH(V.w),info=lmInfo(V,F,o);
   return lmChrome(F,false)+
-    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmWxLayer(V,h)+lmNightLayer()+g+pl+xmMapLayer(V)+'</svg>'+'<div class="lm-att">'+lmAtt()+'</div>'+info}
+    '<svg viewBox="'+V.x+' '+V.y+' '+V.w+' '+h+'" style="--k:'+(V.w/360)+'" class="'+(V.w<359?'zm':'')+'" role="img" aria-label="'+t('Mapa de vuelos en curso','Live flights map')+'" preserveAspectRatio="xMidYMid slice">'+(GEO?'<path d="'+GEO.fill+'" class="cf"/><path d="'+GEO.brd+'" class="cb"/><path d="'+GEO.coast+'" class="cc"/>':(geoLoad(),''))+lmTiles(V,h)+lmSatLayer(V,h)+lmWxLayer(V,h)+lmNightLayer()+g+pl+xmMapLayer(V)+'</svg>'+'<div class="lm-att">'+lmAtt()+'</div>'+info}
 const liveMap=o=>'<div class="lmap'+(lmGlobe(JSON.stringify(o||{}))?' lmg':'')+'" data-o="'+esc(JSON.stringify(o||{}))+'">'+mapInner(o)+'</div>';
 function liveList(o){o=o||{};const F=liveFlights().filter(f=>!o.only||f.pid===o.only).sort((a,b)=>b.pr-a.pr);
   return F.length?'<div class="scroll"><table><thead><tr><th>'+t('Vuelo','Flight')+'</th>'+(o.names?'<th>'+t('Piloto','Pilot')+'</th>':'')+'<th>'+t('Ruta','Route')+'</th><th>'+t('Red','Network')+'</th><th>'+t('Aeronave','Aircraft')+'</th><th style="min-width:120px">'+t('Progreso','Progress')+'</th></tr></thead><tbody>'+F.map(f=>'<tr class="clk" data-a="lmsel" data-id="'+esc(f.id)+'" title="'+t('Ver en el mapa','Show on map')+'"><td><span class="mono">'+esc(f.cs)+'</span></td>'+(o.names?'<td>'+esc(pilot(f.pid).name)+'</td>':'')+'<td>'+rt(f.from,f.to)+'</td><td><span class="pill net '+f.pl+'">'+f.pl+'</span></td><td>'+(TYPES[f.ty]?TYPES[f.ty].n:'')+'</td><td><div class="bar"><i style="width:'+Math.round(f.pr*100)+'%"></i></div>'+(f.pr>=.97?'<small class="muted">'+t('Desembarcando','Deplaning')+'</small>':f.eta!=null?'<small class="muted">ETA '+f.etaZ+'Z</small>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">'+t('Ningún piloto está en vuelo ahora mismo.','No pilots airborne right now.')+'</div>'}
@@ -3054,7 +3054,7 @@ function wxIds(r){return[...new Set([r.fromI||icaoOf(r.from),r.toI||icaoOf(r.to)
 function wxFetch(ids){const need=ids.filter(i=>{const c=WXC[i];return!c||Date.now()-c.ts>(c.err?WXT.err:WXT.m)&&!c.busy});if(!need.length||!window.WXDEMO&&!(CL.on&&CL.sb))return;
   need.forEach(i=>WXC[i]=Object.assign(WXC[i]||{},{busy:1,ts:WXC[i]?WXC[i].ts:0}));
   const ld=()=>(window.WXDEMO?window.WXDEMO(need):CL.sb.functions.invoke('wx',{body:{ids:need}}).then(r=>{if(r.error||!r.data||r.data.error)throw 0;return r.data}));
-  ld().then(d=>{const m=d.metar,f=d.taf;need.forEach(i=>{const mm=(Array.isArray(m)?m:[]).find(x=>x.icaoId===i),tf=(Array.isArray(f)?f:[]).find(x=>x.icaoId===i);WXC[i]={ts:Date.now(),m:mm||null,f:tf||null}})}).catch(()=>{need.forEach(i=>WXC[i]={ts:Date.now(),err:1})}).then(()=>{const a=document.activeElement;if(/p-caso/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()})}
+  ld().then(d=>{const m=d.metar,f=d.taf;need.forEach(i=>{const mm=(Array.isArray(m)?m:[]).find(x=>x.icaoId===i),tf=(Array.isArray(f)?f:[]).find(x=>x.icaoId===i);WXC[i]={ts:Date.now(),m:mm||null,f:tf||null}})}).catch(()=>{need.forEach(i=>WXC[i]={ts:Date.now(),err:1})}).then(()=>{const a=document.activeElement;if(/p-caso/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render();if(typeof lmMetarDone==='function')lmMetarDone()})}
 function wxSum(m){const o=[],w=m.wspd;
   if(m.wdir!=null||w!=null)o.push((m.wdir==='VRB'?t('Variable','Variable'):m.wdir!=null?m.wdir+'°':'—')+' '+(w!=null?w+' kt':'')+(m.wgst?' ('+t('ráfagas ','gusts ')+m.wgst+')':''));
   if(m.visib!=null&&m.visib!=='')o.push(t('Vis ','Vis ')+m.visib+' SM');
@@ -4558,7 +4558,7 @@ const lmReduced=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').ma
 function lmChrome(F,G){const v=F.filter(f=>f.pl==='VATSIM').length,i=F.filter(f=>f.pl==='IVAO').length;
   return '<div class="lm-leg"><span><i class="VATSIM"></i>VATSIM '+v+'</span><span><i class="IVAO"></i>IVAO '+i+'</span><b>'+F.length+' '+t('en vuelo','airborne')+'</b></div>'+
     '<div class="lm-mode" role="group" aria-label="'+t('Tipo de mapa','Map type')+'"><button data-a="lmmode" data-id="m" class="'+(G?'':'on')+'" aria-pressed="'+(G?'false':'true')+'">'+t('Mapa','Map')+'</button><button data-a="lmmode" data-id="g" class="'+(G?'on':'')+'" aria-pressed="'+(G?'true':'false')+'">'+t('Globo','Globe')+'</button></div>'+
-    '<div class="lm-ctl"><button data-a="lmwx" class="lm-wx'+(lmWxOn()?' on':'')+'" aria-pressed="'+(lmWxOn()?'true':'false')+'" aria-label="'+t('Meteo real (radar)','Real weather (radar)')+'" title="'+t('Meteo real (radar)','Real weather (radar)')+'">☁</button><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
+    '<div class="lm-ctl"><button data-a="lmsat" class="lm-sat'+(lmSatOn()?' on':'')+'" aria-pressed="'+(lmSatOn()?'true':'false')+'" aria-label="'+t('Satélite (NASA, imagen del día)','Satellite (NASA, daily image)')+'" title="'+t('Satélite (NASA, imagen del día)','Satellite (NASA, daily image)')+'">◉</button><button data-a="lmwx" class="lm-wx'+(lmWxOn()?' on':'')+'" aria-pressed="'+(lmWxOn()?'true':'false')+'" aria-label="'+t('Meteo real (radar)','Real weather (radar)')+'" title="'+t('Meteo real (radar)','Real weather (radar)')+'">☁</button><button data-a="lmnight" class="lm-nt'+(lmNightOn()?' on':'')+'" aria-pressed="'+(lmNightOn()?'true':'false')+'" aria-label="'+t('Noche y luces','Night and lights')+'" title="'+t('Noche y luces','Night and lights')+'">☾</button><button data-a="lmz" data-id="in" aria-label="Zoom +" title="Zoom +">+</button><button data-a="lmz" data-id="out" aria-label="Zoom −" title="Zoom −">−</button><button data-a="lmz" data-id="reset" aria-label="'+t('Ver todo el mundo','Whole world')+'" title="'+t('Ver todo el mundo','Whole world')+'">⌂</button></div>'}
 /* Ficha del avión seleccionado (la misma en mapa y globo) */
 function lmInfo(V,F,o){
   const sf=F.find(f=>f.id===V.sel);let info='';
@@ -4566,7 +4566,7 @@ function lmInfo(V,F,o){
     info='<div class="lm-info" role="dialog" aria-label="'+esc(sf.cs)+'"><button class="lm-x" data-a="lmclose" aria-label="'+t('Cerrar','Close')+'">×</button><div class="lm-ih"><b class="mono">'+esc(sf.cs)+'</b> <span class="pill net '+sf.pl+'">'+sf.pl+'</span></div>'+(pn?'<div class="lm-pn">'+esc(pn)+'</div>':'')+
       '<div class="lm-rt">'+esc(icaoOf(sf.from))+' → '+esc(icaoOf(sf.to))+'</div><div class="lm-nm">'+esc(apName(sf.from))+' → '+esc(apName(sf.to))+'</div>'+
       row(t('Aeronave','Aircraft'),TYPES[sf.ty]?esc(TYPES[sf.ty].mf+' '+TYPES[sf.ty].n):'—')+row(t('Altitud','Altitude'),sf.alt!=null?nf(Math.round(sf.alt))+' ft':'—')+row(t('Velocidad','Ground speed'),sf.gs!=null?Math.round(sf.gs)+' kt':'—')+
-      row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+(sf.plan?row(t('Plan: nivel','Plan: level'),esc(sf.plan.fl||'—'))+row(t('Plan: combustible','Plan: fuel'),sf.plan.fuel?esc(sf.plan.fuel+' '+(sf.plan.units||'')):'—')+row(t('Plan: tiempo','Plan: time'),sf.plan.ete?Math.floor(sf.plan.ete/3600)+' h '+String(Math.round(sf.plan.ete%3600/60)).padStart(2,'0')+' min':'—'):'')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+'</div>'}
+      row(t('Progreso','Progress'),Math.round(sf.pr*100)+'%')+(sf.plan?row(t('Plan: nivel','Plan: level'),esc(sf.plan.fl||'—'))+row(t('Plan: combustible','Plan: fuel'),sf.plan.fuel?esc(sf.plan.fuel+' '+(sf.plan.units||'')):'—')+row(t('Plan: tiempo','Plan: time'),sf.plan.ete?Math.floor(sf.plan.ete/3600)+' h '+String(Math.round(sf.plan.ete%3600/60)).padStart(2,'0')+' min':'—'):'')+row(t('Distancia restante','Distance left'),rem!=null?nf(Math.round(rem))+' nm':'—')+row(t('Llegada en','Arrives in'),eta!=null?Math.floor(eta/60)+' h '+String(eta%60).padStart(2,'0')+' min':'—')+lmMetar(sf)+'</div>'}
   return info}
 function lmGlobeHtml(o,key,V,F){return lmChrome(F,true)+'<canvas class="glc" data-k="'+esc(key)+'" role="img" aria-label="'+t('Globo con los vuelos en curso','Globe with live flights')+'"></canvas><div class="lm-att">'+t('Países: Natural Earth','Countries: Natural Earth')+lmWxAtt()+'</div>'+lmInfo(V,F,o)}
 const glAng=(A,B)=>{const r=Math.PI/180,a=A[0]*r,b=B[0]*r;return 2*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((B[1]-A[1])*r/2)**2))};
@@ -4672,6 +4672,7 @@ function glDraw(cv,dt){
   else if(typeof geoLoad==='function')geoLoad();
   /* luz y sombra */
   g=X.createRadialGradient(CX-R*.4,CY-R*.45,R*.05,CX,CY,R*1.05);g.addColorStop(0,'rgba(255,255,230,.28)');g.addColorStop(.35,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(0,10,5,.22)');g.addColorStop(1,'rgba(0,8,4,.72)');X.fillStyle=g;X.fillRect(CX-R,CY-R,2*R,2*R);
+  if(lmSatOn())glSatImg(X,cv,pr,R,CX,CY,G,w,h);   /* satélite NASA (imagen del día) */
   if(lmNightOn())glNight(X,cv,pr,R,CX,CY,G);   /* día y noche reales + luces de ciudades */
   if(lmWxOn())glWx(X,cv,pr,R,CX,CY,G,w,h);   /* radar de lluvia (RainViewer) */
   const trace=pts=>{X.beginPath();let on=false;pts.forEach(q=>{if(q[2]<.02){on=false;return}on?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]);on=true});X.stroke()};
@@ -5555,40 +5556,52 @@ function spkApply(root){try{
     el.setAttribute('spellcheck','true');el.setAttribute('lang',S.lang==='en'?'en':'es');el.setAttribute('autocorrect','on')})}catch(e){}}
 {const r0=render;render=function(){const o=r0.apply(this,arguments);spkApply();return o}}
 {let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(spkApply,60)}).observe(document.documentElement,{childList:true,subtree:true})}
-/* ===== Meteo real en el mapa y en el globo (radar de lluvia) =====
-   Radar de RainViewer (https://www.rainviewer.com/api.html): sin clave, última imagen disponible (se renueva cada ~5 min). Solo hay que mostrar su crédito (lmWxAtt).
-   Interruptor ☁ en los controles del mapa y del globo; se recuerda en este navegador (nx-wx) y vale para todos los mapas. Por defecto apagado.
-   · Mapa plano: <g class="wx"> con teselas <image> en la misma rejilla Mercator que el fondo (lmTiles); lmTileSync (arrastre y zoom) la actualiza con lmWxSync.
-   · Globo: se monta un lienzo Mercator con 16 teselas de 512 px y se pega sobre la esfera troceado en celdas (transformación afín por celda). Así no hace falta leer píxeles
-     de las teselas, y funciona aunque el servidor no permita CORS. La capa se rehace como mucho cada ~110 ms y solo si cambia la vista.
-   El plan gratuito de RainViewer llega a zoom 7 y solo tiene el pasado (últimas 2 h): se usa siempre el último fotograma. Si no carga (sin conexión, bloqueo), simplemente no se ve. */
-const WX={host:'https://tilecache.rainviewer.com',path:'',t:0,ts:0,tr:0,busy:false,wc:null,wl:'',wv:0};
+/* ===== Meteo real en el mapa y en el globo =====
+   Tres cosas, todas sin claves nuevas ni cambios de base de datos:
+   1) ☁ Radar de lluvia (RainViewer, https://www.rainviewer.com/api.html): último fotograma disponible, se renueva cada ~5 min. Solo hay que mostrar su crédito.
+   2) ◉ Satélite (NASA GIBS, VIIRS «True Color»): imagen real de la Tierra con sus nubes. OJO: GIBS publica UNA imagen por día, no es en directo. Se usa un día completo ya procesado
+      (hace 27 h → siempre hay mosaico global entero; ver satDay) y la web lo dice en el crédito.
+   3) METAR de salida y llegada en la ficha del avión seleccionado, con la función Edge «wx» que ya usa el caso operacional (11s-metar.js: wxFetch/WXC/wxSum).
+   Los interruptores ☁ y ◉ se recuerdan en este navegador (nx-wx, nx-sat), valen para todos los mapas y arrancan apagados.
+   · Mapa plano: <g class="wx|sat"> con teselas <image> en la misma rejilla Mercator que el fondo (lmTiles); lmTileSync (arrastre y zoom) las actualiza con lmWxSync.
+   · Globo: se monta un lienzo Mercator de 2048 px con las teselas y se pega sobre la esfera troceado en celdas (transformación afín por celda). Así no hace falta leer píxeles
+     de las teselas y funciona aunque el servidor no permita CORS. Se rehace como mucho cada ~110 ms y solo si cambia la vista. Si algo no carga, simplemente no se ve. */
+const WX={host:'https://tilecache.rainviewer.com',path:'',t:0,ts:0,tr:0,busy:false};
 const lmWxOn=()=>{try{return localStorage.getItem('nx-wx')==='1'}catch(e){return false}};
+const lmSatOn=()=>{try{return localStorage.getItem('nx-sat')==='1'}catch(e){return false}};
 const WX_URL=(sz,z,x,y)=>WX.host+WX.path+'/'+sz+'/'+z+'/'+x+'/'+y+'/2/1_1.png';   /* color 2 (Universal Blue), suavizado y nieve diferenciada */
+const satDay=()=>new Date(Date.now()-27*36e5).toISOString().slice(0,10);            /* día UTC ya completo en GIBS (latencia ~3 h) */
+const SAT_URL=(z,x,y)=>'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/'+satDay()+'/GoogleMapsCompatible_Level9/'+z+'/'+y+'/'+x+'.jpg';   /* orden z/fila(y)/columna(x) */
 function wxLoad(){if(WX.busy||(WX.path&&Date.now()-WX.ts<300000)||Date.now()-WX.tr<60000)return;WX.busy=true;WX.tr=Date.now();
   fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{const p=j&&j.radar&&j.radar.past;if(!p||!p.length)return;const f=p[p.length-1];
     if(/^https:\/\/[a-z0-9.-]+$/i.test(j.host||''))WX.host=j.host;if(!/^\/[A-Za-z0-9\/_-]+$/.test(f.path||''))return;
-    const nw=f.path!==WX.path;WX.path=f.path;WX.t=f.time||0;WX.ts=Date.now();if(nw){WX.wv++;document.querySelectorAll('.lmap:not(.lmg)').forEach(e=>{try{lmDraw(e)}catch(x){}})}
+    const nw=f.path!==WX.path;WX.path=f.path;WX.t=f.time||0;WX.ts=Date.now();if(nw)lmWxRedraw()
   }).catch(()=>{}).then(()=>{WX.busy=false})}
-/* Crédito obligatorio + hora del fotograma */
-function lmWxAtt(){if(!lmWxOn())return '';const h=WX.t?new Date(WX.t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-  return ' · '+t('Radar','Radar')+' <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'+(h?' '+h:'')}
-/* ----- Mapa plano ----- */
-function lmWxLayer(V,h){if(!lmWxOn())return '';wxLoad();if(!WX.path)return '<g class="wx" data-k="-"></g>';
-  try{const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200);let z=Math.max(1,Math.min(7,Math.round(Math.log2(cw/V.w*360/256)))),n,ts,x0,x1,y0,y1;
+const lmWxRedraw=()=>document.querySelectorAll('.lmap:not(.lmg)').forEach(e=>{try{lmDraw(e)}catch(x){}});
+/* Créditos obligatorios (RainViewer y NASA GIBS) */
+function lmWxAtt(){let s='';
+  if(lmSatOn()){const d=satDay().split('-');s+=' · '+t('Satélite','Satellite')+' <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener noreferrer">NASA GIBS</a> VIIRS ('+t('imagen del ','image of ')+d[2]+'/'+d[1]+')'}
+  if(lmWxOn()){const h=WX.t?new Date(WX.t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+    s+=' · '+t('Radar','Radar')+' <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'+(h?' '+h:'')}
+  return s}
+/* ----- Mapa plano: capa de teselas en la rejilla del fondo ----- */
+function wxTiles(V,h,cls,url,zmax,ready){
+  try{const m=document.querySelector('.lmap'),cw=(m&&m.clientWidth)||Math.min(innerWidth,1200);let z=Math.max(1,Math.min(zmax,Math.round(Math.log2(cw/V.w*360/256)))),n,ts,x0,x1,y0,y1;
     for(;;){n=1<<z;ts=360/n;x0=Math.max(0,Math.floor(V.x/ts));x1=Math.min(n-1,Math.floor((V.x+V.w)/ts));y0=Math.max(0,Math.floor(V.y/ts));y1=Math.min(n-1,Math.floor((V.y+h)/ts));if((x1-x0+1)*(y1-y0+1)<=48||z<=1)break;z--}
-    let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+WX_URL(256,z,x,y)+'" x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
-    return '<g class="wx" data-k="'+[WX.path,z,x0,x1,y0,y1].join('.')+'" style="pointer-events:none">'+o+'</g>'}catch(e){return '<g class="wx" data-k="-"></g>'}}
-function lmWxSync(s,V){if(!lmWxOn())return;const old=s.querySelector('.wx');if(!old)return;const tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=lmWxLayer(V,lmH(V.w));const nw=tmp.firstChild;
-  if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)}
-/* ----- Globo ----- */
-function wxWorld(){if(!WX.path)return null;
-  if(WX.wl!==WX.path){WX.wl=WX.path;const path=WX.path,c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');let n=0,ok=0;
-    for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){const im=new Image(),fin=g=>{if(g){x.drawImage(im,tx*512,ty*512,512,512);ok++}if(++n===16&&ok&&path===WX.path){WX.wc=c;WX.wv++}};
-      im.onload=()=>fin(1);im.onerror=()=>fin(0);im.src=WX_URL(512,2,tx,ty)}}
-  return WX.wc}
-function glWx(X,cv,pr,R,CX,CY,G,w,h){wxLoad();const src=wxWorld();if(!src)return;
-  const st=cv._wx||(cv._wx={}),now=performance.now(),same=st.c&&st.v===WX.wv&&st.w===w&&st.h===h&&Math.abs(st.R-R)<.5&&Math.abs(st.la-G.lat)<.04&&Math.abs(st.lo-G.lon)<.04;
+    let o='';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o+='<image href="'+url(z,x,y)+'" x="'+(x*ts-.02).toFixed(3)+'" y="'+(y*ts-.02).toFixed(3)+'" width="'+(ts+.04).toFixed(3)+'" height="'+(ts+.04).toFixed(3)+'" preserveAspectRatio="none" draggable="false"/>';
+    return '<g class="'+cls+'" data-k="'+[ready,z,x0,x1,y0,y1].join('.')+'" style="pointer-events:none">'+o+'</g>'}catch(e){return '<g class="'+cls+'" data-k="-"></g>'}}
+function lmWxLayer(V,h){if(!lmWxOn())return '';wxLoad();if(!WX.path)return '<g class="wx" data-k="-"></g>';return wxTiles(V,h,'wx',(z,x,y)=>WX_URL(256,z,x,y),7,WX.path)}
+function lmSatLayer(V,h){return lmSatOn()?wxTiles(V,h,'sat',SAT_URL,8,satDay()):''}
+function lmWxSync(s,V){[['wx',lmWxOn,lmWxLayer],['sat',lmSatOn,lmSatLayer]].forEach(a=>{if(!a[1]())return;const old=s.querySelector('.'+a[0]);if(!old)return;const tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=a[2](V,lmH(V.w));const nw=tmp.firstChild;
+  if(nw&&nw.getAttribute('data-k')!==old.getAttribute('data-k'))old.replaceWith(nw)})}
+/* ----- Globo: textura Mercator pegada sobre la esfera ----- */
+const WXTX={};   /* id → {c: lienzo listo, l: clave en carga, v: versión} */
+function wxTex(id,key,n,px,url){const T=WXTX[id]||(WXTX[id]={c:null,l:'',v:0});
+  if(T.l!==key){T.l=key;const c=document.createElement('canvas');c.width=c.height=n*px;const x=c.getContext('2d');let k=0,ok=0;
+    for(let ty=0;ty<n;ty++)for(let tx=0;tx<n;tx++){const im=new Image(),fin=g=>{if(g){x.drawImage(im,tx*px,ty*px,px,px);ok++}if(++k===n*n&&ok&&T.l===key){T.c=c;T.v++}};im.onload=()=>fin(1);im.onerror=()=>fin(0);im.src=url(tx,ty)}}
+  return T}
+function glTex(X,cv,pr,R,CX,CY,G,w,h,id,T,alpha){const src=T.c;if(!src)return;
+  const st=(cv._tx||(cv._tx={}))[id]||(cv._tx[id]={}),now=performance.now(),same=st.c&&st.v===T.v&&st.w===w&&st.h===h&&Math.abs(st.R-R)<.5&&Math.abs(st.la-G.lat)<.04&&Math.abs(st.lo-G.lon)<.04;
   if(!same&&(!st.c||now-st.t>110)){
     const dpr=cv.width/Math.max(1,w),q=Math.min(dpr,1300/Math.max(w,h)),o=st.c||(st.c=document.createElement('canvas')),rad=Math.PI/180,SW=src.width;
     o.width=Math.round(w*q);o.height=Math.round(h*q);const Y=o.getContext('2d');Y.imageSmoothingEnabled=true;Y.imageSmoothingQuality='high';
@@ -5601,9 +5614,23 @@ function glWx(X,cv,pr,R,CX,CY,G,w,h){wxLoad();const src=wxWorld();if(!src)return
         const cx=(a[0]+b[0]+c[0]+d[0])/4,cy=(a[1]+b[1]+c[1]+d[1])/4,ex=P=>{const dx=P[0]-cx,dy=P[1]-cy,l=Math.hypot(dx,dy)||1;return[P[0]+dx/l*.45,P[1]+dy/l*.45]};
         Y.save();Y.setTransform(q,0,0,q,0,0);const A=ex(a),B=ex(b),D=ex(d),C=ex(c);Y.beginPath();Y.moveTo(A[0],A[1]);Y.lineTo(B[0],B[1]);Y.lineTo(D[0],D[1]);Y.lineTo(C[0],C[1]);Y.closePath();Y.clip();
         Y.setTransform(q*m11,q*m12,q*m21,q*m22,q*(a[0]-m11*u0-m21*vB),q*(a[1]-m12*u0-m22*vB));Y.drawImage(src,u0-.5,vT-.5,du+1,dv+1,u0-.5,vT-.5,du+1,dv+1);Y.restore()}}
-    st.t=now;st.v=WX.wv;st.w=w;st.h=h;st.R=R;st.la=G.lat;st.lo=G.lon}
-  if(st.c){X.save();X.globalAlpha=.82;X.drawImage(st.c,0,0,w,h);X.restore()}}
-Object.assign(A,{lmwx:(id,el)=>{try{localStorage.setItem('nx-wx',lmWxOn()?'0':'1')}catch(e){}if(lmWxOn())wxLoad();document.querySelectorAll('.lmap').forEach(e=>{try{lmDraw(e)}catch(x){}})}});
+    st.t=now;st.v=T.v;st.w=w;st.h=h;st.R=R;st.la=G.lat;st.lo=G.lon}
+  if(st.c){X.save();X.globalAlpha=alpha;X.drawImage(st.c,0,0,w,h);X.restore()}}
+/* radar: 16 teselas de 512 px a zoom 2; satélite: 64 teselas de 256 px a zoom 3 */
+function glWx(X,cv,pr,R,CX,CY,G,w,h){wxLoad();if(!WX.path)return;glTex(X,cv,pr,R,CX,CY,G,w,h,'wx',wxTex('wx',WX.path,4,512,(x,y)=>WX_URL(512,2,x,y)),.82)}
+function glSatImg(X,cv,pr,R,CX,CY,G,w,h){glTex(X,cv,pr,R,CX,CY,G,w,h,'sat',wxTex('sat',satDay(),8,256,(x,y)=>SAT_URL(3,x,y)),.92)}
+/* ----- METAR de salida y llegada en la ficha del avión (mapa y globo) ----- */
+function lmMetar(sf){try{const ids=wxIds(sf);if(!ids.length)return '';wxFetch(ids);
+  const o=ids.map(i=>{const c=WXC[i];if(!c||c.err)return '';
+    if(!c.m)return '<p class="lm-wxb"><b class="mono">'+esc(i)+'</b> <span style="opacity:.7">'+(c.busy?t('Cargando…','Loading…'):t('Sin METAR reciente','No recent METAR'))+'</span></p>';
+    const m=c.m,fc=m.fltCat;
+    return '<p class="lm-wxb"><b class="mono">'+esc(i)+'</b> '+(fc?'<i class="lm-fc '+esc(fc)+'">'+esc(fc)+'</i> ':'')+wxSum(m).map(x=>esc(x)).join(' · ')+(m.rawOb?'<code class="mono">'+esc(m.rawOb)+'</code>':'')+'</p>'}).join('');
+  return o?'<p class="lm-wxh">'+t('Meteo (METAR)','Weather (METAR)')+'</p>'+o:''}catch(e){return ''}}
+/* al llegar los METAR se repinta solo la ficha abierta (wxFetch lo llama al terminar) */
+function lmMetarDone(){document.querySelectorAll('.lmap').forEach(e=>{try{if(lmv(e.dataset.o).sel)lmDraw(e)}catch(x){}})}
+Object.assign(A,{
+  lmwx:()=>{try{localStorage.setItem('nx-wx',lmWxOn()?'0':'1')}catch(e){}if(lmWxOn())wxLoad();document.querySelectorAll('.lmap').forEach(e=>{try{lmDraw(e)}catch(x){}})},
+  lmsat:()=>{try{localStorage.setItem('nx-sat',lmSatOn()?'0':'1')}catch(e){}document.querySelectorAll('.lmap').forEach(e=>{try{lmDraw(e)}catch(x){}})}});
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
