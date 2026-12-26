@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>NEXORA AIR, tablet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0A2318">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NEXORA EFB">
+<link rel="icon" href="/img/favicon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<style>html,body{margin:0;height:100%;background:#0A2318;overflow:hidden;touch-action:manipulation}#t{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}</style>
+</head><body><div id="t"></div><noscript>Activa JavaScript para usar la app.</noscript>
+<script>
+/* visor de las cartas en PDF (pdf.js, Apache 2.0). Solo se descarga al abrir la primera carta */
+window.NEXORA_PDF=function(datos){
+  var ini=new Uint8Array(datos.slice(0,4));
+  if(ini[0]!==0x25){ /* foto PNG o JPG */
+    var u=URL.createObjectURL(new Blob([datos],{type:ini[0]===0x89?'image/png':'image/jpeg'}));
+    return new Promise(function(ok,mal){var i=new Image();i.onload=function(){ok({pags:[{width:i.naturalWidth,height:i.naturalHeight}],pinta:function(){return Promise.resolve(u)},cierra:function(){URL.revokeObjectURL(u)}})};i.onerror=function(){URL.revokeObjectURL(u);mal(new Error('imagen'))};i.src=u});
+  }
+  return import('/vendor/pdfjs/pdf.min.mjs').then(function(l){
+    l.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';
+    return l.getDocument({data:datos,isEvalSupported:false,standardFontDataUrl:'/vendor/pdfjs/standard_fonts/',wasmUrl:'/vendor/pdfjs/wasm/'}).promise;
+  }).then(function(d){
+    var pags=[],url='',i=0;
+    function mide(){ if(i>=d.numPages)return Promise.resolve(); return d.getPage(++i).then(function(p){var v=p.getViewport({scale:1});pags.push({width:v.width,height:v.height});return mide()}) }
+    function suelta(){if(url){URL.revokeObjectURL(url);url=''}}
+    return mide().then(function(){return{pags:pags,cierra:function(){suelta();d.loadingTask.destroy()},pinta:function(n){return d.getPage(n+1).then(function(p){
+      /* nitida al ampliar, sin pasar del limite de memoria de las tablets */
+      var v=p.getViewport({scale:1}),e=Math.min(4,Math.sqrt(12e6/(v.width*v.height)));v=p.getViewport({scale:e});
+      var c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+      return p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:v}).promise.then(function(){return new Promise(function(ok,mal){c.toBlob(function(b){c.width=c.height=0;if(!b){mal(new Error('imagen'));return}suelta();url=URL.createObjectURL(b);ok(url)},'image/png')})})})}}});
+  });
+};
+/* cartas del piloto: se guardan en este navegador (IndexedDB) y no salen de el. Si no deja guardar, duran hasta cerrar */
+window.NEXORA_MIAS=(function(){
+  var mem=[],bd=null,cual=0;
+  function abre(){return bd||(bd=new Promise(function(ok,mal){var r=indexedDB.open('nexora-efb',1);r.onupgradeneeded=function(){r.result.createObjectStore('cartas',{keyPath:'id'}).createIndex('sitio','sitio')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){mal(r.error)}}))}
+  function con(modo,f){return abre().then(function(d){return new Promise(function(ok,mal){var t=d.transaction('cartas',modo),q=f(t.objectStore('cartas'));t.oncomplete=function(){ok(q&&q.result)};t.onerror=t.onabort=function(){mal(t.error)}})})}
+  function vale(b){var x=new Uint8Array(b.slice(0,4));return x[0]===0x25&&x[1]===0x50&&x[2]===0x44&&x[3]===0x46||x[0]===0x89&&x[1]===0x50||x[0]===0xFF&&x[1]===0xD8}
+  return{
+    lista:function(s){return con('readonly',function(o){return o.index('sitio').getAll(s)}).catch(function(){return[]}).then(function(l){return l.concat(mem.filter(function(m){return m.sitio===s})).map(function(m){return{id:m.id,n:m.n}})})},
+    pon:function(s,fs){var r={n:0,mal:'',fugaz:false};return Array.prototype.slice.call(fs).reduce(function(p,f){return p.then(function(){
+      if(f.size>25*1048576){r.mal=f.name;return}
+      return f.arrayBuffer().then(function(b){if(!vale(b)){r.mal=f.name;return}
+        var c={id:Date.now().toString(36)+'-'+(++cual),sitio:s,n:f.name.replace(/\.(pdf|png|jpe?g)$/i,'').slice(0,80),b:b};r.n++;
+        return con('readwrite',function(o){return o.put(c)}).catch(function(){mem.push(c);r.fugaz=true})}).catch(function(){r.mal=f.name})})},Promise.resolve()).then(function(){return r})},
+    lee:function(id){return con('readonly',function(o){return o.get(id)}).catch(function(){}).then(function(c){c=c||mem.filter(function(m){return m.id===id})[0];if(!c)throw new Error('no esta');return c.b.slice(0)})},
+    borra:function(id){mem=mem.filter(function(m){return m.id!==id});return con('readwrite',function(o){return o.delete(id)}).catch(function(){})}
+  };
+})();
+window.NEXORA_WEB=function(x){
+  var ui=x.crear(document.getElementById('t')),luz=null;
+  /* que la pantalla no se apague durante el vuelo, si la tablet lo permite */
+  function despierta(){if(!document.hidden&&navigator.wakeLock&&!luz)navigator.wakeLock.request('screen').then(function(l){luz=l;l.addEventListener('release',function(){luz=null})}).catch(function(){})}
+  document.addEventListener('visibilitychange',function(){ui.visible(!document.hidden);despierta()});document.addEventListener('click',despierta);despierta();
+};
+</script><script src="app.js"></script></body></html>
