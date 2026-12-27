@@ -763,7 +763,7 @@ async function nxBack(retry){const now=Date.now();if(!retry){if(now-NXBT<1500||!
   if(!retry&&away<15000&&now-(CL.tPull||0)<=20000)return;   /* sincronizado hace nada: no repetir */
   NXPULL=true;try{for(let i=0;i<8&&CL.busy;i++)await new Promise(r=>setTimeout(r,800));if(CL.busy||CL.dirty)return;
     try{await CL.sb.auth.getSession()}catch(e){}
-    const r=await cloudPull();if(r===1||away>120000)nxPaint();else boardRefresh()}
+    const r=await cloudPull(away<180000);if(r===1||away>120000)nxPaint();else boardRefresh()}
   catch(e){if(!retry)setTimeout(()=>{NXPULL=false;nxBack(true)},3000)}finally{NXPULL=false}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)NXHID=Date.now();else nxBack()});
 ['focus','pageshow','online'].forEach(ev=>addEventListener(ev,()=>nxBack()));
@@ -789,7 +789,7 @@ async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().
 /* Ahorro de tráfico (Supabase cobra por datos de salida): la sincronización de fondo se espacia cuando nadie toca la pestaña.
    Con actividad: cada 30 s; sin tocar nada 2 min: 60 s; 10 min: 2 min; 30 min: 5 min. Al volver a usarla vuelve a 30 s. Con la pestaña oculta no se consulta (ya era así). */
 CL.act=Date.now();['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(ev=>addEventListener(ev,()=>{CL.act=Date.now()},{passive:true}));
-const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?30000:i<600000?60000:i<1800000?120000:300000};
+const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?60000:i<600000?120000:i<1800000?300000:600000};
 async function pullRows(sb){
   const meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').order('updated_at',{ascending:true}));
   const C=CL.rc=CL.rc||new Map(),seen=new Set(),need={};
@@ -798,9 +798,12 @@ async function pullRows(sb){
   for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x))}
   /* copia profunda: la app modifica los datos en memoria y cada sincronización debe partir de lo que hay en la base, no de lo editado en local */
   return meta.map(m=>C.get(m.coll+'|'+m.id)).filter(Boolean).map(r=>({coll:r.coll,id:r.id,owner:r.owner,data:structuredClone(r.data)}))}
-async function cloudPull(){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.tPub&&Date.now()-CL.tPub<300000);   /* actividad, horas y estadísticas públicas cambian poco: cada 5 min bastan */
+async function cloudPull(bg){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.tPub&&Date.now()-CL.tPub<300000);   /* actividad, horas y estadísticas públicas cambian poco: cada 5 min bastan */
   const rows=await pullRows(sb);
-  const prof=await fetchAll(()=>sb.from('profiles').select('*')),priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
+  /* perfiles (lo más pesado de cada lectura): en las sincronizaciones automáticas se reutilizan hasta 3 min; al guardar o en una lectura manual se vuelven a pedir */
+  let prof,priv;const PC=CL.pc;
+  if(bg&&PC&&PC.u===CL.uid&&Date.now()-PC.t<180000){prof=PC.prof;priv=PC.priv}
+  else{prof=await fetchAll(()=>sb.from('profiles').select('*'));priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];CL.pc={t:Date.now(),u:CL.uid,prof,priv}}
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
   if(pubOld)try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
@@ -844,7 +847,7 @@ async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.
       if(rls(r)){ids=nxMayWrite(c,null,'d')?ids:[];r=ids.length?await sb.from('nx_docs').delete().eq('coll',c).in('id',ids):{}}
       if(r.error)throw r.error}
     for(const p of S.pilots){const row=pilotRows(p),js=JSON.stringify(row);if(CL.psnap[p.id]===js)continue;
-      const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
+      CL.pc=null;const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
       const b=await sb.from('profile_private').upsert({id:p.uid,data:row.priv});if(b.error)throw b.error}
     cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p));
   }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);dg('guardado',m,'guardado en la nube');try{await cloudPull();render()}catch(x){}}
@@ -862,7 +865,7 @@ async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anon
     CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(window.nxRecMode!=='ok'){window.nxRecMode='ok';if(location.hash==='#nueva-clave')render();else location.hash='nueva-clave'}},900)});
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();
-    const nxSync=async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull();if(r===1)nxPaint();else if(r===2)boardRefresh()}catch(e){}};
+    const nxSync=async()=>{if(CL.busy||CL.dirty||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{const r=await cloudPull(true);if(r===1)nxPaint();else if(r===2)boardRefresh()}catch(e){}};
     setInterval(()=>{if(Date.now()-(CL.tPull||0)>=nxGap()-1000)nxSync()},10000);/* al volver a la pestaña se sincroniza con nxBack (más arriba) */
     return true}catch(e){console.error(e);CL.on=false;return false}}
 /* ===== Catálogo de tipos de aeronave (designadores OACI, Doc 8643) =====
@@ -2250,7 +2253,7 @@ Object.assign(A,{
 Object.assign(F,{
  psq:d=>{ui.ps=(d.get('q')||'').trim();render()},
  pid:async(d,f)=>{if(!can('pilotos'))return;const old=f.dataset.id,p=P_(old),c=pidCheck(d.get('nid'),old);if(!p)return;if(c.err)return err('pid-err',c.err);if(c.id===old){modal();return}
-   if(CL.on){const r=await CL.sb.from('profiles').update({code:c.id}).eq('id',p.uid);
+   if(CL.on){CL.pc=null;const r=await CL.sb.from('profiles').update({code:c.id}).eq('id',p.uid);
      if(r.error)return err('pid-err',/duplicate|unique/i.test(r.error.message)?t('Ese ID ya lo usa otro piloto.','That ID is already used by another pilot.'):r.error.message);
      CL.psnap[c.id]=CL.psnap[old];delete CL.psnap[old]}
    renamePid(old,c.id);notify(c.id,t('Tu ID de piloto es ahora ','Your pilot ID is now ')+c.id);aud('Cambió el ID de piloto',old+' → '+c.id);
