@@ -1,0 +1,52 @@
+/* ===== Staff › Comunicación › Correos (solo Admin) =====
+   Redacta un correo y lo manda a los pilotos activos (todos, por hub, por red o una lista de IDs) desde una de las cuentas de NEXORA AIR
+   (operaciones@, altas@, contacto@…), que se elige al enviar. Los correos de los pilotos no salen nunca del servidor: la web solo manda los IDs
+   a nx_mail_send (migración 062), que usa la integración de correo ya configurada en Staff › Integraciones (script PHP del hosting).
+   La lista de cuentas se guarda en S.brand.mailFrom (sin esquema nuevo); el servidor solo admite cuentas @nexoraair.com y el PHP valida su propia lista. */
+const MC_DEF=['operaciones@nexoraair.com','altas@nexoraair.com','contacto@nexoraair.com'],MC_RE=/^[a-z0-9._-]{2,40}@nexoraair\.com$/;
+const mcFroms=()=>{const l=(S.brand&&Array.isArray(S.brand.mailFrom)?S.brand.mailFrom:[]).filter(x=>MC_RE.test(x));return l.length?l:MC_DEF};
+const mcHtml=txt=>{const ps=esc(txt.trim()).split(/\n{2,}/).map(x=>`<p style="margin:0 0 14px">${x.replace(/\n/g,'<br>')}</p>`).join('');
+  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#10201a"><div style="background:#0B5E3B;color:#fff;padding:14px 18px;font-weight:700;letter-spacing:.5px">NEXORA AIR</div><div style="padding:18px;font-size:15px;line-height:1.5">${ps}</div><div style="padding:12px 18px;border-top:1px solid #dde3df;font-size:12px;color:#667">${t('Correo operativo de NEXORA AIR VA, aerolínea virtual de simulación sin ánimo de lucro. Puedes responder a este mensaje.','Operational email from NEXORA AIR VA, a non-profit flight simulation virtual airline. You can reply to this message.')}</div></div>`};
+const mcTo=(mode,ids)=>{const A_=S.pilots.filter(p=>p.status==='Active');
+  if(mode==='all')return A_;if(mode.startsWith('hub:'))return A_.filter(p=>p.hub===mode.slice(4));
+  if(mode==='net:IVAO')return A_.filter(p=>p.ivao);if(mode==='net:VATSIM')return A_.filter(p=>p.vatsim);
+  if(mode==='ids'){const w=String(ids||'').toUpperCase().split(/[\s,;]+/).filter(Boolean);return A_.filter(p=>w.includes(p.id))}return[]};
+const mcErr={permiso:['Solo un administrador puede enviar correos.','Only an administrator can send emails.'],remitente:['Esa cuenta de envío no es válida.','That sender account is not valid.'],asunto:['El asunto está vacío o es demasiado largo.','The subject is empty or too long.'],mensaje:['El mensaje está vacío o es demasiado largo.','The message is empty or too long.'],sin_integracion:['No hay ninguna integración de correo activa. Configúrala en Staff › Integraciones.','There is no active mail integration. Set it up in Staff › Integrations.'],destinatarios:['No hay destinatarios.','No recipients.'],demasiados:['Máximo 200 destinatarios por envío.','Up to 200 recipients per send.']};
+const mcMsg=e=>{const k=String((e&&e.message)||e||'').trim();return mcErr[k]?t(mcErr[k][0],mcErr[k][1]):t('No se pudo enviar: ','Could not send: ')+k};
+let mcBusy=false;
+function vSCorreos(){const F_=mcFroms(),L=(S.audit||[]).filter(x=>x.a==='Envió un correo a pilotos').slice(-10).reverse(),u=ui.mcf||{};
+  return head(t('Correos a pilotos','Emails to pilots'),t('Escribe un mensaje y envíalo desde la cuenta de NEXORA AIR que elijas. Cada piloto recibe su propio correo, sin ver a los demás.','Write a message and send it from the NEXORA AIR account you choose. Each pilot gets their own email, without seeing the others.'))
+  +card(t('Redactar','Compose'),`<form data-f="mcsend" id="mc-form" class="form pad">
+    ${sel('mc','from',t('Enviar desde','Send from'),F_,u.from||F_[0])}
+    ${sel('mc','to',t('Destinatarios','Recipients'),[['all',t('Todos los pilotos activos','All active pilots')],['hub:LEMD',t('Hub LEMD (Madrid)','Hub LEMD (Madrid)')],['hub:LEBL',t('Hub LEBL (Barcelona)','Hub LEBL (Barcelona)')],['net:IVAO',t('Con ID de IVAO','With an IVAO ID')],['net:VATSIM',t('Con ID de VATSIM','With a VATSIM ID')],['ids',t('Solo estos IDs…','Only these IDs…')]],u.to||'all')}
+    ${fld('mc','ids',t('IDs (si eliges «Solo estos IDs»), separados por espacios o comas','IDs (if you choose “Only these IDs”), separated by spaces or commas'),'text','maxlength="400" placeholder="NXR104 NXR228"',u.ids||'')}
+    ${fld('mc','sub',t('Asunto','Subject'),'text','required maxlength="150"',u.sub||'').replace('<label>','<label class="full">')}
+    ${ta('mc','msg',t('Mensaje (los párrafos se separan con una línea en blanco)','Message (separate paragraphs with a blank line)'),u.msg||'','required maxlength="5000" rows="9"')}
+    <div class="full muted">${t('Solo reciben el correo los pilotos con estado Activo. Antes de enviar se muestra a cuántos llega y hay que confirmarlo. Pulsa «Enviarme una prueba» para verlo primero en tu correo.','Only pilots with Active status receive it. Before sending you will see how many it reaches and must confirm. Use “Send me a test” to see it in your own inbox first.')}</div>
+    <div class="full err" id="mc-err" hidden></div>
+    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="mctest">${t('Enviarme una prueba','Send me a test')}</button><button class="btn pri" type="submit">${t('Revisar y enviar','Review and send')}</button></div></form>`)
+  +`<div style="height:18px"></div>`+card(t('Cuentas de envío','Sender accounts'),`<form data-f="mcfrom" class="form pad"><label class="full">${t('Una por línea. Deben ser cuentas de @nexoraair.com que existan en el correo del hosting y estén permitidas en el script PHP.','One per line. They must be @nexoraair.com accounts that exist in the hosting mail and are allowed in the PHP script.')}<textarea id="mcfrom-l" name="l" rows="4" maxlength="400">${esc(F_.join('\n'))}</textarea></label><div class="full err" id="mcfrom-err" hidden></div><div class="full"><button class="btn sm" type="submit">${t('Guardar cuentas','Save accounts')}</button></div></form>`)
+  +`<div style="height:18px"></div>`+card(t('Últimos envíos','Latest sends'),L.length?`<div class="scroll"><table><thead><tr><th>${t('Fecha','Date')}</th><th>${t('Quién','Who')}</th><th>${t('Detalle','Detail')}</th></tr></thead><tbody>${L.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc(x.who)}</td><td>${esc(x.tg)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="muted pad" style="margin:0">${t('Todavía no se ha enviado ningún correo desde aquí.','No email has been sent from here yet.')}</p>`)}
+const mcRead=()=>{const g=n=>{const e=document.getElementById('mc-'+n);return e?e.value:''};return{from:g('from'),to:g('to'),ids:g('ids'),sub:g('sub').trim(),msg:g('msg')}};
+const mcCheck=v=>{if(!isAdmin(me()))return t('Solo un administrador puede enviar correos.','Only an administrator can send emails.');if(!MC_RE.test(v.from))return t('Elige una cuenta de envío.','Choose a sender account.');
+  if(!v.sub)return t('Escribe el asunto.','Write the subject.');if(v.msg.trim().length<5)return t('Escribe el mensaje.','Write the message.');if(mcHtml(v.msg).length>19500)return t('El mensaje es demasiado largo.','The message is too long.');
+  if(!CL.on||!CL.sb)return t('Los correos solo se pueden enviar con la nube (Supabase) configurada.','Emails can only be sent with the cloud (Supabase) configured.');return''};
+Object.assign(A,{
+  mctest:async()=>{const v=mcRead();ui.mcf=v;const e=mcCheck(v);if(e)return err('mc-err',e);if(mcBusy)return;mcBusy=true;err('mc-err','');
+    try{const r=await CL.sb.rpc('nx_mail_send',{p_from:v.from,p_subject:v.sub,p_html:mcHtml(v.msg),p_ids:[],p_test:true});if(r.error)throw r.error;
+      toast(r.data&&r.data.sent?t('Prueba enviada a tu correo. Puede tardar un minuto.','Test sent to your email. It can take a minute.'):t('No se pudo enviar la prueba. Revisa la integración de correo.','The test could not be sent. Check the mail integration.'))}
+    catch(x){err('mc-err',mcMsg(x))}mcBusy=false},
+  mcgo:async()=>{const c=ui.mcc;if(!c||mcBusy)return;mcBusy=true;modal();
+    try{const r=await CL.sb.rpc('nx_mail_send',{p_from:c.from,p_subject:c.sub,p_html:c.html,p_ids:c.ids,p_test:false});if(r.error)throw r.error;const d=r.data||{};
+      aud('Envió un correo a pilotos',`${c.from} · ${c.sub} · ${d.sent||0}/${c.ids.length}`);save();ui.mcf=null;ui.mcc=null;render();
+      toast(t('Enviado a ','Sent to ')+(d.sent||0)+t(' pilotos.',' pilots.')+(d.skipped?' '+t('Omitidos: ','Skipped: ')+d.skipped:''))}
+    catch(x){toast(mcMsg(x))}mcBusy=false}});
+F.mcsend=()=>{const v=mcRead();ui.mcf=v;const e=mcCheck(v);if(e)return err('mc-err',e);const L=mcTo(v.to,v.ids);
+  if(!L.length)return err('mc-err',t('No hay pilotos activos que cumplan ese filtro.','No active pilots match that filter.'));if(L.length>200)return err('mc-err',t('Máximo 200 destinatarios por envío.','Up to 200 recipients per send.'));
+  ui.mcc={from:v.from,sub:v.sub,html:mcHtml(v.msg),ids:L.map(p=>p.id)};
+  modal(t('Confirmar envío','Confirm sending'),`<div class="pad stack"><p style="margin:0">${t('Vas a enviar este correo a','You are about to send this email to')} <b>${L.length}</b> ${t('pilotos activos','active pilots')}.</p><dl class="kv">${kv(t('Desde','From'),esc(v.from))}${kv(t('Asunto','Subject'),esc(v.sub))}${kv(t('Destinatarios','Recipients'),esc(L.slice(0,14).map(p=>p.id).join(', ')+(L.length>14?' …':'')))}</dl><p class="muted" style="margin:0">${t('No se puede deshacer una vez enviado.','It cannot be undone once sent.')}</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">${btn(t('Volver','Back'),'xm','','')} ${btn(t('Enviar a ','Send to ')+L.length,'mcgo','','pri')}</div></div>`)};
+F.mcfrom=d=>{if(!isAdmin(me()))return;const l=[...new Set(String(d.get('l')||'').split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))];
+  if(!l.length||l.some(x=>!MC_RE.test(x)))return err('mcfrom-err',t('Cada línea debe ser una cuenta de @nexoraair.com (por ejemplo operaciones@nexoraair.com).','Each line must be an @nexoraair.com account (for example operaciones@nexoraair.com).'));
+  if(l.length>10)return err('mcfrom-err',t('Máximo 10 cuentas.','Up to 10 accounts.'));S.brand=Object.assign({},S.brand,{mailFrom:l});aud('Cambió las cuentas de envío de correo',l.join(', '));done(t('Cuentas guardadas.','Accounts saved.'))};
+STF['s-correos']=vSCorreos;SPERM['s-correos']='admin';TABL['s-correos']=['Correos','Emails'];
+{const n=SG.find(g=>g[0]==='s-noticias');if(n&&!n[2].includes('s-correos')){const i=n[2].indexOf('s-noticias');n[2].splice(i+1,0,'s-correos')}}
