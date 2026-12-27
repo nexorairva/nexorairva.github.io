@@ -7,7 +7,7 @@ const INO0={mode:'auto',day:'2026-12-28',flip:1,plane:1,text:''};
 const inoCfg=()=>Object.assign({},INO0,(S.brand&&S.brand.fools)||{});
 const inoKey=c=>'nx-fools-'+c.day;
 const inoDone=c=>{try{return !!localStorage.getItem(inoKey(c))}catch(e){return false}};
-const inoActive=()=>{const c=inoCfg();if(window.__inoPrev&&Date.now()<window.__inoPrev)return true;if(c.mode==='off')return false;if(!S.session||!me())return false;   /* solo pilotos con sesión iniciada: la web pública y los visitantes no la ven */if(inoDone(c))return false;return c.mode==='on'||nwDay()===c.day};
+const inoActive=()=>{const c=inoCfg();if(window.__inoPrev&&Date.now()<window.__inoPrev)return true;if(c.mode==='off')return false;if(inoDone(c))return false;return c.mode==='on'||nwDay()===c.day};
 const inoText=()=>inoCfg().text||t('Era una broma del Día de los Santos Inocentes. Todo funciona con normalidad. ¡Felices fiestas, de parte de NEXORA AIR!','It was a Holy Innocents’ Day prank. Everything works as normal. Happy holidays from NEXORA AIR!');
 let inoN=0,inoOn=0,inoRaf=0,inoTimer=0,inoPl=null,inoX=0,inoY=0,inoPX=0,inoPY=0,inoAng=0,inoPrevMode=0;
 function inoCss(){if(document.getElementById('ino-css'))return;const s=document.createElement('style');s.id='ino-css';s.textContent=
