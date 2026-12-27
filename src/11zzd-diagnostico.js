@@ -1,7 +1,7 @@
 /* ===== Staff › Administración › Diagnóstico (solo Admin; migración 059) =====
    Lista agrupada de todo lo que falla en la web y en el servidor, con estado (abierto / resuelto / ignorado), estado en vivo de las redes
    y un informe en texto para copiar y pasar tal cual. Un error resuelto que vuelve a ocurrir se reabre solo. */
-const DGK={web:['Error de la página','Page error'],promesa:['Operación fallida','Failed operation'],recurso:['No carga un archivo','File not loading'],guardado:['Guardado rechazado','Save rejected'],servidor:['Servidor','Server'],'servidor-http':['Aviso saliente (Discord…)','Outgoing call (Discord…)']};
+const DGK={web:['Error de la página','Page error'],promesa:['Operación fallida','Failed operation'],recurso:['No carga un archivo','File not loading'],guardado:['Guardado rechazado','Save rejected'],servidor:['Servidor','Server'],datos:['Carga de datos alta','High data load'],'servidor-http':['Aviso saliente (Discord…)','Outgoing call (Discord…)']};
 const dgKind=k=>DGK[k]?t(DGK[k][0],DGK[k][1]):esc(k);
 async function dgLoad(st){if(!CL.on||!CL.sb){ui.dgD={off:1};render();return}
   ui.dgBusy=true;if(st)ui.dgSt=st;
