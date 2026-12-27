@@ -66,9 +66,12 @@ async function pullRows(sb,bg){
 async function cloudPull(bg){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.tPub&&Date.now()-CL.tPub<300000);   /* actividad, horas y estadísticas públicas cambian poco: cada 5 min bastan */
   const rows=await pullRows(sb,bg);
   /* perfiles (lo más pesado de cada lectura): en las sincronizaciones automáticas se reutilizan hasta 3 min; al guardar o en una lectura manual se vuelven a pedir */
-  let prof,priv;const PC=CL.pc;
-  if(bg&&PC&&PC.u===CL.uid&&Date.now()-PC.t<180000){prof=PC.prof;priv=PC.priv}
-  else{prof=await fetchAll(()=>sb.from('profiles').select('*'));priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];CL.pc={t:Date.now(),u:CL.uid,prof,priv}}
+  let prof,priv;const PC=CL.pc,ok=bg&&PC&&PC.u===CL.uid,ahora=Date.now();
+  if(ok&&ahora-PC.t<180000){prof=PC.prof;priv=PC.priv}
+  else{prof=await fetchAll(()=>sb.from('profiles').select('*'));
+    /* datos privados (llevan la foto del carnet, ~110 KB entre todos): en automáticas, cada 10 min */
+    let tp=ahora;if(ok&&ahora-PC.tp<600000){priv=PC.priv;tp=PC.tp}else priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
+    CL.pc={t:ahora,tp,u:CL.uid,prof,priv}}
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
   if(pubOld)try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
