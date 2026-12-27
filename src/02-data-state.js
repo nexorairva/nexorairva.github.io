@@ -95,7 +95,7 @@ const win=(p,ts=Date.now())=>{const d=new Date(ts),Y=d.getUTCFullYear(),M=d.getU
   return[Date.UTC(Y,0,1),Date.UTC(Y+1,0,1)]};
 const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[icaoOf(e.from),icaoOf(e.to)])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
 /* un reto puede exigir una aeronave o categoría (c.ac): solo cuentan los vuelos que la cumplen */
-const chL=(c,L)=>c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;
+const chL=(c,L)=>{L=c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;return c.red?L.filter(e=>netOk(c,e)):L};   /* c.red = 'IVAO' | 'VATSIM': solo cuentan los vuelos de esa red (como en tours y eventos) */
 const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
 const pilot=id=>S.pilots.find(p=>p.id===id)||{id,name:id,status:'?'};
 const me=()=>S.session&&pilot(S.session.id);
