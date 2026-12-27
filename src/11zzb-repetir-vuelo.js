@@ -88,7 +88,7 @@ async function fpCard(e){const T=fpPts(e);if(!T)throw new Error('pts');
   const cs=String(e.cs||e.no||'').toUpperCase();X.fillStyle='#fff';X.font='700 86px '+HF;X.fillText(cs,60,990);
   X.fillStyle='#9be34a';X.font='700 60px '+HF;X.fillText(icaoOf(e.from)+'  →  '+icaoOf(e.to),60,1060);
   X.fillStyle='rgba(231,240,235,.75)';X.font='500 30px '+BF;const cn=String(apName(e.from)).split(/[\/,(-]/)[0].trim()+'  →  '+String(apName(e.to)).split(/[\/,(-]/)[0].trim();X.fillText(cn.length>46?cn.slice(0,45)+'…':cn,60,1106);
-  const st=[[t('DISTANCIA','DISTANCE'),nf(fpNum(e.nm))+' nm'],[t('DURACIÓN','DURATION'),fh(fpNum(e.mins))],[t('AERONAVE','AIRCRAFT'),(TYPES[e.type]&&TYPES[e.type].n||e.type||'—').toString().slice(0,16)],[t('RED','NETWORK'),String(e.platform||'—')]],cw=(Wc-120)/4;
+  const st=[[t('DISTANCIA','DISTANCE'),nf(fpNum(e.nm))+' nm'],[t('DURACIÓN','DURATION'),fh(fpNum(e.mins))],[t('AERONAVE','AIRCRAFT'),(flAcN(e)||'—').toString().slice(0,16)],[t('RED','NETWORK'),String(e.platform||'—')]],cw=(Wc-120)/4;
   st.forEach((z,i)=>{const x=60+i*cw;X.fillStyle='rgba(155,227,74,.85)';X.font='600 20px '+MF;X.fillText(z[0],x,1168);X.fillStyle='#fff';X.font='700 36px '+HF;X.fillText(z[1],x,1214)});
   X.strokeStyle='rgba(155,227,74,.25)';X.lineWidth=2;X.beginPath();X.moveTo(60,1248);X.lineTo(Wc-60,1248);X.stroke();
   const pl=pilot(e.pilot);X.fillStyle='rgba(231,240,235,.85)';X.font='500 28px '+BF;X.fillText((pl&&pl.name?pl.name+' · ':'')+e.pilot,60,1300);

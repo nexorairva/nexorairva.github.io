@@ -617,9 +617,9 @@ const win=(p,ts=Date.now())=>{const d=new Date(ts),Y=d.getUTCFullYear(),M=d.getU
   if(p==='year')return[ts-365*DAY,ts+1];
   if(p==='all')return[0,ts+DAY];
   return[Date.UTC(Y,0,1),Date.UTC(Y+1,0,1)]};
-const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[icaoOf(e.from),icaoOf(e.to)])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>e.type)).size:m==='cats'?new Set(L.flatMap(e=>acTags(e.type).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
+const metric=(L,m)=>m==='flights'?L.length:m==='hours'?L.reduce((a,e)=>a+e.mins,0)/60:m==='miles'?L.reduce((a,e)=>a+e.nm,0):m==='airports'?new Set(L.flatMap(e=>[icaoOf(e.from),icaoOf(e.to)])).size:m==='long'?L.filter(e=>e.nm>=3000).length:m==='night'?L.filter(e=>new Date(e.depTs).getUTCHours()<5).length:m==='double'?L.length-new Set(L.map(e=>iso(e.depTs))).size:m==='types'?new Set(L.map(e=>flAc(e))).size:m==='cats'?new Set(L.flatMap(e=>acTags(flAc(e)).filter(x=>['UL','L','M','H','J'].indexOf(x)>=0))).size:0;
 /* un reto puede exigir una aeronave o categoría (c.ac): solo cuentan los vuelos que la cumplen */
-const chL=(c,L)=>{L=c.ac?L.filter(e=>acReqOk(c.ac,e.type)):L;return c.red?L.filter(e=>netOk(c,e)):L};   /* c.red = 'IVAO' | 'VATSIM': solo cuentan los vuelos de esa red (como en tours y eventos) */
+const chL=(c,L)=>{L=c.ac?L.filter(e=>acReqOk(c.ac,flAc(e))):L;return c.red?L.filter(e=>netOk(c,e)):L};   /* c.red = 'IVAO' | 'VATSIM': solo cuentan los vuelos de esa red (como en tours y eventos) */
 const inW=(L,w)=>L.filter(e=>e.depTs>=w[0]&&e.depTs<w[1]);
 const pilot=id=>S.pilots.find(p=>p.id===id)||{id,name:id,status:'?'};
 const me=()=>S.session&&pilot(S.session.id);
@@ -1054,6 +1054,12 @@ const stFr=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].fr)||'';
 const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>sameRt(r,a,b))?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
 const stLab=(tr,j)=>[stReq(tr,j)?acReqLab(stReq(tr,j)):'',stFr(tr,j)].filter(Boolean).join(' · ');
 const flAc=e=>e.acr&&TYPES[e.acr]?e.acr:e.type;
+/* Aeronave realmente volada (acr: la del plan de vuelo en la red) frente a la registrada (type: la de la reserva con la que se enlazó el vuelo).
+   Para mostrar se usa la real si el catálogo la conoce, aunque no esté en la flota; type se mantiene para puntos y horas. */
+const flAcInfo=e=>{const r=e&&e.acr&&e.acr!==e.type?acInfo(e.acr):null;return r?{k:e.acr,mf:r.mf,n:r.n,rsv:(TYPES[e.type]||{}).n||e.type}:null};
+const flAcN=e=>{const r=flAcInfo(e);return r?r.n:(TYPES[e.type]?TYPES[e.type].n:(e&&e.type)||'')};
+const flAcCell=e=>{const r=flAcInfo(e);return r?'<span title="'+esc(t('Reserva: ','Booking: ')+r.rsv)+'">'+esc(r.n)+'</span>':esc(flAcN(e))};
+const flAcRev=(e,ty)=>{const r=flAcInfo(e);return r?esc((r.mf+' '+r.n).trim())+' <span class="muted">· '+esc(t('reserva: ','booking: ')+((ty.mf||'')+' '+(ty.n||'')).trim())+'</span>':esc(((ty.mf||'')+' '+(ty.n||'')).trim())};
 const stFrOk=(tr,e,j)=>!stFr(tr,j)||!e.fr||e.fr===stFr(tr,j);
 
 /* ===== engine ===== */
@@ -1361,7 +1367,7 @@ const vReservas=()=>{const rs=myRes(S.session.id);return head(t('Reservas','Book
 function vLogbook(){const p=me(),L=S.log.filter(e=>e.pilot===p.id).sort((a,b)=>b.depTs-a.depTs);
   return head('Logbook',t('Registro de tus vuelos: datos del vuelo y su gestión operacional (sesión, SimBrief y notas). No incluye matrícula.','Record of your flights: flight data and its operational handling (session, SimBrief and notes). Registration is not shown.'),btn(t('Vista del PDF de historial','History PDF preview'),'pdf','','sm'))+
   medalsCard(p.id)+
-  card(L.length+' '+t('vuelos','flights'),tbl([t('Vuelo','Flight'),t('Fecha','Date'),t('Ruta','Route'),t('Aeronave','Aircraft'),t('Red','Network'),t('Horario','Time'),'>'+t('Duración','Duration'),'>nm',t('Sesión','Session'),'SimBrief',t('Estado','Status'),t('Notas','Notes')],L.map(e=>[`<span class="mono">${e.no}</span> <button class="btn sm" data-a="fpl" data-id="${e.id}" type="button" title="${t('Repetir este vuelo','Replay this flight')}">▶</button>`,fd(e.depTs),rt(e.from,e.to),TYPES[e.type].n,e.platform,`<span style="white-space:nowrap">${fz(e.depTs)} → ${fz(e.arrTs)}</span>`,'>'+fh(e.mins),'>'+nf(e.nm),`<span class="mono" style="white-space:nowrap">${e.session||''}</span>`,e.sb==='ok'?'✔':e.sb==='discrepancia'?pill(t('Discrepancia','Discrepancy'),'warn'):'—',pill(e.status==='Completado'?t('Completado','Completed'):t('En revisión','Under review'),e.status==='Completado'?'good':'warn'),esc(e.pn||'')])))}
+  card(L.length+' '+t('vuelos','flights'),tbl([t('Vuelo','Flight'),t('Fecha','Date'),t('Ruta','Route'),t('Aeronave','Aircraft'),t('Red','Network'),t('Horario','Time'),'>'+t('Duración','Duration'),'>nm',t('Sesión','Session'),'SimBrief',t('Estado','Status'),t('Notas','Notes')],L.map(e=>[`<span class="mono">${e.no}</span> <button class="btn sm" data-a="fpl" data-id="${e.id}" type="button" title="${t('Repetir este vuelo','Replay this flight')}">▶</button>`,fd(e.depTs),rt(e.from,e.to),flAcCell(e),e.platform,`<span style="white-space:nowrap">${fz(e.depTs)} → ${fz(e.arrTs)}</span>`,'>'+fh(e.mins),'>'+nf(e.nm),`<span class="mono" style="white-space:nowrap">${e.session||''}</span>`,e.sb==='ok'?'✔':e.sb==='discrepancia'?pill(t('Discrepancia','Discrepancy'),'warn'):'—',pill(e.status==='Completado'?t('Completado','Completed'):t('En revisión','Under review'),e.status==='Completado'?'good':'warn'),esc(e.pn||'')])))}
 
 /* ===== routes (CSV), charter, fleet, tour builder ===== */
 ui.rt={a:'',b:'',type:'',hub:'',max:'',tm:'',ok:'',sort:'',pg:0};ui.tb=null;ui.fd=null;
@@ -2759,7 +2765,7 @@ function tourWhy(tr,pid){const g=tourProg(tr,pid),en=(S.enroll[pid]||{})[tr.id],
       if(!netOk(tr,e))m.push(t('voló en '+e.platform+' y el tour es solo de '+tr.red,'flown on '+e.platform+' but the tour is '+tr.red+' only'));
       if(!tourRmkOk(tr,e,j))m.push(t('el remark no lleva el tour con «LEG '+(j+1)+'»','the remark lacks the tour with «LEG '+(j+1)+'»'));
       st=pill(t('No cuenta','Does not count'),'warn')+'<div class="muted" style="font-size:.8rem">'+(m.length?m.map(esc).join(' · '):t('otro vuelo ya cubre esa etapa','another flight already covers that leg'))+'</div>'}
-    return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',esc(TYPES[e.type]?TYPES[e.type].n:e.type),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);
+    return[fdt(e.depTs),esc(e.from)+'→'+esc(e.to)+' <span class="muted">· LEG '+(j+1)+'</span>',flAcCell(e),'<span class="mono" style="word-break:break-word">'+esc(e.rmk||'—')+'</span>',st]}).filter(Boolean);
   return rows.length?tbl([t('Fecha','Date'),t('Ruta','Route'),t('Aeronave','Aircraft'),t('Remark del plan','Plan remark'),t('Resultado','Result')],rows,''):'<p class="muted" style="margin:0">'+t('Ningún vuelo del Logbook coincide con una ruta de este tour.','No flight in the logbook matches a route of this tour.')+'</p>'}
 A.tbwhy=id=>{const[tid,pid]=String(id).split('|'),tr=TOURS.find(x=>x.id===tid),me_=me();if(!tr||!me_||!isStaff(me_))return;const p=pilot(pid);
   modal(esc(tr.n)+' · '+t('¿Por qué no cuenta?','Why does it not count?'),`<div class="pad stack"><p class="muted" style="margin:0">${esc(p?p.name:pid)} · ${(S.enroll[pid]||{})[tr.id]?t('inscrito el ','enrolled on ')+fd((S.enroll[pid]||{})[tr.id]):t('no inscrito','not enrolled')}${tr.from?' · '+t('el tour cuenta vuelos desde el ','the tour counts flights from ')+fd(tr.from):''}</p>${tourWhy(tr,pid)}</div>`,1);
@@ -3916,7 +3922,7 @@ A.vrep=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;const p=pilot(e.pilot)
   modal(t('Reporte del vuelo ','Flight report ')+esc(e.no),
    `<div class="stack pad">
     <dl class="kv">${kv(t('Piloto','Pilot'),esc(p.name||e.pilot)+' <span class="mono muted">'+esc(e.pilot)+'</span>')}${kv(t('Rango','Rank'),rkTag(stats(e.pilot),36))}${kv(e.platform+' ID',net?(e.platform==='IVAO'?ivaoLink(net):esc(net)):'')}${kv(t('Estado','Status'),pill(rev?t('En revisión','Under review'):esc(e.status),rev?'warn':'good'))}</dl>
-    <dl class="kv psec">${kv(t('Vuelo','Flight'),'<span class="mono">'+esc(e.no)+'</span>'+(e.kind==='official'?'':' · '+esc(e.kind)))}${kv(t('Ruta','Route'),rt(e.from,e.to))}${kv(t('Aeronave','Aircraft'),esc((ty.mf+' '+ty.n).trim())+(res&&regLab(res)?' · <span class="mono">'+esc(regLab(res))+'</span>':''))}${kv(t('Red','Network'),esc(e.platform||''))}</dl>
+    <dl class="kv psec">${kv(t('Vuelo','Flight'),'<span class="mono">'+esc(e.no)+'</span>'+(e.kind==='official'?'':' · '+esc(e.kind)))}${kv(t('Ruta','Route'),rt(e.from,e.to))}${kv(t('Aeronave','Aircraft'),flAcRev(e,ty)+(res&&regLab(res)?' · <span class="mono">'+esc(regLab(res))+'</span>':''))}${kv(t('Red','Network'),esc(e.platform||''))}</dl>
     <dl class="kv psec">${kv(t('Salida','Departure'),fd(e.depTs)+' · '+fz(e.depTs))}${kv(t('Llegada','Arrival'),fd(e.arrTs)+' · '+fz(e.arrTs))}${kv(t('Duración','Duration'),fh(e.mins)+(exp?' <span class="muted">('+t('esperada ','expected ')+fh(exp)+(dif?', '+(dif>0?'+':'−')+Math.abs(dif)+' min':'')+')</span>':''))}${kv(t('Distancia','Distance'),nf(e.nm)+' nm')}${kv(t('Sesión','Session'),'<span class="mono">'+esc(e.session||'')+'</span>')}${kv('SimBrief',sbL)}</dl>
     <div><b>${t('Remark en su plan de vuelo','Remark in the flight plan')}</b>${rmkBlock}</div>
     ${ctx}
@@ -5078,7 +5084,7 @@ async function fpCard(e){const T=fpPts(e);if(!T)throw new Error('pts');
   const cs=String(e.cs||e.no||'').toUpperCase();X.fillStyle='#fff';X.font='700 86px '+HF;X.fillText(cs,60,990);
   X.fillStyle='#9be34a';X.font='700 60px '+HF;X.fillText(icaoOf(e.from)+'  →  '+icaoOf(e.to),60,1060);
   X.fillStyle='rgba(231,240,235,.75)';X.font='500 30px '+BF;const cn=String(apName(e.from)).split(/[\/,(-]/)[0].trim()+'  →  '+String(apName(e.to)).split(/[\/,(-]/)[0].trim();X.fillText(cn.length>46?cn.slice(0,45)+'…':cn,60,1106);
-  const st=[[t('DISTANCIA','DISTANCE'),nf(fpNum(e.nm))+' nm'],[t('DURACIÓN','DURATION'),fh(fpNum(e.mins))],[t('AERONAVE','AIRCRAFT'),(TYPES[e.type]&&TYPES[e.type].n||e.type||'—').toString().slice(0,16)],[t('RED','NETWORK'),String(e.platform||'—')]],cw=(Wc-120)/4;
+  const st=[[t('DISTANCIA','DISTANCE'),nf(fpNum(e.nm))+' nm'],[t('DURACIÓN','DURATION'),fh(fpNum(e.mins))],[t('AERONAVE','AIRCRAFT'),(flAcN(e)||'—').toString().slice(0,16)],[t('RED','NETWORK'),String(e.platform||'—')]],cw=(Wc-120)/4;
   st.forEach((z,i)=>{const x=60+i*cw;X.fillStyle='rgba(155,227,74,.85)';X.font='600 20px '+MF;X.fillText(z[0],x,1168);X.fillStyle='#fff';X.font='700 36px '+HF;X.fillText(z[1],x,1214)});
   X.strokeStyle='rgba(155,227,74,.25)';X.lineWidth=2;X.beginPath();X.moveTo(60,1248);X.lineTo(Wc-60,1248);X.stroke();
   const pl=pilot(e.pilot);X.fillStyle='rgba(231,240,235,.85)';X.font='500 28px '+BF;X.fillText((pl&&pl.name?pl.name+' · ':'')+e.pilot,60,1300);
