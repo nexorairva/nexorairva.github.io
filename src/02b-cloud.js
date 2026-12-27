@@ -120,6 +120,10 @@ async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.
     cur.forEach((d,k)=>{const js=JSON.stringify(d.data);if(CL.snap.get(k)!==js)up.push({coll:d.coll,id:d.id,owner:d.owner,data:d.data})});
     CL.snap.forEach((_,k)=>{if(!cur.has(k)){const i=k.indexOf('|');(del[k.slice(0,i)]=del[k.slice(0,i)]||[]).push(k.slice(i+1))}});
     const rls=r=>r&&r.error&&/row-level security/i.test(r.error.message||'');
+    /* La auditoría solo se AÑADE: se inserta (no upsert). Un upsert exige poder LEER la fila y los niveles de staff sin permiso «sistema» no leen la auditoría, así que cada acción suya (aprobar un vuelo, etc.) hacía fallar el guardado con «row-level security». */
+    const ua=[];for(let i=up.length-1;i>=0;i--)if(up[i].coll==='audit')ua.push(up.splice(i,1)[0]);
+    if(ua.length){let r=await sb.from('nx_docs').insert(ua);if(r.error&&r.error.code==='23505')r=await sb.from('nx_docs').upsert(ua,{onConflict:'coll,id'});
+      if(r.error){if(rls(r))bad.push('audit');else throw r.error}}
     for(let i=0;i<up.length;i+=200){let ch=up.slice(i,i+200),r=await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'});
       if(rls(r)){ch=ch.filter(x=>nxMayWrite(x.coll,x.owner,'w'));console.warn('RLS: se omiten datos sin permiso:',[...new Set(up.filter(x=>!ch.includes(x)).map(x=>x.coll))].join(', '));r=ch.length?await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'}):{}}
       if(rls(r)){   /* sigue rechazado: se prueba colección a colección para guardar lo que sí se puede y saber qué falla */
