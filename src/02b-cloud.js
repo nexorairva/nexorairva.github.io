@@ -116,20 +116,25 @@ function nxMayWrite(coll,owner,op){if(coll==='audit')return op==='w'&&isStaff(me
   if(k==='shared')return op==='w'?((mine&&['res','log','tx'].includes(coll))||has):((mine&&coll==='res')||has);
   return mine||has}
 async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.dirty=true;return}CL.busy=true;CL.dirty=false;const sb=CL.sb;
-  try{const cur=docsOf(),up=[],del={};
+  try{const cur=docsOf(),up=[],del={},bad=[];   /* bad: colecciones que el servidor rechaza por permisos (RLS) aunque la web las diera por permitidas */
     cur.forEach((d,k)=>{const js=JSON.stringify(d.data);if(CL.snap.get(k)!==js)up.push({coll:d.coll,id:d.id,owner:d.owner,data:d.data})});
     CL.snap.forEach((_,k)=>{if(!cur.has(k)){const i=k.indexOf('|');(del[k.slice(0,i)]=del[k.slice(0,i)]||[]).push(k.slice(i+1))}});
     const rls=r=>r&&r.error&&/row-level security/i.test(r.error.message||'');
     for(let i=0;i<up.length;i+=200){let ch=up.slice(i,i+200),r=await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'});
       if(rls(r)){ch=ch.filter(x=>nxMayWrite(x.coll,x.owner,'w'));console.warn('RLS: se omiten datos sin permiso:',[...new Set(up.filter(x=>!ch.includes(x)).map(x=>x.coll))].join(', '));r=ch.length?await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'}):{}}
+      if(rls(r)){   /* sigue rechazado: se prueba colección a colección para guardar lo que sí se puede y saber qué falla */
+        const by={};ch.forEach(x=>(by[x.coll]=by[x.coll]||[]).push(x));r={};
+        for(const c of Object.keys(by)){const rr=await sb.from('nx_docs').upsert(by[c],{onConflict:'coll,id'});if(rr.error){if(rls(rr))bad.push(c);else throw rr.error}}}
       if(r.error)throw r.error}
     for(const c of Object.keys(del)){let ids=del[c],r=await sb.from('nx_docs').delete().eq('coll',c).in('id',ids);
       if(rls(r)){ids=nxMayWrite(c,null,'d')?ids:[];r=ids.length?await sb.from('nx_docs').delete().eq('coll',c).in('id',ids):{}}
+      if(rls(r)){bad.push(c+' (borrado)');r={}}
       if(r.error)throw r.error}
     for(const p of S.pilots){const row=pilotRows(p),js=JSON.stringify(row);if(CL.psnap[p.id]===js)continue;
       CL.pc=null;const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
       const b=await sb.from('profile_private').upsert({id:p.uid,data:row.priv});if(b.error)throw b.error}
     cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p));
+    if(bad.length)throw new Error(t('Sin permiso en el servidor para guardar: ','No server permission to save: ')+[...new Set(bad)].join(', ')+' (row-level security)')
   }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);dg('guardado',m,'guardado en la nube');try{await cloudPull();render()}catch(x){}}
   finally{CL.busy=false;if(CL.dirty)cloudSaveSoon()}}
 /* «Recordarme»: con la casilla marcada la sesión se guarda en el dispositivo; sin marcar, solo hasta cerrar el navegador */
