@@ -6,7 +6,7 @@ Object.assign(A,{
 Object.assign(F,{
  psq:d=>{ui.ps=(d.get('q')||'').trim();render()},
  pid:async(d,f)=>{if(!can('pilotos'))return;const old=f.dataset.id,p=P_(old),c=pidCheck(d.get('nid'),old);if(!p)return;if(c.err)return err('pid-err',c.err);if(c.id===old){modal();return}
-   if(CL.on){const r=await CL.sb.from('profiles').update({code:c.id}).eq('id',p.uid);
+   if(CL.on){CL.pc=null;const r=await CL.sb.from('profiles').update({code:c.id}).eq('id',p.uid);
      if(r.error)return err('pid-err',/duplicate|unique/i.test(r.error.message)?t('Ese ID ya lo usa otro piloto.','That ID is already used by another pilot.'):r.error.message);
      CL.psnap[c.id]=CL.psnap[old];delete CL.psnap[old]}
    renamePid(old,c.id);notify(c.id,t('Tu ID de piloto es ahora ','Your pilot ID is now ')+c.id);aud('Cambió el ID de piloto',old+' → '+c.id);
