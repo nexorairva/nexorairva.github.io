@@ -798,6 +798,16 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 - RPC para Admin (`has_perm('admin')`): `nx_backup_new`, `nx_backup_list`, `nx_backup_part` (trozos de ≤1000; en `intg` quita `sec`, `url`, `hd`), `nx_backup_colls`, `nx_backup_restore(id, coll, replace)` (hace antes una copia `pre-restore`; `replace=true` borra además lo creado después).
 - Web: `src/11zzf-copias.js` → Staff › Administración › Copias de seguridad. Descarga = JSON armado en el navegador pidiendo los trozos. Restaurar a mano desde SQL: `insert into nx_docs(coll,id,owner,data) select e->>'coll', e->>'id', nullif(e->>'owner','')::uuid, e->'data' from nx_backups b, jsonb_array_elements(b.data->'docs') e where b.id = <id> and e->>'coll' = '<coll>' on conflict (coll,id) do update set data = excluded.data;`
 
+### Restaurar todo (migración 061)
+- **Qué hace:** devuelve a como estaban los documentos (`nx_docs`), perfiles, datos privados y posiciones de aeropuertos. Dos caminos, ambos solo Admin (`has_perm('admin')`): (1) desde una copia guardada, `nx_restore_all(id, replace)`; (2) desde un archivo `.json` descargado, `nx_restore_begin()` (hace la copia `pre-restore`) y después `nx_restore_chunk(parte, filas)` en trozos de 200.
+- **Seguridad:** en la web hay que escribir `RESTAURAR` para confirmar, y el cuadro muestra los documentos actuales frente a los de la copia. Siempre se guarda antes una copia `pre-restore` (aparece como «Antes de restaurar»): para deshacer, se restaura esa.
+- **«Solo recuperar»** (`replace=false`) devuelve lo borrado o cambiado y no toca lo creado después; **«Exactamente como estaba»** (`replace=true`) también borra, en las colecciones que trae la copia, lo creado después. La restauración desde archivo nunca borra.
+- **Disparadores:** `nx_restore_rows` ejecuta `alter table … disable trigger user` en `nx_docs` y `profiles` y los vuelve a activar al terminar (es transaccional), para no reenviar noticias a Discord ni correos de alta ni saltar `profiles_guard`.
+- **Integraciones:** el archivo descargado no lleva `sec`, `url` ni `hd`; al restaurar desde archivo los documentos `intg` se **fusionan** (`data || nuevo`) para no borrar las credenciales que ya hay. Desde una copia guardada (que sí las lleva) se reemplazan.
+- **Perfiles:** solo se restauran si existe su cuenta en `auth.users`; el resto cuenta como «omitidos». Si algún día se reconstruye un proyecto nuevo, los pilotos tendrían que volver a registrarse; los documentos sí se recuperan. En `nx_docs`, un `owner` que ya no existe se deja en null.
+- **Recuperación ante desastre:** código en GitHub (revertir una PR o `gh workflow run pages.yml --ref main`); datos desde la copia guardada o el JSON; después volver a poner las claves de integraciones (VATSIM, IVAO, Discord, CARTO) y cambiar contraseñas en GitHub, Supabase, dominio y Raiola si fue un acceso indebido. Convén descargar un JSON al mes y guardarlo fuera de Supabase.
+- Web: `src/11zzf-copias.js` (`bkall`, `bkallgo`, `bkfile`, `bkfgo`, `bkConf`/`bkOk`). Probado con un Postgres local (restaura, fusiona intg, no dispara los triggers).
+
 ### Estela del avión (corrección)
 `tailD` (src/08b-core.js) limita el ancho a un 6 % del largo del rastro (`wm=min(wm,len*.06)`): con un rastro corto y mucho zoom el ancho (que escala con el zoom) producía triángulos enormes.
 
