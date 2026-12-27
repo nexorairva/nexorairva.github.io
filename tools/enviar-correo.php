@@ -2,19 +2,19 @@
 /*
  * NEXORA AIR · envío de correos desde tu hosting (cPanel)
  *
- * 1. Crea en cPanel las cuentas de correo que vayas a usar (altas@, operaciones@, contacto@… de tu dominio).
+ * 1. Crea en cPanel las cuentas de correo que vayas a usar (operaciones@, contacto@, direccion@… de tu dominio).
  * 2. Sube este archivo por el Administrador de archivos a public_html/nexora-mail/enviar-correo.php
  * 3. Cambia $TOKEN por una clave larga y secreta (por ejemplo 40 caracteres al azar). NO la copies a GitHub ni a documentos.
  * 4. En $PERMITIDAS escribe las cuentas desde las que se puede enviar (solo esas; cualquier otra usa $FROM).
  * 5. En Staff › Integraciones de la web añade una integración con:
  *      Dirección: https://tudominio/nexora-mail/enviar-correo.php
  *      Credencial: la misma clave que $TOKEN
- *      Remitente: NEXORA AIR <altas@tudominio>
+ *      Remitente: NEXORA AIR <operaciones@tudominio>
  *    Los correos de alta salen con ese remitente. Los de Staff › Comunicación › Correos eligen la cuenta al enviar.
  */
 $TOKEN = 'CAMBIA-ESTA-CLAVE-POR-UNA-LARGA-Y-SECRETA';
-$FROM  = 'altas@nexoraair.com';          // remitente por defecto; debe ser una cuenta de TU dominio
-$PERMITIDAS = ['altas@nexoraair.com', 'operaciones@nexoraair.com', 'contacto@nexoraair.com'];
+$FROM  = 'operaciones@nexoraair.com';          // remitente por defecto; debe ser una cuenta de TU dominio
+$PERMITIDAS = ['operaciones@nexoraair.com', 'contacto@nexoraair.com', 'direccion@nexoraair.com'];
 $NAME  = 'NEXORA AIR';
 
 header('Content-Type: application/json; charset=utf-8');

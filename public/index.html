@@ -5983,10 +5983,10 @@ F.psaway=(d,f)=>{const p=P_(f.dataset.id);if(!p||!can('pilotos'))return;const w=
 }
 /* ===== Staff › Comunicación › Correos (solo Admin) =====
    Redacta un correo y lo manda a los pilotos activos (todos, por hub, por red o una lista de IDs) desde una de las cuentas de NEXORA AIR
-   (operaciones@, altas@, contacto@…), que se elige al enviar. Los correos de los pilotos no salen nunca del servidor: la web solo manda los IDs
+   (operaciones@, contacto@, direccion@…), que se elige al enviar. Los correos de los pilotos no salen nunca del servidor: la web solo manda los IDs
    a nx_mail_send (migración 062), que usa la integración de correo ya configurada en Staff › Integraciones (script PHP del hosting).
    La lista de cuentas se guarda en S.brand.mailFrom (sin esquema nuevo); el servidor solo admite cuentas @nexoraair.com y el PHP valida su propia lista. */
-const MC_DEF=['operaciones@nexoraair.com','altas@nexoraair.com','contacto@nexoraair.com'],MC_RE=/^[a-z0-9._-]{2,40}@nexoraair\.com$/;
+const MC_DEF=['operaciones@nexoraair.com','contacto@nexoraair.com','direccion@nexoraair.com'],MC_RE=/^[a-z0-9._-]{2,40}@nexoraair\.com$/;
 const mcFroms=()=>{const l=(S.brand&&Array.isArray(S.brand.mailFrom)?S.brand.mailFrom:[]).filter(x=>MC_RE.test(x));return l.length?l:MC_DEF};
 const mcHtml=txt=>{const ps=esc(txt.trim()).split(/\n{2,}/).map(x=>`<p style="margin:0 0 14px">${x.replace(/\n/g,'<br>')}</p>`).join('');
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#10201a"><div style="background:#0B5E3B;color:#fff;padding:14px 18px;font-weight:700;letter-spacing:.5px">NEXORA AIR</div><div style="padding:18px;font-size:15px;line-height:1.5">${ps}</div><div style="padding:12px 18px;border-top:1px solid #dde3df;font-size:12px;color:#667">${t('Correo operativo de NEXORA AIR VA, aerolínea virtual de simulación sin ánimo de lucro. Puedes responder a este mensaje.','Operational email from NEXORA AIR VA, a non-profit flight simulation virtual airline. You can reply to this message.')}</div></div>`};
