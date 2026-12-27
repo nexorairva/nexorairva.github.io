@@ -3,7 +3,7 @@
    (fecha del vuelo en que se alcanzan las horas del rango), múltiplos de horas/vuelos/millas y el siguiente rango (bloqueado). */
 function tlEvents(pid){const s=stats(pid),L=s.L.slice().sort((a,b)=>a.depTs-b.depTs),ev=[],fm=n=>nd(n),ad=s.ad>0?s.ad:0;let h=ad,nm=0,rk=0,lg=false,ap=new Set(),fN=0;
   const ST=[100,250,500,1000],NM=[10000,50000,100000],FL=[10,50,100,250];const hd=new Set(),nd2=new Set(),fd=new Set();
-  L.forEach((e,k)=>{h+=e.mins/60;nm+=e.nm;fN++;const d=e.depTs,r=`${e.from}→${e.to}`;
+  L.forEach((e,k)=>{h+=e.mins/60;nm+=e.nm;fN++;const d=e.depTs,r=`${icaoOf(e.from)}→${icaoOf(e.to)}`;
     if(k===0)ev.push({ts:d,ic:'✈',t:t('Primer vuelo','First flight'),d:r+' · '+fm(e.nm)+' NM'});
     if(!lg&&e.nm>=3000){lg=true;ev.push({ts:d,ic:'🌍',t:t('Primera ruta larga','First long-haul route'),d:r+' · '+fm(e.nm)+' NM'})}
     for(let i=rk+1;i<RANKS.length;i++)if(h>=rkMin(i)){rk=i;ev.push({ts:d,ic:'⭐',t:t('Ascenso a ','Promoted to ')+t(RANKS[i][0],RANKS[i][1]),d:fm(rkMin(i))+' h',rk:i})}
