@@ -1433,7 +1433,7 @@ const fdForm=()=>{const d=ui.fd;return`<form data-f="dfleet" class="form pad">${
   ${d.isNew?'':sbvField(d)}
   <div class="full"><label>${t('Imágenes (hasta 6, la primera es la principal)','Images (up to 6, the first is the main one)')}<input id="fd-files" type="file" accept="image/*" multiple></label><div class="gal" id="fd-gal">${fdGal()}</div></div><div class="full err" id="dfleet-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Guardar','Save')}</button></div></form>`};
 const fdGal=()=>ui.fd.img.map((s,i)=>`<div class="g"><img src="${esc(s)}" alt="">${btn('✕','fdrm',i,'sm bad')}</div>`).join('')||`<span class="muted" style="padding:8px">${t('Sin imágenes.','No images.')}</span>`;
-function readImg(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
+function readImg(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(imgEnc(c,false))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 /* tour builder */
 const tbNew=()=>({id:null,n:'',fromD:'',toD:'',type:'permanent',ac:'',pts:500,xp:300,badge:'',rw:'',banner:'',stages:[]});
 function toursPanel(){const d=ui.tb||(ui.tb=tbNew());
@@ -1833,7 +1833,7 @@ function bgCard(){const b=BR(),c=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
   ${b.bgImg?`<div class="full"><div class="chk" style="height:120px;background:url('${esc(b.bgImg)}') center/cover"></div></div>`:''}
   <label class="full">${t('Velo sobre la imagen','Veil over the image')}: <b id="bgs-vt">${+b.bgVeil||0}%</b><input id="bgs-v" name="v" type="range" min="0" max="90" step="5" value="${+b.bgVeil||0}" oninput="document.getElementById('bgs-vt').textContent=this.value+'%'"></label>
   <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('Guardar fondo','Save background')}</button>${b.bgImg?btn(t('Quitar imagen','Remove image'),'bgimgdel','','sm'):''}${(b.bgL||b.bgD||b.bgImg)?btn(t('Restaurar fondo de NEXORA','Restore default background'),'bgreset','','sm'):''}</div></form>`}
-function readPng(file,maxW,sq){return new Promise(res=>{if(!file||(file.type!=='image/png'&&!/\.png$/i.test(file.name)))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{if(sq){const c=document.createElement('canvas'),k=Math.min(sq/im.width,sq/im.height),w=Math.round(im.width*k),h=Math.round(im.height*k);c.width=c.height=sq;c.getContext('2d').drawImage(im,(sq-w)/2,(sq-h)/2,w,h);return res(c.toDataURL('image/png'))}const k=Math.min(1,maxW/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
+function readPng(file,maxW,sq){return new Promise(res=>{if(!file||(file.type!=='image/png'&&!/\.png$/i.test(file.name)))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{if(sq){const c=document.createElement('canvas'),k=Math.min(sq/im.width,sq/im.height),w=Math.round(im.width*k),h=Math.round(im.height*k);c.width=c.height=sq;c.getContext('2d').drawImage(im,(sq-w)/2,(sq-h)/2,w,h);return res(imgEnc(c,true))}const k=Math.min(1,maxW/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(imgEnc(c,true))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 /* ----- staff: roles ----- */
 function vSRoles(){const st=S.pilots.filter(isStaff),d=ui.rl||{},nM=id=>S.pilots.filter(p=>p.rol===id).length;
   return head(t('Roles y permisos','Roles and permissions'),t('Los administradores pueden hacerlo todo. Crea subniveles y elige qué áreas puede gestionar cada uno.','Administrators can do everything. Create sub-levels and choose which areas each one can manage.'))+
@@ -2208,7 +2208,7 @@ F.bgs=(d)=>{const ok=c=>/^#[0-9a-f]{6}$/i.test(c||''),l=d.get('l'),dk=d.get('d')
   if(ok(l)&&l.toLowerCase()!=='#f4f6f8')S.brand.bgL=l;else delete S.brand.bgL;
   if(ok(dk)&&dk.toLowerCase()!=='#08110d')S.brand.bgD=dk;else delete S.brand.bgD;
   S.brand.bgVeil=Math.max(0,Math.min(90,+d.get('v')||0));aud('Cambió el fondo de la web','');done(t('Fondo guardado','Background saved'),1)};
-function readBg(file){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1920/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
+function readBg(file){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(imgEnc(c,false))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 document.addEventListener('change',async e=>{const x=e.target;if(x.id!=='bgimg'||!x.files||!x.files[0])return;const d=await readBg(x.files[0]);x.value='';
   if(!d){toast(t('Solo se admiten imágenes JPG, PNG o WebP.','Only JPG, PNG or WebP images are accepted.'));return}
   if(d.length>1500000){toast(t('La imagen es demasiado pesada; usa una más pequeña.','The image is too large; use a smaller one.'));return}
@@ -2219,7 +2219,7 @@ F.npt=(d)=>{const k=d.get('k')==='nets'?'nets':'partners',o=LOGOK[k],ik=o.p+'Img
   if((k==='nets'?NETS():PARTS()).length>=max){toast(t('Máximo ','Maximum ')+max+'.');return}
   if(url&&!/^https?:\/\//i.test(url))url='https://'+url;if(url&&!/^https?:\/\/[^\s"'<>]+$/i.test(url))url='';
   if(!n)return;if(!url){toast(t('Pon el enlace a su web: el logo debe llevar a ella.','Add the link to their website: the logo must lead to it.'));return}S.partners.push({id:uid(o.p),n,url,img:ui[ik],...(k==='nets'?{k:'net'}:{})});ui[ik]=null;aud(k==='nets'?'Añadió una red de vuelo':'Añadió una colaboración',n);done(t('Añadido','Added'),1)};
-function readLogo(file){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
+function readLogo(file){return new Promise(res=>{if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(imgEnc(c,true))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 document.addEventListener('change',async e=>{const x=e.target,pk=x.id==='ptimg'?'pt':x.id==='ntimg'?'nt':'';if(!pk||!x.files||!x.files[0])return;const d=await readLogo(x.files[0]),i=document.getElementById(pk+'-info');
   if(!d){ui[pk+'Img']=null;if(i)i.textContent=t('Solo se admiten imágenes PNG, JPG o WebP.','Only PNG, JPG or WebP images are accepted.');return}
   ui[pk+'Img']=d;if(i)i.textContent=t('Logo cargado ✓','Logo loaded ✓')});
@@ -5209,7 +5209,7 @@ function vSCopias(){if(!ui.bk&&!ui.bkBusy)setTimeout(bkLoad,0);const d=ui.bk;
     st=!d.cron?pill(t('Falta la tarea nocturna (pg_cron)','Nightly job missing (pg_cron)'),'bad'):la==null?pill(t('Aún sin copia automática','No automatic copy yet'),'warn'):age>36?pill(t('Última automática hace '+Math.round(age)+' h','Last automatic copy '+Math.round(age)+' h ago'),'bad'):pill(t('Al día','Up to date'),'good'),
     info=card(t('Estado','Status'),`<div class="list"><div><span>${t('Copia automática nocturna','Nightly automatic copy')}</span>${st}</div><div><span>${t('Última automática','Last automatic copy')}</span><b>${la?fdt(Date.parse(la.created_at)):'—'}</b></div><div><span>${t('Datos actuales','Current data')}</span><b>${nf(d.live_docs)} ${t('documentos','documents')} · ${nf(d.live_profiles)} ${t('pilotos','pilots')}</b></div><div><span>${t('Tamaño de la base de datos','Database size')}</span><b>${bkMB(d.db_bytes)}</b></div></div><p class="pad muted" style="margin:0">${t('No incluye los mensajes privados entre pilotos ni las imágenes subidas (solo sus direcciones). El archivo descargado no lleva las claves ni los enlaces secretos de las integraciones. Contiene datos personales: guárdalo en un sitio seguro.','It does not include private messages between pilots or uploaded images (only their addresses). The downloaded file has no integration keys or secret links. It contains personal data: keep it somewhere safe.')}</p>`),
     tb=card(t('Copias guardadas','Stored copies')+' · '+R.length,tbl([t('Fecha','Date'),t('Tipo','Type'),'>'+t('Documentos','Documents'),'>'+t('Pilotos','Pilots'),'>'+t('Tamaño','Size'),''],R.map(r=>[fdt(Date.parse(r.created_at)),pill(t(...(BKK[r.kind]||[r.kind,r.kind])),r.kind==='auto'?'good':'acc'),'>'+nf(r.n_docs),'>'+nf(r.n_profiles),'>'+bkMB(r.bytes),btn('⬇ '+t('Descargar','Download'),'bkdl',String(r.id),'sm')+' '+btn(t('Restaurar…','Restore…'),'bkrs',String(r.id),'sm')]),t('Todavía no hay copias.','No copies yet.')));
-  return hd+info+tb}
+  return hd+imgCard()+info+tb}
 /* arma el archivo JSON de una copia pidiendo la base por trozos */
 async function bkFile(id){const out={app:'NEXORA AIR',version:1,copia:id,descargado:new Date().toISOString()};
   for(const part of ['docs','profiles','profile_private','airports','visits']){out[part]=[];for(let f=0;;f+=500){const r=await CL.sb.rpc('nx_backup_part',{p_id:id,p_part:part,p_from:f,p_n:500});if(r.error)throw r.error;out[part].push(...r.data);if(r.data.length<500)break}}
@@ -5773,6 +5773,48 @@ Object.assign(A,{
 document.addEventListener('input',e=>{if(e.target.id!=='efbq')return;const c=e.target.selectionStart;efbAd.q=e.target.value;render();const i=document.getElementById('efbq');if(i){i.focus();try{i.setSelectionRange(c,c)}catch(x){}}});
 document.addEventListener('change',async e=>{if(e.target.id!=='efbfile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(await efbAdm({accion:'subir'},f)){aud('ha subido la versión '+efbAd.d.version+' de la app EFB','');save();toast(t('Versión publicada: ','Version published: ')+efbAd.d.version)}});
 STF['s-efb']=vSEfb;SPERM['s-efb']='admin';TABL['s-efb']=['App EFB','EFB app'];sgAdd('s-marca','s-efb');
+/* ===== Optimizar imágenes guardadas en los datos =====
+   Fotos de aviones, logos, insignias y fondos se guardan como imagen incrustada (data:image/…) dentro de los documentos, y todos los pilotos
+   las descargan. Aquí el admin las recomprime (WebP si el navegador lo permite, si no JPEG/PNG), ve el antes y el después y las aplica.
+   No toca las fotos de los pilotos. Nada cambia hasta pulsar «Aplicar». */
+const IMG_WEBP=(()=>{try{const c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL('image/webp').startsWith('data:image/webp')}catch(e){return false}})();
+/* codifica un canvas: a=true si puede tener transparencia (logos, insignias) */
+const imgEnc=(c,a)=>IMG_WEBP?c.toDataURL('image/webp',a?.85:.78):(a?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.78));
+const IMG_ROOTS=['fleet','brand','partners','rew','social','docs','tours','news','events'];
+const imgKb=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.round(n/1024)+' KB';
+function imgScan(){const out=[];
+  const walk=(o,path,d)=>{if(!o||typeof o!=='object'||d>6)return;Object.keys(o).forEach(k=>{const v=o[k];
+    if(typeof v==='string'){if(v.length>8000&&/^data:image\/(png|jpe?g|webp);base64,/.test(v))out.push({o,k,old:v,name:path+'.'+k})}
+    else if(v&&typeof v==='object')walk(v,path+'.'+k,d+1)})};
+  IMG_ROOTS.forEach(r=>{if(S[r])walk(S[r],r,0)});return out}
+const imgLoad=u=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});
+async function imgOpt(it){const im=await imgLoad(it.old);if(!im||!im.width||!im.height)return null;
+  let alpha=false;
+  if(!/^data:image\/jpe?g/.test(it.old)){const s=document.createElement('canvas');s.width=s.height=48;const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,48,48);
+    const d=x.getImageData(0,0,48,48).data;for(let i=3;i<d.length;i+=4)if(d[i]<250){alpha=true;break}}
+  const lim=alpha?512:(/bg/i.test(it.k)?1600:900),k=Math.min(1,lim/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const out=imgEnc(c,alpha);
+  return /^data:image\//.test(out)&&out.length<it.old.length*.85?out:null}
+const imgO=()=>ui.imgo||(ui.imgo={busy:false,plan:null,n:0,tot:0});
+function imgCard(){const L=imgScan(),tot=L.reduce((a,x)=>a+x.old.length,0),o=imgO();
+  let body=`<p class="muted" style="margin:0">${t('Las fotos de aviones, logos, insignias y fondos viajan dentro de los datos y todos los pilotos las descargan. Aquí se recomprimen (más ligeras, sin cambiar lo que se ve). Primero ves el antes y el después; no cambia nada hasta que pulses «Aplicar».','Aircraft photos, logos, badges and backgrounds travel inside the data and every pilot downloads them. Here they are recompressed (lighter, same look). You see before and after first; nothing changes until you press “Apply”.')}</p>
+  <p style="margin:0"><b>${nf(L.length)}</b> ${t('imágenes','images')} · <b>${imgKb(tot)}</b></p>`;
+  if(o.busy)body+=`<p style="margin:0">${t('Analizando… ','Analysing… ')}${o.n}/${o.tot}</p>`;
+  else if(o.plan){const P=o.plan,a=P.reduce((s,x)=>s+x.old.length,0),b=P.reduce((s,x)=>s+x.nw.length,0);
+    body+=P.length?`<p style="margin:0">${t('Se pueden optimizar','Can be optimised')}: <b>${nf(P.length)}</b> · ${imgKb(a)} → <b>${imgKb(b)}</b> (−${Math.round(100-100*b/a)} %)</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${P.slice(0,10).map(x=>`<img src="${x.nw}" title="${esc(x.name)} · ${imgKb(x.old.length)} → ${imgKb(x.nw.length)}" style="height:64px;max-width:120px;object-fit:contain;border-radius:6px;background:rgba(127,127,127,.15)" alt="">`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Aplicar','Apply'),'imgok','','pri sm')}${btn(t('Descartar','Discard'),'imgno','','sm')}</div>`
+    :`<p style="margin:0"><b>${t('Ya están optimizadas.','Already optimised.')}</b></p>${btn(t('Cerrar','Close'),'imgno','','sm')}`}
+  else body+=L.length?btn(t('Analizar','Analyse'),'imgan','','pri sm'):'';
+  return card(t('Optimizar imágenes','Optimise images'),`<div class="pad stack">${body}</div>`)}
+A.imgan=async()=>{if(!isAdmin(me()))return;const o=imgO();if(o.busy)return;const L=imgScan();o.busy=true;o.plan=null;o.n=0;o.tot=L.length;render();
+  const P=[];for(const it of L){let nw=null;try{nw=await imgOpt(it)}catch(e){}if(nw)P.push({o:it.o,k:it.k,old:it.old,nw,name:it.name});o.n++;if(o.n%3===0)render()}
+  o.busy=false;o.plan=P;render()};
+A.imgno=()=>{ui.imgo=null;render()};
+A.imgok=()=>{if(!isAdmin(me()))return;const o=imgO(),P=o.plan||[];if(!P.length)return;let n=0,a=0,b=0;
+  P.forEach(x=>{if(x.o[x.k]===x.old){x.o[x.k]=x.nw;n++;a+=x.old.length;b+=x.nw.length}});
+  ui.imgo=null;aud('Optimizó imágenes guardadas',n+' imágenes · '+imgKb(a)+' → '+imgKb(b));save();render();toast(t('Imágenes optimizadas: ','Images optimised: ')+n+' · '+imgKb(a)+' → '+imgKb(b))};
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
