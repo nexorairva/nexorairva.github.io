@@ -12,15 +12,15 @@ const countUp=()=>{let red=false;try{red=matchMedia('(prefers-reduced-motion: re
     const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();run(el)}},{threshold:.5});io.observe(el)})};
 const ACC=()=>[['compania',t('Compañía','Company'),t('Quiénes somos y cómo funcionamos','Who we are and how we work')],['rutas',t('Rutas','Routes'),t('Todas las rutas de la red','Every route in the network')],['pilotos',t('Pilotos','Pilots'),t('La tripulación de NEXORA AIR','The NEXORA AIR crew')],...(S.social.length?[]:[['redes',t('Redes sociales','Social networks'),t('Únete a la comunidad','Join the community')]]),['normativa',t('Normativa','Rules'),t('Reglas, términos y privacidad','Rules, terms and privacy')],['contacto',t('Contacto','Contact'),t('Tickets y correo','Tickets and email')]];
 const comoFunciona=()=>`<section class="flow-w"><h2>${t('Así funciona','How it works')}</h2><ol class="flow card">${[
- [t('Regístrate','Sign up'),t('Elige tu ID de piloto NXR y el staff revisa y aprueba tu alta.','Choose your NXR pilot ID and the staff reviews and approves your sign-up.')],
- [t('Reserva','Book'),t('Escoge una ruta o crea un charter y reserva tu vuelo. Cancelación libre hasta la salida.','Pick a route or create a charter and book your flight. Free cancellation until departure.')],
- [t('Vuela','Fly'),t('Genera el briefing con un clic y vuela en las redes de vuelo con el avión que quieras.','Generate your briefing in one click and fly on the flight networks in any aircraft you like.')],
- [t('Se valida solo','It validates itself'),t('Reconocemos tu vuelo automáticamente: sin programas externos. Se añade a tu logbook y suma horas y rango.','We recognise your flight automatically: no external programs. It goes into your logbook and adds hours and rank.')]
+ [t('Date de alta','Sign up'),t('Elige tu ID de piloto NXR y el staff revisa y aprueba tu alta.','Choose your NXR pilot ID and the staff reviews and approves your sign-up.')],
+ [t('Mira los tutoriales','Watch the tutorials'),t('Aprende cómo funciona todo con los tutoriales de la web antes de despegar.','Learn how everything works with the tutorials on the site before you take off.')],
+ [t('Descarga lo que necesitas','Download what you need'),t('Consigue nuestras texturas y las herramientas para pilotos en la zona de descargas.','Get our textures and the pilot tools from the downloads area.')],
+ [t('Disfruta volando','Enjoy flying'),t('Vuela con nuestros colores y en buena compañía.','Fly in our colours and in good company.')]
  ].map((x,i)=>`<li><span class="fl-n" aria-hidden="true">${i+1}</span><div><b>${x[0]}</b><small class="muted">${x[1]}</small></div></li>`).join('')}</ol></section>`;
 /* «Lo que te ofrecemos»: qué incluye la plataforma, explicado en la portada. Solo cosas que NEXORA AIR tiene de verdad. */
 const ofrecemos=()=>{const L=a=>`<ul class="ofr-l">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   return `<section class="flow-w ofr-w"><h2>${t('Qué encontrarás en NEXORA AIR','What you will find at NEXORA AIR')}</h2><div class="cols">${card(t('Todo en un solo sitio, sin programas externos','Everything in one place, no external programs'),`<div class="pad">${L([
-  t('Reserva vuelos regulares entre nuestros aeropuertos, con cancelación libre hasta la salida.','Book scheduled flights between our airports, with free cancellation until departure.'),
+  t('Reserva vuelos regulares entre nuestros aeropuertos y cancela cuando quieras.','Book scheduled flights between our airports and cancel whenever you like.'),
   t('Crea tu propio vuelo <b>chárter</b> y despáchalo desde la web.','Create your own <b>charter</b> flight and dispatch it from the web.'),
   t('Genera el briefing con un clic y vuela en las redes de vuelo con el avión que prefieras.','Generate the briefing in one click and fly on the flight networks in the aircraft you prefer.'),
   t('Tu vuelo se <b>reconoce y se valida solo</b>, pasa a tu logbook y te suma horas, puntos y rango.','Your flight is <b>recognised and validated automatically</b>, goes into your logbook and adds hours, points and rank.'),
