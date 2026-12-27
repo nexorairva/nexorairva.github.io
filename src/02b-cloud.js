@@ -51,26 +51,38 @@ async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().
    Con actividad: cada 30 s; sin tocar nada 2 min: 60 s; 10 min: 2 min; 30 min: 5 min. Al volver a usarla vuelve a 30 s. Con la pestaña oculta no se consulta (ya era así). */
 CL.act=Date.now();['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(ev=>addEventListener(ev,()=>{CL.act=Date.now()},{passive:true}));
 const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?60000:i<600000?120000:i<1800000?300000:600000};
+/* Caché de documentos en el navegador (IndexedDB), por usuario: al recargar solo se descargan los documentos que cambiaron.
+   Se borra al cerrar sesión. Si IndexedDB falla o no existe, todo sigue funcionando como antes. */
+const RCDB='nx-rc';
+const rcOpen=()=>new Promise((ok,ko)=>{const r=indexedDB.open(RCDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+async function rcLoad(){try{if(!CL.uid||typeof indexedDB==='undefined')return;const db=await rcOpen();
+  const v=await new Promise((ok,ko)=>{const q=db.transaction('c').objectStore('c').get(CL.uid);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});db.close();
+  if(v&&v.v===1&&Array.isArray(v.rows)&&v.rows.length){const C=CL.rc=CL.rc||new Map();v.rows.forEach(x=>{if(x&&x.coll&&x.id!=null&&!C.has(x.coll+'|'+x.id))C.set(x.coll+'|'+x.id,x)})}}catch(e){}}
+async function rcSave(){try{if(!CL.uid||!CL.rc||typeof indexedDB==='undefined')return;const rows=[...CL.rc.values()],uid=CL.uid,db=await rcOpen();
+  await new Promise((ok,ko)=>{const t=db.transaction('c','readwrite');t.objectStore('c').put({v:1,rows},uid);t.oncomplete=ok;t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)});db.close()}catch(e){}}
+function rcClear(){try{CL.rc=null;CL.rMax=null;CL.rFull=0;CL.rcLoaded=false;CL.pc=null;if(typeof indexedDB!=='undefined')indexedDB.deleteDatabase(RCDB)}catch(e){}}
 async function pullRows(sb,bg){
-  const C=CL.rc=CL.rc||new Map(),need={};
+  if(!CL.rcLoaded&&CL.uid){CL.rcLoaded=CL.uid;await rcLoad()}
+  const C=CL.rc=CL.rc||new Map(),need={};let cambio=false;
   /* lectura ligera: en las automáticas solo se piden los documentos modificados desde la última vista; el índice completo (y con él los borrados) cada 5 min o tras guardar */
   const light=!!(bg&&CL.rMax&&C.size&&CL.rFull&&Date.now()-CL.rFull<300000);
   let meta;
   if(light){meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').gte('updated_at',CL.rMax).order('updated_at',{ascending:true}))}
   else{meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').order('updated_at',{ascending:true}));CL.rFull=Date.now()}
   meta.forEach(m=>{const k=m.coll+'|'+m.id,c=C.get(k);if(!c||c.updated_at!==m.updated_at)(need[m.coll]=need[m.coll]||[]).push(m.id);if(!CL.rMax||m.updated_at>CL.rMax)CL.rMax=m.updated_at});
-  if(!light){const seen=new Set(meta.map(m=>m.coll+'|'+m.id));[...C.keys()].forEach(k=>{if(!seen.has(k))C.delete(k)})}
-  for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x))}
+  if(!light){const seen=new Set(meta.map(m=>m.coll+'|'+m.id));[...C.keys()].forEach(k=>{if(!seen.has(k)){C.delete(k);cambio=true}})}
+  for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x));cambio=true}
+  if(cambio&&CL.uid){clearTimeout(CL.rcT);CL.rcT=setTimeout(rcSave,3000)}
   /* copia profunda: la app modifica los datos en memoria y cada sincronización debe partir de lo que hay en la base, no de lo editado en local */
   return [...C.values()].sort((x,y)=>x.updated_at<y.updated_at?-1:x.updated_at>y.updated_at?1:0).map(r=>({coll:r.coll,id:r.id,owner:r.owner,data:structuredClone(r.data)}))}
 async function cloudPull(bg){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.tPub&&Date.now()-CL.tPub<300000);   /* actividad, horas y estadísticas públicas cambian poco: cada 5 min bastan */
   const rows=await pullRows(sb,bg);
   /* perfiles (lo más pesado de cada lectura): en las sincronizaciones automáticas se reutilizan hasta 3 min; al guardar o en una lectura manual se vuelven a pedir */
   let prof,priv;const PC=CL.pc,ok=bg&&PC&&PC.u===CL.uid,ahora=Date.now();
-  if(ok&&ahora-PC.t<180000){prof=PC.prof;priv=PC.priv}
+  if(ok&&ahora-PC.t<300000){prof=PC.prof;priv=PC.priv}
   else{prof=await fetchAll(()=>sb.from('profiles').select('*'));
-    /* datos privados (llevan la foto del carnet, ~110 KB entre todos): en automáticas, cada 10 min */
-    let tp=ahora;if(ok&&ahora-PC.tp<600000){priv=PC.priv;tp=PC.tp}else priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
+    /* datos privados (llevan la foto del carnet, ~110 KB entre todos): en automáticas, cada 15 min */
+    let tp=ahora;if(ok&&ahora-PC.tp<900000){priv=PC.priv;tp=PC.tp}else priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
     CL.pc={t:ahora,tp,u:CL.uid,prof,priv}}
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
   try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
