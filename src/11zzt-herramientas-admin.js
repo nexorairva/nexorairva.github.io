@@ -1,7 +1,6 @@
-/* ===== Staff › Administración › Herramientas (solo Admin) =====
-   1) Directorio de las herramientas de administración repartidas por la web.
-   2) «Comprobar todo»: pruebas de solo lectura (conexión, sincronización, copias, redes, METAR, caché local, errores abiertos).
-   3) Carga de datos: cuánto descarga esta pestaña de Supabase, por tipo. Cada pestaña vigila su propia descarga y, si se dispara, lo envía a
+/* ===== Staff › Administración › Diagnóstico y herramientas › Estado y pruebas (solo Admin) =====
+   1) «Comprobar todo»: pruebas de solo lectura (conexión, sincronización, copias, redes, METAR, caché local, errores abiertos).
+   2) Carga de datos: cuánto descarga esta pestaña de Supabase, por tipo. Cada pestaña vigila su propia descarga y, si se dispara, lo envía a
       Diagnóstico (una vez por pestaña). La cuota real del mes solo la da Supabase (Organization → Usage): la web no puede leerla. */
 const NXM={t0:Date.now(),tot:0,n:0,by:{},ev:[],warn:0};
 const NXM_LIM10=8*1048576,NXM_LIM60=30*1048576;   /* umbrales por pestaña: 8 MB en 10 min o 30 MB en 1 h */
@@ -23,7 +22,7 @@ setInterval(()=>{try{if(NXM.warn)return;const a=nxSum(600000),b=nxSum(3600000);
   if(a>NXM_LIM10||b>NXM_LIM60){NXM.warn=1;dg('datos',a>NXM_LIM10?'Descarga de datos alta: más de 8 MB en 10 minutos en una pestaña':'Descarga de datos alta: más de 30 MB en 1 hora en una pestaña','cliente')}}catch(e){}},60000);
 
 const hcP=(s,x)=>pill(x,s==='ok'?'good':s==='warn'?'warn':'bad');
-async function hcRun(){const sb=CL.sb,R=[],add=(n,s,m,ms)=>{R.push({n,s,m,ms});ui.hc={busy:1,R:R.slice()};if(/s-herramientas/.test(location.hash))render()};
+async function hcRun(){const sb=CL.sb,R=[],add=(n,s,m,ms)=>{R.push({n,s,m,ms});ui.hc={busy:1,R:R.slice()};if(/s-diagnostico|s-herramientas/.test(location.hash))render()};
   const T=async(n,f)=>{const t0=Date.now();try{const o=await f();add(n,o[0],o[1],Date.now()-t0)}catch(e){add(n,'bad',String((e&&e.message)||e).slice(0,160),Date.now()-t0)}};
   ui.hc={busy:1,R:[]};render();
   if(!CL.on||!sb){add(t('Conexión con la base de datos','Database connection'),'bad',t('Modo local: sin Supabase.','Local mode: no Supabase.'));ui.hc={busy:0,R};render();return}
@@ -51,17 +50,4 @@ function ldCard(){const m=NXM,a=nxSum(600000),b=nxSum(3600000),min=Math.max(1,Ma
   <div class="list"><div><span>${t('Total','Total')}</span><b>${imgKb(m.tot)}</b></div><div><span>${t('Últimos 10 min','Last 10 min')}</span><b>${imgKb(a)}</b></div><div><span>${t('Última hora','Last hour')}</span><b>${imgKb(b)}</b></div><div><span>${t('Estado','Status')}</span>${st}</div></div>
   ${rows.length?tbl([t('Tipo','Type'),'>'+t('Peticiones','Requests'),'>'+t('Tamaño','Size')],rows):''}
   <div style="display:flex;gap:8px;flex-wrap:wrap">${btn('↻ '+t('Actualizar','Refresh'),'ldref','','sm')}${btn(t('Reiniciar contador','Reset counter'),'ldrst','','sm')}</div></div>`)}
-const HT_DIR=[
- ['s-copias',['Copias de seguridad','Backups'],['Crear y descargar una copia, restaurar y optimizar imágenes.','Create and download a copy, restore, and optimise images.']],
- ['s-diagnostico',['Diagnóstico','Diagnostics'],['Errores de la web y del servidor: resolver, ignorar, reabrir y copiar informe.','Web and server errors: resolve, ignore, reopen and copy report.']],
- ['s-integraciones',['Integraciones','Integrations'],['Comprobar cada integración y el seguimiento de VATSIM e IVAO.','Check each integration and the VATSIM/IVAO tracking.']],
- ['s-auditorias',['Auditorías de red','Network audits'],['Auditorías VATSIM/IVAO: entregadas y fechas.','VATSIM/IVAO audits: delivered and dates.']],
- ['s-aeropuertos',['Aeropuertos','Airports'],['Normalizar códigos a ICAO y aeropuertos sin coordenadas.','Normalise codes to ICAO and airports without coordinates.']],
- ['s-efb',['App EFB','EFB app'],['Códigos, accesos y dispositivos de la app.','App codes, access and devices.']],
- ['s-revision',['Revisión de vuelos','Flight review'],['Reportes de vuelos, CSV y limpieza.','Flight reports, CSV and clean-up.']],
- ['s-marca',['Configuración de la página','Page settings'],['Marca, fondo, logos y restaurar los de NEXORA.','Brand, background, logos and restore NEXORA defaults.']],
- ['s-seguridad',['Seguridad','Security'],['Ajustes de seguridad y reinicio de secretos.','Security settings and secret reset.']]];
-function htDir(){return card(t('Directorio de herramientas','Tool directory'),`<div class="list">${HT_DIR.map(x=>`<div><span><b>${t(x[1][0],x[1][1])}</b><br><span class="muted">${t(x[2][0],x[2][1])}</span></span><a class="btn sm" href="#${x[0]}">${t('Abrir','Open')}</a></div>`).join('')}</div>`)}
-function vSHerr(){return head(t('Herramientas de administración','Admin tools'),t('Comprobaciones, carga de datos y acceso rápido a las herramientas de mantenimiento.','Checks, data load and quick access to the maintenance tools.'))+hcCard()+ldCard()+htDir()}
 Object.assign(A,{hcrun:()=>{if(!isAdmin(me())||(ui.hc&&ui.hc.busy))return;hcRun()},ldref:()=>render(),ldrst:()=>{NXM.t0=Date.now();NXM.tot=0;NXM.n=0;NXM.by={};NXM.ev=[];NXM.warn=0;render()}});
-STF['s-herramientas']=vSHerr;SPERM['s-herramientas']='admin';TABL['s-herramientas']=['Herramientas','Tools'];sgAdd('s-marca','s-herramientas');

@@ -1927,6 +1927,7 @@ function render(){tick();themeRule();const n=location.hash.slice(1)||'inicio',se
     $('#app').innerHTML=`<div class="wrap"><div class="top"><a class="brand" href="#inicio">${logoImg(58)}<small>VA · NXR</small></a><div class="tools">${langBtn()}</div></div><main id="main" class="maint-page"><div class="card pad stack" style="text-align:center;align-items:center;margin:8vh auto 0;max-width:560px"><h1>${t('Estamos en mantenimiento','We are under maintenance')}</h1><p>${t('NEXORA AIR está en mantenimiento controlado. Vuelve en unos minutos.','NEXORA AIR is under controlled maintenance. Please come back shortly.')}</p>${se?`<button class="btn sm" data-a="logout" type="button">${t('Cerrar sesión','Log out')}</button>`:`<a class="muted" href="#login" style="font-size:.85rem">${t('Acceso staff','Staff access')}</a>`}</div></main></div>`;
     document.documentElement.lang=S.lang;setFav();return}
   const AL={'s-seguridad':'s-roles','s-config':'s-marca'};if(AL[n]){location.hash=AL[n];return}
+  if(typeof STAL!=='undefined'&&STAL[n]){ui.sub=ui.sub||{};ui.sub[STAL[n][0]]=STAL[n][1];location.hash=STAL[n][0];return}
   if((POR[n]||STF[n])&&!se){location.hash='login';return}
   if(STF[n]&&!isStaff(pilot(se.id))){location.hash='portal';return}
   const navL=(items,cur)=>items.map(x=>`<a href="#${x[0]}" ${x[0]===cur?'aria-current="page"':''}>${x[1]}</a>`).join('');
@@ -2329,7 +2330,7 @@ function vSAeropuertos(){const tab=ui.apTab||'cat',tb=(k,l)=>`<button class="btn
     `<form data-f="nap" class="card form pad"><h2 class="full">${t('Añadir aeropuerto nuevo','Add new airport')}</h2>${fld('nap','icao','ICAO','text','required pattern="[A-Za-z]{4}"')}${fld('nap','iata','IATA','text','required pattern="[A-Za-z]{3}"')}${fld('nap','city',t('Ciudad','City'),'text','required')}${fld('nap','k',t('País','Country'),'text','required maxlength="2"')}${fld('nap','lat',t('Latitud','Latitude'),'number','step="any" required min="-90" max="90"')}${fld('nap','lon',t('Longitud','Longitude'),'number','step="any" required min="-180" max="180"')}${fld('nap','tz',t('Zona horaria','Time zone'),'text','required','Europe/Madrid')}<div class="full err" id="nap-err" hidden></div><div class="full"><button class="btn pri" type="submit">${t('Añadir','Add')}</button></div></form>`+
     card(t('Reiniciar catálogo','Reset catalogue'),`<div class="pad stack"><p class="muted">${t('Borra las ediciones y las importaciones y recarga aeropuertos y rutas desde los archivos de OpenFlights del sitio.','Deletes edits and imports and reloads airports and routes from the site OpenFlights files.')}</p>${btn(t('Reiniciar aeropuertos y rutas','Reset airports and routes'),'catreset','','pri')}</div>`)+
     card(t('Importar desde OpenFlights','Import from OpenFlights'),`<div class="pad stack"><p class="muted">${t('Opcional: sube un airports.dat de OpenFlights para sobrescribir coordenadas en este navegador.','Optional: upload an OpenFlights airports.dat to override coordinates in this browser.')}</p><label>airports.dat<input id="apimp" type="file" accept=".dat,.csv,.txt"></label></div>`)}
-  return head(t('Aeropuertos','Airports'),nf(tot)+' '+t('aeropuertos con coordenadas · ','airports with coordinates · ')+nets+' '+t('en la red · ','in the network · ')+Object.keys(S.ap).filter(k=>S.ap[k][6]).length+' hubs')+apMissCard()+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tb('cat',t('Catálogo','Catalogue'))}${tb('red',t('Red y hubs','Network and hubs'))}${tb('add',t('Añadir / importar','Add / import'))}</div>`+body+(tab==='add'&&isAdmin(me())?ncCard():'')}
+  return head(t('Aeropuertos','Airports'),nf(tot)+' '+t('aeropuertos con coordenadas · ','airports with coordinates · ')+nets+' '+t('en la red · ','in the network · ')+Object.keys(S.ap).filter(k=>S.ap[k][6]).length+' hubs')+apMissCard()+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tb('cat',t('Catálogo','Catalogue'))}${tb('red',t('Red y hubs','Network and hubs'))}${tb('add',t('Añadir / importar','Add / import'))}</div>`+body}
 function apRemapRT(from,to){RT=RT.map(r=>[r[0]===from?to:r[0],r[1]===from?to:r[1],r[2]])}
 Object.assign(A,{
  catreset:()=>modal(t('Reiniciar aeropuertos y rutas','Reset airports and routes'),`<div class="pad stack"><p>${t('Se borran todas las ediciones del catálogo (aeropuertos editados) y las importaciones de rutas o aeropuertos guardadas en este navegador. El catálogo vuelve a cargarse desde los archivos de OpenFlights del sitio (airports.csv y routes.csv).','All catalogue edits (edited airports) and route/airport imports saved in this browser are deleted. The catalogue is reloaded from the site OpenFlights files (airports.csv and routes.csv).')}</p><p class="muted">${t('Los aeropuertos de la red y los hubs, los vuelos y las reservas no se tocan.','Network airports and hubs, flights and bookings are not touched.')}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Sí, reiniciar','Yes, reset'),'catreset2','','pri')}${btn(t('Cancelar','Cancel'),'xm','','')}</div></div>`),
@@ -2567,7 +2568,6 @@ const intGet=id=>S.intg.find(x=>x.id===id),intKl=k=>{const a=(INTK.find(x=>x[0]=
   intSl=s=>({'Sin comprobar':t('Sin comprobar','Not checked'),Operativa:t('Operativa','Operational'),'Con error':t('Con error','Error'),Desactivada:t('Desactivada','Disabled')}[s]||s);
 function vSIntegr(){const e=ui.intg||null,ico=(a,id,tt,ch,c='')=>`<button class="btn sm ${c}" data-a="${a}" data-id="${esc(id)}" title="${tt}" aria-label="${tt}">${ch}</button>`;
   return head(t('Integraciones','Integrations'),t('Aquí das de alta manualmente los procesos y servicios que quieras conectar. No hay nada preintegrado. Las credenciales quedan ocultas y solo las ve quien tiene este permiso.','Register here, by hand, the processes and services you want to connect. Nothing is pre-integrated. Credentials stay hidden and only people with this permission can see them.'))+
-  netDiagCard()+
   card(S.intg.length+'',tbl([t('Nombre','Name'),t('Tipo','Type'),t('Dirección','Address'),t('Estado','Status'),t('Credencial','Credential'),t('Última comprobación','Last check'),''],S.intg.map(x=>[`<b>${esc(x.n)}</b>${x.d?`<div class="muted">${esc(x.d)}</div>`:''}`,intKl(x.k),x.url?`<span class="mono">${esc(x.url.length>40?x.url.slice(0,40)+'…':x.url)}</span>`:'—',pill(intSl(x.st),x.st==='Operativa'?'good':x.st==='Con error'?'bad':''),x.sec?'<span class="mono">••••••••</span>':'—',x.ts?fdt(x.ts)+(x.msg?`<div class="muted">${esc(x.msg)}</div>`:''):'—',`<span class="nw">${x.url?btn(t('Comprobar','Check'),'intchk',x.id,'sm')+' ':''}${ico('intedit',x.id,t('Editar','Edit'),'✎')} ${ico('intdel',x.id,t('Eliminar','Delete'),'🗑','bad')}</span>`]),t('No hay ninguna integración. Añade la primera con el formulario de abajo.','There are no integrations. Add the first one with the form below.')))+
   `<form data-f="nint" class="card form pad"><h2 class="full">${e?t('Editar integración','Edit integration'):t('Añadir integración','Add integration')}</h2>${e?`<input type="hidden" name="id" value="${esc(e.id)}">`:''}${fld('nint','n',t('Nombre','Name'),'text','required maxlength="60"',e?e.n:'')}${sel('nint','k',t('Tipo','Type'),INTK.map(x=>[x[0],intKl(x[0])]),e?e.k:'api')}${fld('nint','url',t('Dirección o endpoint (opcional)','Address or endpoint (optional)'),'text','maxlength="400" placeholder="https://"',e?e.url||'':'')}${sel('nint','st',t('Estado','Status'),INTS.map(s=>[s,intSl(s)]),e?e.st:'Sin comprobar')}${fld('nint','from',t('Remitente (solo correo, p. ej. NEXORA AIR <avisos@tudominio.com>)','Sender (email only, e.g. NEXORA AIR <avisos@yourdomain.com>)'),'text','maxlength="120"',e?e.from||'':'')}${fld('nint','hd',t('Cabecera de autenticación (opcional)','Auth header (optional)'),'text','maxlength="60" placeholder="Authorization"',e?e.hd||'':'')}${fld('nint','sec',t('Credencial o clave (opcional)','Credential or key (optional)'),'password','maxlength="400" autocomplete="new-password" placeholder="'+(e&&e.sec?t('Guardada: deja vacío para conservarla','Saved: leave empty to keep it'):'')+'"','')}${ta('nint','d',t('Notas (opcional)','Notes (optional)'),e?e.d||'':'','rows="3" maxlength="300"')}
   <div class="full err" id="nint-err" hidden></div><div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${e?t('Guardar cambios','Save changes'):t('Añadir integración','Add integration')}</button>${e?btn(t('Cancelar','Cancel'),'intcancel','','sm'):''}${e&&e.sec?btn(t('Borrar la credencial','Remove credential'),'intnosec',e.id,'sm bad'):''}</div></form>`}
@@ -5203,7 +5203,7 @@ const BKK={auto:['Automática','Automatic'],manual:['Manual','Manual'],'pre-rest
 async function bkLoad(){if(!CL.on||!CL.sb){ui.bk={off:1};render();return}
   ui.bkBusy=true;
   try{const r=await CL.sb.rpc('nx_backup_list');ui.bk=r.error?{err:/function|does not exist|schema cache/i.test(r.error.message)?'mig':r.error.message}:r.data}catch(e){ui.bk={err:(e&&e.message)||String(e)}}
-  ui.bkBusy=false;if(/s-copias/.test(location.hash))render()}
+  ui.bkBusy=false;if(/s-diagnostico|s-copias/.test(location.hash))render()}
 function vSCopias(){if(!ui.bk&&!ui.bkBusy)setTimeout(bkLoad,0);const d=ui.bk;
   const hd=head(t('Copias de seguridad','Backups'),t('Cada noche se guarda una copia completa de los datos (se conservan las 7 últimas). Descarga una copia de vez en cuando y guárdala fuera de Supabase: una copia dentro de la misma base no te protege si se pierde el proyecto.','A full copy of the data is saved every night (the last 7 are kept). Download one now and then and keep it outside Supabase: a copy inside the same database does not protect you if the project is lost.'),
     '<div style="display:flex;gap:8px;flex-wrap:wrap">'+btn('⬇ '+t('Crear y descargar copia ahora','Create and download a copy now'),'bknow','','pri sm')+btn('↻ '+t('Actualizar','Refresh'),'bkref','','sm')+'</div>');
@@ -5214,7 +5214,7 @@ function vSCopias(){if(!ui.bk&&!ui.bkBusy)setTimeout(bkLoad,0);const d=ui.bk;
     st=!d.cron?pill(t('Falta la tarea nocturna (pg_cron)','Nightly job missing (pg_cron)'),'bad'):la==null?pill(t('Aún sin copia automática','No automatic copy yet'),'warn'):age>36?pill(t('Última automática hace '+Math.round(age)+' h','Last automatic copy '+Math.round(age)+' h ago'),'bad'):pill(t('Al día','Up to date'),'good'),
     info=card(t('Estado','Status'),`<div class="list"><div><span>${t('Copia automática nocturna','Nightly automatic copy')}</span>${st}</div><div><span>${t('Última automática','Last automatic copy')}</span><b>${la?fdt(Date.parse(la.created_at)):'—'}</b></div><div><span>${t('Datos actuales','Current data')}</span><b>${nf(d.live_docs)} ${t('documentos','documents')} · ${nf(d.live_profiles)} ${t('pilotos','pilots')}</b></div><div><span>${t('Tamaño de la base de datos','Database size')}</span><b>${bkMB(d.db_bytes)}</b></div></div><p class="pad muted" style="margin:0">${t('No incluye los mensajes privados entre pilotos ni las imágenes subidas (solo sus direcciones). El archivo descargado no lleva las claves ni los enlaces secretos de las integraciones. Contiene datos personales: guárdalo en un sitio seguro.','It does not include private messages between pilots or uploaded images (only their addresses). The downloaded file has no integration keys or secret links. It contains personal data: keep it somewhere safe.')}</p>`),
     tb=card(t('Copias guardadas','Stored copies')+' · '+R.length,tbl([t('Fecha','Date'),t('Tipo','Type'),'>'+t('Documentos','Documents'),'>'+t('Pilotos','Pilots'),'>'+t('Tamaño','Size'),''],R.map(r=>[fdt(Date.parse(r.created_at)),pill(t(...(BKK[r.kind]||[r.kind,r.kind])),r.kind==='auto'?'good':'acc'),'>'+nf(r.n_docs),'>'+nf(r.n_profiles),'>'+bkMB(r.bytes),btn('⬇ '+t('Descargar','Download'),'bkdl',String(r.id),'sm')+' '+btn(t('Restaurar…','Restore…'),'bkrs',String(r.id),'sm')]),t('Todavía no hay copias.','No copies yet.')));
-  return hd+imgCard()+info+tb}
+  return hd+info+tb}
 /* arma el archivo JSON de una copia pidiendo la base por trozos */
 async function bkFile(id){const out={app:'NEXORA AIR',version:1,copia:id,descargado:new Date().toISOString()};
   for(const part of ['docs','profiles','profile_private','airports','visits']){out[part]=[];for(let f=0;;f+=500){const r=await CL.sb.rpc('nx_backup_part',{p_id:id,p_part:part,p_from:f,p_n:500});if(r.error)throw r.error;out[part].push(...r.data);if(r.data.length<500)break}}
@@ -5820,10 +5820,9 @@ A.imgno=()=>{ui.imgo=null;render()};
 A.imgok=()=>{if(!isAdmin(me()))return;const o=imgO(),P=o.plan||[];if(!P.length)return;let n=0,a=0,b=0;
   P.forEach(x=>{if(x.o[x.k]===x.old){x.o[x.k]=x.nw;n++;a+=x.old.length;b+=x.nw.length}});
   ui.imgo=null;aud('Optimizó imágenes guardadas',n+' imágenes · '+imgKb(a)+' → '+imgKb(b));save();render();toast(t('Imágenes optimizadas: ','Images optimised: ')+n+' · '+imgKb(a)+' → '+imgKb(b))};
-/* ===== Staff › Administración › Herramientas (solo Admin) =====
-   1) Directorio de las herramientas de administración repartidas por la web.
-   2) «Comprobar todo»: pruebas de solo lectura (conexión, sincronización, copias, redes, METAR, caché local, errores abiertos).
-   3) Carga de datos: cuánto descarga esta pestaña de Supabase, por tipo. Cada pestaña vigila su propia descarga y, si se dispara, lo envía a
+/* ===== Staff › Administración › Diagnóstico y herramientas › Estado y pruebas (solo Admin) =====
+   1) «Comprobar todo»: pruebas de solo lectura (conexión, sincronización, copias, redes, METAR, caché local, errores abiertos).
+   2) Carga de datos: cuánto descarga esta pestaña de Supabase, por tipo. Cada pestaña vigila su propia descarga y, si se dispara, lo envía a
       Diagnóstico (una vez por pestaña). La cuota real del mes solo la da Supabase (Organization → Usage): la web no puede leerla. */
 const NXM={t0:Date.now(),tot:0,n:0,by:{},ev:[],warn:0};
 const NXM_LIM10=8*1048576,NXM_LIM60=30*1048576;   /* umbrales por pestaña: 8 MB en 10 min o 30 MB en 1 h */
@@ -5845,7 +5844,7 @@ setInterval(()=>{try{if(NXM.warn)return;const a=nxSum(600000),b=nxSum(3600000);
   if(a>NXM_LIM10||b>NXM_LIM60){NXM.warn=1;dg('datos',a>NXM_LIM10?'Descarga de datos alta: más de 8 MB en 10 minutos en una pestaña':'Descarga de datos alta: más de 30 MB en 1 hora en una pestaña','cliente')}}catch(e){}},60000);
 
 const hcP=(s,x)=>pill(x,s==='ok'?'good':s==='warn'?'warn':'bad');
-async function hcRun(){const sb=CL.sb,R=[],add=(n,s,m,ms)=>{R.push({n,s,m,ms});ui.hc={busy:1,R:R.slice()};if(/s-herramientas/.test(location.hash))render()};
+async function hcRun(){const sb=CL.sb,R=[],add=(n,s,m,ms)=>{R.push({n,s,m,ms});ui.hc={busy:1,R:R.slice()};if(/s-diagnostico|s-herramientas/.test(location.hash))render()};
   const T=async(n,f)=>{const t0=Date.now();try{const o=await f();add(n,o[0],o[1],Date.now()-t0)}catch(e){add(n,'bad',String((e&&e.message)||e).slice(0,160),Date.now()-t0)}};
   ui.hc={busy:1,R:[]};render();
   if(!CL.on||!sb){add(t('Conexión con la base de datos','Database connection'),'bad',t('Modo local: sin Supabase.','Local mode: no Supabase.'));ui.hc={busy:0,R};render();return}
@@ -5873,20 +5872,40 @@ function ldCard(){const m=NXM,a=nxSum(600000),b=nxSum(3600000),min=Math.max(1,Ma
   <div class="list"><div><span>${t('Total','Total')}</span><b>${imgKb(m.tot)}</b></div><div><span>${t('Últimos 10 min','Last 10 min')}</span><b>${imgKb(a)}</b></div><div><span>${t('Última hora','Last hour')}</span><b>${imgKb(b)}</b></div><div><span>${t('Estado','Status')}</span>${st}</div></div>
   ${rows.length?tbl([t('Tipo','Type'),'>'+t('Peticiones','Requests'),'>'+t('Tamaño','Size')],rows):''}
   <div style="display:flex;gap:8px;flex-wrap:wrap">${btn('↻ '+t('Actualizar','Refresh'),'ldref','','sm')}${btn(t('Reiniciar contador','Reset counter'),'ldrst','','sm')}</div></div>`)}
-const HT_DIR=[
- ['s-copias',['Copias de seguridad','Backups'],['Crear y descargar una copia, restaurar y optimizar imágenes.','Create and download a copy, restore, and optimise images.']],
- ['s-diagnostico',['Diagnóstico','Diagnostics'],['Errores de la web y del servidor: resolver, ignorar, reabrir y copiar informe.','Web and server errors: resolve, ignore, reopen and copy report.']],
- ['s-integraciones',['Integraciones','Integrations'],['Comprobar cada integración y el seguimiento de VATSIM e IVAO.','Check each integration and the VATSIM/IVAO tracking.']],
- ['s-auditorias',['Auditorías de red','Network audits'],['Auditorías VATSIM/IVAO: entregadas y fechas.','VATSIM/IVAO audits: delivered and dates.']],
- ['s-aeropuertos',['Aeropuertos','Airports'],['Normalizar códigos a ICAO y aeropuertos sin coordenadas.','Normalise codes to ICAO and airports without coordinates.']],
- ['s-efb',['App EFB','EFB app'],['Códigos, accesos y dispositivos de la app.','App codes, access and devices.']],
- ['s-revision',['Revisión de vuelos','Flight review'],['Reportes de vuelos, CSV y limpieza.','Flight reports, CSV and clean-up.']],
- ['s-marca',['Configuración de la página','Page settings'],['Marca, fondo, logos y restaurar los de NEXORA.','Brand, background, logos and restore NEXORA defaults.']],
- ['s-seguridad',['Seguridad','Security'],['Ajustes de seguridad y reinicio de secretos.','Security settings and secret reset.']]];
-function htDir(){return card(t('Directorio de herramientas','Tool directory'),`<div class="list">${HT_DIR.map(x=>`<div><span><b>${t(x[1][0],x[1][1])}</b><br><span class="muted">${t(x[2][0],x[2][1])}</span></span><a class="btn sm" href="#${x[0]}">${t('Abrir','Open')}</a></div>`).join('')}</div>`)}
-function vSHerr(){return head(t('Herramientas de administración','Admin tools'),t('Comprobaciones, carga de datos y acceso rápido a las herramientas de mantenimiento.','Checks, data load and quick access to the maintenance tools.'))+hcCard()+ldCard()+htDir()}
 Object.assign(A,{hcrun:()=>{if(!isAdmin(me())||(ui.hc&&ui.hc.busy))return;hcRun()},ldref:()=>render(),ldrst:()=>{NXM.t0=Date.now();NXM.tot=0;NXM.n=0;NXM.by={};NXM.ev=[];NXM.warn=0;render()}});
-STF['s-herramientas']=vSHerr;SPERM['s-herramientas']='admin';TABL['s-herramientas']=['Herramientas','Tools'];sgAdd('s-marca','s-herramientas');
+/* ===== Staff: pestañas agrupadas =====
+   Menos pestañas en Administración: varias páginas pasan a ser subpestañas de una sola. Las direcciones antiguas (#s-copias, #s-herramientas,
+   #s-auditorias, #s-guia, #s-acal) siguen funcionando: redirigen a la página nueva y abren la subpestaña que toca. Cada subpestaña conserva
+   su permiso (todas las de aquí son de Admin). */
+const STAL={'s-copias':['s-diagnostico','copias'],'s-herramientas':['s-diagnostico','estado'],'s-auditorias':['s-auditoria','redes'],'s-guia':['s-normativa','guia'],'s-acal':['s-organigrama','acal']};
+const stSubOn=(key,def)=>(ui.sub&&ui.sub[key])||def;
+/* subs: [[id,[es,en],vista]]; devuelve la barra de subpestañas + la vista activa */
+function stSub(key,subs){const cur=(subs.find(x=>x[0]===stSubOn(key,subs[0][0]))||subs[0])[0];
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px">${subs.map(x=>btn(t(x[1][0],x[1][1]),'stsub',key+'|'+x[0],'sm'+(x[0]===cur?' pri':''))).join('')}</div>`+subs.find(x=>x[0]===cur)[2]()}
+A.stsub=v=>{const [k,i]=String(v).split('|');ui.sub=ui.sub||{};ui.sub[k]=i;render()};
+
+/* Diagnóstico y herramientas */
+function vSMant(){return head(t('Mantenimiento','Maintenance'),t('Herramientas que cambian datos: se usan de vez en cuando y siempre piden confirmación o muestran antes el resultado.','Tools that change data: used now and then, always with a confirmation or a preview.'))+imgCard()+ncCard()+
+  card(t('Aeropuertos sin coordenadas','Airports without coordinates'),`<div class="pad stack"><p class="muted" style="margin:0">${t('Se gestionan en la página de Aeropuertos (arriba del todo).','They are managed on the Airports page (at the top).')}</p><div><a class="btn sm" href="#s-aeropuertos">${t('Abrir Aeropuertos','Open Airports')}</a></div></div>`)}
+{const err=STF['s-diagnostico'],cop=STF['s-copias'];
+ STF['s-diagnostico']=()=>stSub('s-diagnostico',[
+  ['estado',['Estado y pruebas','Status and checks'],()=>head(t('Estado y pruebas','Status and checks'),t('Comprueba que todo responde y vigila lo que descarga la web de Supabase.','Checks that everything responds and watches what the web downloads from Supabase.'))+hcCard()+ldCard()],
+  ['errores',['Errores','Errors'],err],
+  ['redes',['Redes','Networks'],()=>head(t('Seguimiento de las redes','Network tracking'),t('Lo que el servidor ve de VATSIM e IVAO cada minuto.','What the server sees from VATSIM and IVAO every minute.'))+netDiagCard()],
+  ['copias',['Copias de seguridad','Backups'],cop],
+  ['mant',['Mantenimiento','Maintenance'],vSMant]]);
+ TABL['s-diagnostico']=['Diagnóstico y herramientas','Diagnostics and tools']}
+/* Auditorías (registro del staff + redes) */
+{const a=STF['s-auditoria'],b=STF['s-auditorias'];STF['s-auditoria']=()=>stSub('s-auditoria',[['staff',['Registro del staff','Staff log'],a],['redes',['Redes (VATSIM / IVAO)','Networks (VATSIM / IVAO)'],b]]);TABL['s-auditoria']=['Auditorías','Audits']}
+/* Normativa y guía */
+{const a=STF['s-normativa'],b=STF['s-guia'];STF['s-normativa']=()=>stSub('s-normativa',[['normativa',['Normativa','Rules'],a],['guia',['Editar guía','Edit guide'],b]]);TABL['s-normativa']=['Normativa y guía','Rules and guide']}
+/* Organización (organigrama + calendario administrativo) */
+{const a=STF['s-organigrama'],b=STF['s-acal'];STF['s-organigrama']=()=>stSub('s-organigrama',[['org',['Organigrama','Organization chart'],a],['acal',['Calendario administrativo','Admin calendar'],b]]);TABL['s-organigrama']=['Organización','Organization']}
+/* Menú: Administración con 8 pestañas y un grupo «Comunicación» (noticias, redes y descargas) */
+{const adm=SG.find(g=>g[0]==='s-marca');if(adm)adm[2]=['s-marca','s-roles','s-normativa','s-integraciones','s-auditoria','s-organigrama','s-diagnostico','s-efb'];
+ const iN=SG.findIndex(g=>g[0]==='s-noticias');['s-redes','s-descargas'].forEach(k=>{const i=SG.findIndex(g=>g[0]===k);if(i>=0)SG.splice(i,1)});
+ const n=SG.find(g=>g[0]==='s-noticias');if(n){n[1]=t=>t('Comunicación','Communication');n[2]=['s-noticias','s-notam','s-enlaces','s-hitos','s-redes','s-descargas']}
+ if(!TABL['s-redes'])TABL['s-redes']=['Redes sociales','Social networks'];if(!TABL['s-descargas'])TABL['s-descargas']=['Descargas','Downloads']}
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
