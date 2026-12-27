@@ -22,10 +22,11 @@ const stFr=(tr,j)=>(tr.sx&&tr.sx[j]&&tr.sx[j].fr)||'';
 const stAcOk=(tr,a,b,k)=>{const L=tr.stages.map((s,j)=>s.some(r=>sameRt(r,a,b))?j:-1).filter(j=>j>=0);return L.length?L.some(j=>acReqOk(stReq(tr,j),k)):acReqOk(tr.ac,k)};
 const stLab=(tr,j)=>[stReq(tr,j)?acReqLab(stReq(tr,j)):'',stFr(tr,j)].filter(Boolean).join(' · ');
 const flAc=e=>e.acr&&TYPES[e.acr]?e.acr:e.type;
-/* Aeronave realmente volada (acr: la del plan de vuelo en la red) frente a la registrada (type: la de la reserva con la que se enlazó el vuelo).
-   Para mostrar se usa la real si el catálogo la conoce, aunque no esté en la flota; type se mantiene para puntos y horas. */
-const flAcInfo=e=>{const r=e&&e.acr&&e.acr!==e.type?acInfo(e.acr):null;return r?{k:e.acr,mf:r.mf,n:r.n,rsv:(TYPES[e.type]||{}).n||e.type}:null};
-const flAcN=e=>{const r=flAcInfo(e);return r?r.n:(TYPES[e.type]?TYPES[e.type].n:(e&&e.type)||'')};
-const flAcCell=e=>{const r=flAcInfo(e);return r?'<span title="'+esc(t('Reserva: ','Booking: ')+r.rsv)+'">'+esc(r.n)+'</span>':esc(flAcN(e))};
-const flAcRev=(e,ty)=>{const r=flAcInfo(e);return r?esc((r.mf+' '+r.n).trim())+' <span class="muted">· '+esc(t('reserva: ','booking: ')+((ty.mf||'')+' '+(ty.n||'')).trim())+'</span>':esc(((ty.mf||'')+' '+(ty.n||'')).trim())};
+/* Aeronave realmente volada. Los vuelos que cierra el servidor guardan como type el de la RESERVA enlazada y dejan en acr el del plan de vuelo en la red.
+   Al cargar los vuelos (cloudPull) type pasa a ser el real si el catálogo lo conoce (aunque no esté en la flota) y la reserva queda en rsv como referencia.
+   Se hace antes de la instantánea de cambios, así que no reescribe nada en la base: puntos, horas, retos, estadísticas y pantallas usan ya el avión que se voló. */
+function nxRealAc(){(S.log||[]).forEach(e=>{if(e&&e.src==='net'&&e.acr&&e.acr!==e.type&&acInfo(e.acr)){e.rsv=e.type;e.type=e.acr;ensureType(e.acr)}})}
+const flAcN=e=>(TYPES[e.type]&&TYPES[e.type].n)||(acInfo(e.type)&&acInfo(e.type).n)||e.type||'';
+const flAcCell=e=>e.rsv&&e.rsv!==e.type?'<span title="'+esc(t('Reserva: ','Booking: ')+((TYPES[e.rsv]||{}).n||e.rsv))+'">'+esc(flAcN(e))+'</span>':esc(flAcN(e));
+const flAcRev=(e,ty)=>esc(((ty.mf||'')+' '+(ty.n||flAcN(e))).trim())+(e.rsv&&e.rsv!==e.type?' <span class="muted">· '+esc(t('reserva: ','booking: ')+(((TYPES[e.rsv]||{}).mf||'')+' '+((TYPES[e.rsv]||{}).n||e.rsv)).trim())+'</span>':'');
 const stFrOk=(tr,e,j)=>!stFr(tr,j)||!e.fr||e.fr===stFr(tr,j);
