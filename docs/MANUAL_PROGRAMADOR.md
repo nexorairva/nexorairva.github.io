@@ -798,6 +798,10 @@ Trigger `nx_on_marketing` sobre `nx_docs` (`tx` y `log`) que publica en un webho
 - RPC para Admin (`has_perm('admin')`): `nx_backup_new`, `nx_backup_list`, `nx_backup_part` (trozos de ≤1000; en `intg` quita `sec`, `url`, `hd`), `nx_backup_colls`, `nx_backup_restore(id, coll, replace)` (hace antes una copia `pre-restore`; `replace=true` borra además lo creado después).
 - Web: `src/11zzf-copias.js` → Staff › Administración › Copias de seguridad. Descarga = JSON armado en el navegador pidiendo los trozos. Restaurar a mano desde SQL: `insert into nx_docs(coll,id,owner,data) select e->>'coll', e->>'id', nullif(e->>'owner','')::uuid, e->'data' from nx_backups b, jsonb_array_elements(b.data->'docs') e where b.id = <id> and e->>'coll' = '<coll>' on conflict (coll,id) do update set data = excluded.data;`
 
+### Registro del staff con filtros (diciembre 2026)
+- `src/11zzv-auditoria-filtros.js` sustituye la tabla completa de `S.audit` (ts, who, a, tg) de Staff › Auditorías › Registro del staff: resumen (hoy, 7 días, total, más activos), filtros por persona, texto y fechas (`ui.au`, formulario `F.audf`), paginación de 25 filas (`A.audpg`) y descarga CSV del resultado filtrado (`A.audcsv`, usa `csvDownload`). Solo lectura: sin migración. Vuelve a registrar `STF['s-auditoria']` con `stSub` (subpestañas Registro del staff y Redes).
+- `src/11zzk-navidad.js`: la tarjeta «Decoración de Navidad» usa el `card()` estándar, igual que el resto de ajustes.
+
 ### Restaurar todo (migración 061)
 - **Qué hace:** devuelve a como estaban los documentos (`nx_docs`), perfiles, datos privados y posiciones de aeropuertos. Dos caminos, ambos solo Admin (`has_perm('admin')`): (1) desde una copia guardada, `nx_restore_all(id, replace)`; (2) desde un archivo `.json` descargado, `nx_restore_begin()` (hace la copia `pre-restore`) y después `nx_restore_chunk(parte, filas)` en trozos de 200.
 - **Seguridad:** en la web hay que escribir `RESTAURAR` para confirmar, y el cuadro muestra los documentos actuales frente a los de la copia. Siempre se guarda antes una copia `pre-restore` (aparece como «Antes de restaurar»): para deshacer, se restaura esa.
