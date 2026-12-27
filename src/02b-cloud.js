@@ -72,7 +72,7 @@ async function cloudPull(){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.
   try{if(CL.uid&&sess&&sess.staff&&CL.ivC&&CL.ivU===CL.uid&&Date.now()-CL.ivT<180000)S.ivchk=CL.ivC;else{S.ivchk={};if(CL.uid&&sess&&sess.staff){const ic=await fetchAll(()=>sb.from('ivao_check').select('log_id,state,our_mins,ivao_mins,note'));ic.forEach(x=>{S.ivchk[x.log_id]=x});CL.ivC=S.ivchk;CL.ivU=CL.uid;CL.ivT=Date.now()}}}catch(e){S.ivchk=S.ivchk||{}}   /* comprobación de vuelos con IVAO, solo staff (migración 041) */
   Object.keys(CAR).forEach(c=>{S[c]=[]});S.enroll={};S.delReq=[];S.revReq=[];
   rows.forEach(r=>{const c=r.coll;if(CAR[c])S[c].push(r.data);else if(COBJ.includes(c))S[c]=r.data;else if(c==='enroll')S.enroll[r.id]=r.data;else if(c==='delReq')S.delReq.push(r.id);else if(c==='revReq')S.revReq.push(r.id);else if(c==='site'){S.maint=!!r.data.maint;S.incSeq=r.data.incSeq||{}}});
-  Object.keys(CAR).forEach(c=>sortTs(S[c]));
+  Object.keys(CAR).forEach(c=>sortTs(S[c]));nxRealAc();   /* type = aeronave realmente volada (ver 02e) */
   CL.hcol=!prof.length||('h_adj' in prof[0]);   // false si la base aún no tiene la columna (falta ejecutar schema.sql)
   S.pilots=prof.map(r=>Object.assign({},r.data,pm[r.id]||{},{_pn:(r.data||{}).pubnet,id:r.code,uid:r.id,status:r.status,rol:r.rol||null,netOk:!!r.net_ok,hAdj:+r.h_adj||0,joined:Date.parse(r.joined)||0}));
   const mine=prof.find(r=>r.id===CL.uid);
