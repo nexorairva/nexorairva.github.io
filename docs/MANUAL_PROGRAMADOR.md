@@ -853,5 +853,5 @@ Supabase gratis incluye 5 GB/mes de salida. Para no pasarse, en `src/02b-cloud.j
 
 ### Inocentada del 28 de diciembre
 - `src/11zzy-inocentada.js`. Se controla en Staff › Configuración de la página (solo Admin), tarjeta «Inocentada»: `S.brand.fools = {mode:'auto'|'on'|'off', day, flip, plane, text}` (sin esquema nuevo). En «Automática» solo se ve el día indicado (hora de Madrid, `nwDay()`).
-- Dos bromas visuales sin consecuencias: la web del revés (`html.ino-flip`) y un avión que persigue el ratón. Con el segundo clic o tecla se acaban y sale el aviso (el primero solo saca un globo) «¡Inocente, inocente!». Ese primer clic no llega a la web. Se corta sola a los 60 s y cada navegador la ve una vez ese día (`localStorage nx-fools-<día>`). Respeta «reducir movimiento».
+- Dos bromas visuales sin consecuencias: la web del revés (`html.ino-flip`) y un avión que persigue el ratón. Con el segundo clic o tecla se acaban y sale el aviso (el primero solo saca un globo) «¡Inocente, inocente!». Ese primer clic no llega a la web. Se corta sola a los 30 s y cada navegador la ve una vez ese día (`localStorage nx-fools-<día>`). Respeta «reducir movimiento».
 - «Vista previa» la prueba sin marcarla como vista. «Reiniciar en este navegador» borra la marca local. Para apagarla del todo: Estado = Apagada.

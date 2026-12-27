@@ -6052,7 +6052,7 @@ STF['s-correos']=vSCorreos;SPERM['s-correos']='admin';TABL['s-correos']=['Correo
    S.brand.fools = {mode:'auto'|'on'|'off', day, flip, plane, text}. En «auto» solo se ve el día indicado. Sin cambios de esquema (S.brand ya se sincroniza).
    Dos bromas visuales sin ninguna consecuencia: la web aparece del revés y un avión persigue el ratón. En cuanto el visitante hace clic (o pulsa una tecla)
    la broma se acaba y sale un aviso de que era una inocentada. Ese primer clic NO llega a la web (no se pulsa nada por error) y cada visitante la ve
-   una sola vez ese día (localStorage). Respeta «reducir movimiento» (sin avión animado) y se corta sola a los 60 s. */
+   una sola vez ese día (localStorage). Respeta «reducir movimiento» (sin avión animado) y se corta sola a los 30 s. */
 const INO0={mode:'auto',day:'2026-12-28',flip:1,plane:1,text:''};
 const inoCfg=()=>Object.assign({},INO0,(S.brand&&S.brand.fools)||{});
 const inoKey=c=>'nx-fools-'+c.day;
@@ -6063,11 +6063,12 @@ let inoN=0,inoOn=0,inoRaf=0,inoTimer=0,inoPl=null,inoX=0,inoY=0,inoPX=0,inoPY=0,
 function inoCss(){if(document.getElementById('ino-css'))return;const s=document.createElement('style');s.id='ino-css';s.textContent=
 'html.ino-flip{transform:rotate(180deg);transform-origin:50% 50vh;overflow:hidden!important;height:100vh}html.ino-back{transition:transform .7s ease}'+
 '#ino-plane{position:fixed;left:0;top:0;z-index:100000;pointer-events:none;font-size:34px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));will-change:transform}'+
+'#ino-tag{position:fixed;left:50%;bottom:14px;z-index:100000;pointer-events:none;background:rgba(244,246,248,.96);color:#0b1f14;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.45);transform:translateX(-50%)}html.ino-flip #ino-tag{transform:translateX(-50%) rotate(180deg)}'+
 '#ino-bub{position:fixed;z-index:100000;pointer-events:none;max-width:240px;background:#F4F6F8;color:#0b1f14;border-radius:14px;padding:9px 13px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.45)}html.ino-flip #ino-bub{transform:rotate(180deg)}'+
 '#ino-msg{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}'+
 '#ino-msg>div{background:#0b1f14;border:1px solid #7ED321;color:#F4F6F8;border-radius:18px;max-width:420px;padding:26px 24px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}'+
 '#ino-msg h2{margin:0 0 10px;font-size:26px}#ino-msg p{margin:0 0 18px;line-height:1.5}#ino-msg button{border:0;background:#7ED321;color:#0b1f14;font-weight:700;border-radius:999px;padding:10px 22px;cursor:pointer;font-size:15px}';document.head.appendChild(s)}
-function inoStop(){inoOn=0;inoN=0;{const b=document.getElementById('ino-bub');if(b)b.remove()}if(inoRaf)cancelAnimationFrame(inoRaf);inoRaf=0;clearTimeout(inoTimer);inoTimer=0;
+function inoStop(){inoOn=0;inoN=0;{['ino-bub','ino-tag'].forEach(i=>{const b=document.getElementById(i);if(b)b.remove()})}if(inoRaf)cancelAnimationFrame(inoRaf);inoRaf=0;clearTimeout(inoTimer);inoTimer=0;
   document.removeEventListener('click',inoClick,true);document.removeEventListener('keydown',inoKeyEnd,true);document.removeEventListener('pointermove',inoMove,true);
   if(inoPl){inoPl.remove();inoPl=null}
   const h=document.documentElement;if(h.classList.contains('ino-flip')){h.classList.add('ino-back');h.classList.remove('ino-flip');setTimeout(()=>h.classList.remove('ino-back'),800)}}
@@ -6079,7 +6080,7 @@ function inoEnd(){const c=inoCfg();if(!window.__inoPrev||Date.now()>=window.__in
 /* Hacen falta DOS clics (o teclas): el primero solo saca un globo de aviso y no llega a la web; el segundo termina la broma. */
 function inoHit(){inoN++;if(inoN>=2)return inoEnd();
   let b=document.getElementById('ino-bub');if(!b){b=document.createElement('div');b.id='ino-bub';b.setAttribute('aria-hidden','true');document.body.appendChild(b)}
-  b.textContent=t('¡Uy! ¿Seguro que quieres pulsar ahí? 😏 Prueba otra vez…','Oops! Sure you want to click there? 😏 Try again…');b.style.left=Math.max(8,Math.min(innerWidth-250,inoX+20))+'px';b.style.top=Math.max(8,Math.min(innerHeight-70,inoY+40))+'px';
+  b.textContent=t('¡Santos Inocentes! 😏 ¿Seguro que quieres pulsar ahí? Prueba otra vez…','Holy Innocents’ Day! 😏 Sure you want to click there? Try again…');b.style.left=Math.max(8,Math.min(innerWidth-250,inoX+20))+'px';b.style.top=Math.max(8,Math.min(innerHeight-70,inoY+40))+'px';
   clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),2600)}
 function inoClick(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();inoHit()}
 function inoKeyEnd(e){if(e&&e.preventDefault)e.preventDefault();inoHit()}
@@ -6099,8 +6100,9 @@ function inoApply(){
     inoX=inoPX=innerWidth/2;inoY=inoPY=innerHeight/2;
     if(c.flip)document.documentElement.classList.add('ino-flip');
     if(c.plane){inoPl=document.createElement('div');inoPl.id='ino-plane';inoPl.setAttribute('aria-hidden','true');inoPl.textContent='✈️';document.body.appendChild(inoPl);document.addEventListener('pointermove',inoMove,true);if(!red)inoLoop();else{inoPl.style.transform='translate(20px,20px)'}}
+    {const g=document.createElement('div');g.id='ino-tag';g.setAttribute('aria-hidden','true');g.textContent=t('🎭 28 de diciembre · Día de los Santos Inocentes','🎭 December 28 · Holy Innocents’ Day');document.body.appendChild(g)}
     document.addEventListener('click',inoClick,true);document.addEventListener('keydown',inoKeyEnd,true);
-    clearTimeout(inoTimer);inoTimer=setTimeout(inoEnd,60000);
+    clearTimeout(inoTimer);inoTimer=setTimeout(inoEnd,30000);
   }catch(e){}
 }
 /* Tarjeta en Staff › Configuración de la página (solo admin) */
