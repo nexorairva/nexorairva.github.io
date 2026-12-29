@@ -791,7 +791,7 @@ async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().
 /* Ahorro de tráfico (Supabase cobra por datos de salida): la sincronización de fondo se espacia cuando nadie toca la pestaña.
    Con actividad: cada 30 s; sin tocar nada 2 min: 60 s; 10 min: 2 min; 30 min: 5 min. Al volver a usarla vuelve a 30 s. Con la pestaña oculta no se consulta (ya era así). */
 CL.act=Date.now();['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(ev=>addEventListener(ev,()=>{CL.act=Date.now()},{passive:true}));
-const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?60000:i<600000?120000:i<1800000?300000:600000};
+const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?90000:i<600000?120000:i<1800000?300000:600000};
 /* Caché de documentos en el navegador (IndexedDB), por usuario: al recargar solo se descargan los documentos que cambiaron.
    Se borra al cerrar sesión. Si IndexedDB falla o no existe, todo sigue funcionando como antes. */
 const RCDB='nx-rc';
@@ -806,7 +806,7 @@ async function pullRows(sb,bg){
   if(!CL.rcLoaded&&CL.uid){CL.rcLoaded=CL.uid;await rcLoad()}
   const C=CL.rc=CL.rc||new Map(),need={};let cambio=false;
   /* lectura ligera: en las automáticas solo se piden los documentos modificados desde la última vista; el índice completo (y con él los borrados) cada 5 min o tras guardar */
-  const light=!!(bg&&CL.rMax&&C.size&&CL.rFull&&Date.now()-CL.rFull<300000);
+  const light=!!(bg&&CL.rMax&&C.size&&CL.rFull&&Date.now()-CL.rFull<600000);
   let meta;
   if(light){meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').gte('updated_at',CL.rMax).order('updated_at',{ascending:true}))}
   else{meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').order('updated_at',{ascending:true}));CL.rFull=Date.now()}
@@ -820,13 +820,13 @@ async function cloudPull(bg){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(C
   const rows=await pullRows(sb,bg);
   /* perfiles (lo más pesado de cada lectura): en las sincronizaciones automáticas se reutilizan hasta 3 min; al guardar o en una lectura manual se vuelven a pedir */
   let prof,priv;const PC=CL.pc,ok=bg&&PC&&PC.u===CL.uid,ahora=Date.now();
-  if(ok&&ahora-PC.t<300000){prof=PC.prof;priv=PC.priv}
+  if(ok&&ahora-PC.t<600000){prof=PC.prof;priv=PC.priv}
   else{prof=await fetchAll(()=>sb.from('profiles').select('*'));
     /* datos privados (llevan la foto del carnet, ~110 KB entre todos): en automáticas, cada 15 min */
     let tp=ahora;if(ok&&ahora-PC.tp<900000){priv=PC.priv;tp=PC.tp}else priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
     CL.pc={t:ahora,tp,u:CL.uid,prof,priv}}
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
-  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
+  if(!bg||!CL.tPf||Date.now()-CL.tPf>=180000)try{CL.tPf=Date.now();const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
   if(pubOld)try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
   if(pubOld)try{const ph=await sb.rpc('nx_public_pilot_hours');if(ph.error)dg('servidor','nx_public_pilot_hours: '+ph.error.message,'consulta pública');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
   if(pubOld)try{const ps=await sb.rpc('nx_public_stats');if(ps.error)dg('servidor','nx_public_stats: '+ps.error.message,'consulta pública');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
