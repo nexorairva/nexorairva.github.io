@@ -9,7 +9,7 @@ create or replace function public.nx_on_marketing() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   i jsonb; v_url text; v_name text; v_code text; v_key text; v_title text; v_desc text; v_now bigint;
-  v_ts bigint; v_long constant numeric := 3000; v_gap constant interval := interval '24 hours'; v_first boolean := false;
+  v_ts bigint; v_long constant numeric := 3000; v_gap constant interval := interval '24 hours'; v_first boolean := false; v_win bigint;
 begin
   v_now := (extract(epoch from now()) * 1000)::bigint;
   if new.coll = 'tx' then
@@ -32,7 +32,8 @@ begin
     else return null; end if;
   else return null; end if;
   -- ventana: al insertar, 10 min (evita avisar de cosas antiguas); al aprobar un vuelo en revisión, 7 días (el vuelo pudo estar días esperando)
-  if v_ts < v_now - case when TG_OP = 'UPDATE' then 604800000 else 600000 end then return null; end if;
+  v_win := case when TG_OP = 'UPDATE' then 604800000 else 600000 end;   -- (no va dentro del IF: PL/pgSQL cortaría la condición en el primer THEN)
+  if v_ts < v_now - v_win then return null; end if;
   select d.data into i from public.nx_docs d
    where d.coll = 'intg' and coalesce(d.data->>'st','') <> 'Desactivada'
      and d.data->>'k' = 'webhook' and lower(coalesce(d.data->>'n','')) like '%spotters%'
