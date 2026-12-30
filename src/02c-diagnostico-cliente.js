@@ -1,6 +1,6 @@
 /* ===== Diagnóstico: la web avisa a la base de datos de lo que le falla (migración 059) =====
    Errores de la página, promesas rechazadas, imágenes/scripts que no cargan y guardados o consultas rechazados. Solo se envía el texto técnico del error,
-   la pantalla (sin parámetros), el código de piloto si hay sesión y el navegador resumido. Admin lo ve en Staff › Administración › Diagnóstico. */
+   la pantalla (sin parámetros), el código de piloto si hay sesión y el navegador resumido. Admin lo ve en Staff › Administración › Diagnóstico y herramientas › Errores. */
 const DG={q:[],seen:new Set(),n:0,busy:false};
 const dgRoute=()=>{try{return (location.pathname+(location.hash||'').split('?')[0]).slice(0,120)}catch(e){return ''}};
 function dg(kind,msg,src){try{msg=String(msg==null?'':msg).replace(/\s+/g,' ').trim().slice(0,400);if(!msg||/^script error\.?$/i.test(msg)||/ResizeObserver loop/i.test(msg))return;

@@ -50,27 +50,42 @@ async function fetchAll(q){const out=[];for(let f=0;;f+=1000){const r=await q().
 /* Ahorro de tráfico (Supabase cobra por datos de salida): la sincronización de fondo se espacia cuando nadie toca la pestaña.
    Con actividad: cada 30 s; sin tocar nada 2 min: 60 s; 10 min: 2 min; 30 min: 5 min. Al volver a usarla vuelve a 30 s. Con la pestaña oculta no se consulta (ya era así). */
 CL.act=Date.now();['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(ev=>addEventListener(ev,()=>{CL.act=Date.now()},{passive:true}));
-const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?60000:i<600000?120000:i<1800000?300000:600000};
+const nxGap=()=>{const i=Date.now()-(CL.act||Date.now());return i<120000?90000:i<600000?120000:i<1800000?300000:600000};
+/* Caché de documentos en el navegador (IndexedDB), por usuario: al recargar solo se descargan los documentos que cambiaron.
+   Se borra al cerrar sesión. Si IndexedDB falla o no existe, todo sigue funcionando como antes. */
+const RCDB='nx-rc';
+const rcOpen=()=>new Promise((ok,ko)=>{const r=indexedDB.open(RCDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+async function rcLoad(){try{if(!CL.uid||typeof indexedDB==='undefined')return;const db=await rcOpen();
+  const v=await new Promise((ok,ko)=>{const q=db.transaction('c').objectStore('c').get(CL.uid);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});db.close();
+  if(v&&v.v===1&&Array.isArray(v.rows)&&v.rows.length){const C=CL.rc=CL.rc||new Map();v.rows.forEach(x=>{if(x&&x.coll&&x.id!=null&&!C.has(x.coll+'|'+x.id))C.set(x.coll+'|'+x.id,x)})}}catch(e){}}
+async function rcSave(){try{if(!CL.uid||!CL.rc||typeof indexedDB==='undefined')return;const rows=[...CL.rc.values()],uid=CL.uid,db=await rcOpen();
+  await new Promise((ok,ko)=>{const t=db.transaction('c','readwrite');t.objectStore('c').put({v:1,rows},uid);t.oncomplete=ok;t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)});db.close()}catch(e){}}
+function rcClear(){try{CL.rc=null;CL.rMax=null;CL.rFull=0;CL.rcLoaded=false;CL.pc=null;if(typeof indexedDB!=='undefined')indexedDB.deleteDatabase(RCDB)}catch(e){}}
 async function pullRows(sb,bg){
-  const C=CL.rc=CL.rc||new Map(),need={};
+  if(!CL.rcLoaded&&CL.uid){CL.rcLoaded=CL.uid;await rcLoad()}
+  const C=CL.rc=CL.rc||new Map(),need={};let cambio=false;
   /* lectura ligera: en las automáticas solo se piden los documentos modificados desde la última vista; el índice completo (y con él los borrados) cada 5 min o tras guardar */
-  const light=!!(bg&&CL.rMax&&C.size&&CL.rFull&&Date.now()-CL.rFull<300000);
+  const light=!!(bg&&CL.rMax&&C.size&&CL.rFull&&Date.now()-CL.rFull<600000);
   let meta;
   if(light){meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').gte('updated_at',CL.rMax).order('updated_at',{ascending:true}))}
   else{meta=await fetchAll(()=>sb.from('nx_docs').select('coll,id,updated_at').order('updated_at',{ascending:true}));CL.rFull=Date.now()}
   meta.forEach(m=>{const k=m.coll+'|'+m.id,c=C.get(k);if(!c||c.updated_at!==m.updated_at)(need[m.coll]=need[m.coll]||[]).push(m.id);if(!CL.rMax||m.updated_at>CL.rMax)CL.rMax=m.updated_at});
-  if(!light){const seen=new Set(meta.map(m=>m.coll+'|'+m.id));[...C.keys()].forEach(k=>{if(!seen.has(k))C.delete(k)})}
-  for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x))}
+  if(!light){const seen=new Set(meta.map(m=>m.coll+'|'+m.id));[...C.keys()].forEach(k=>{if(!seen.has(k)){C.delete(k);cambio=true}})}
+  for(const c of Object.keys(need))for(let i=0;i<need[c].length;i+=50){const r=await sb.from('nx_docs').select('coll,id,owner,data,updated_at').eq('coll',c).in('id',need[c].slice(i,i+50));if(r.error)throw r.error;r.data.forEach(x=>C.set(x.coll+'|'+x.id,x));cambio=true}
+  if(cambio&&CL.uid){clearTimeout(CL.rcT);CL.rcT=setTimeout(rcSave,3000)}
   /* copia profunda: la app modifica los datos en memoria y cada sincronización debe partir de lo que hay en la base, no de lo editado en local */
   return [...C.values()].sort((x,y)=>x.updated_at<y.updated_at?-1:x.updated_at>y.updated_at?1:0).map(r=>({coll:r.coll,id:r.id,owner:r.owner,data:structuredClone(r.data)}))}
 async function cloudPull(bg){const sb=CL.sb;CL.tPull=Date.now();const pubOld=!(CL.tPub&&Date.now()-CL.tPub<300000);   /* actividad, horas y estadísticas públicas cambian poco: cada 5 min bastan */
   const rows=await pullRows(sb,bg);
   /* perfiles (lo más pesado de cada lectura): en las sincronizaciones automáticas se reutilizan hasta 3 min; al guardar o en una lectura manual se vuelven a pedir */
-  let prof,priv;const PC=CL.pc;
-  if(bg&&PC&&PC.u===CL.uid&&Date.now()-PC.t<180000){prof=PC.prof;priv=PC.priv}
-  else{prof=await fetchAll(()=>sb.from('profiles').select('*'));priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];CL.pc={t:Date.now(),u:CL.uid,prof,priv}}
+  let prof,priv;const PC=CL.pc,ok=bg&&PC&&PC.u===CL.uid,ahora=Date.now();
+  if(ok&&ahora-PC.t<600000){prof=PC.prof;priv=PC.priv}
+  else{prof=await fetchAll(()=>sb.from('profiles').select('*'));
+    /* datos privados (llevan la foto del carnet, ~110 KB entre todos): en automáticas, cada 15 min */
+    let tp=ahora;if(ok&&ahora-PC.tp<900000){priv=PC.priv;tp=PC.tp}else priv=CL.uid?await fetchAll(()=>sb.from('profile_private').select('*')):[];
+    CL.pc={t:ahora,tp,u:CL.uid,prof,priv}}
   const pm={};priv.forEach(r=>pm[r.id]=r.data||{});
-  try{const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
+  if(!bg||!CL.tPf||Date.now()-CL.tPf>=180000)try{CL.tPf=Date.now();const pf=await sb.rpc('nx_public_flights',{p_limit:40});if(pf.error)dg('servidor','nx_public_flights: '+pf.error.message,'consulta pública');S.pubfl=pf.error||!Array.isArray(pf.data)?(S.pubfl||[]):pf.data}catch(e){S.pubfl=S.pubfl||[]}   /* vuelos reales de la red para el panel de salidas (visible sin sesión) */
   if(pubOld)try{const pa=await sb.rpc('nx_public_activity');if(pa.error)dg('servidor','nx_public_activity: '+pa.error.message,'consulta pública');S.pubact=!pa.error&&pa.data&&typeof pa.data==='object'?pa.data:(S.pubact||null)}catch(e){S.pubact=S.pubact||null}   /* actividad 90 días para visitantes (migración 040) */
   if(pubOld)try{const ph=await sb.rpc('nx_public_pilot_hours');if(ph.error)dg('servidor','nx_public_pilot_hours: '+ph.error.message,'consulta pública');S.pubph=!ph.error&&ph.data&&typeof ph.data==='object'?ph.data:(S.pubph||{})}catch(e){S.pubph=S.pubph||{}}   /* horas por piloto para la plantilla pública (migración 042) */
   if(pubOld)try{const ps=await sb.rpc('nx_public_stats');if(ps.error)dg('servidor','nx_public_stats: '+ps.error.message,'consulta pública');S.pubst=!ps.error&&ps.data&&typeof ps.data==='object'?ps.data:(S.pubst||null)}catch(e){S.pubst=S.pubst||null}   /* totales de la red para la portada (el Logbook es privado para visitantes) */
@@ -101,20 +116,29 @@ function nxMayWrite(coll,owner,op){if(coll==='audit')return op==='w'&&isStaff(me
   if(k==='shared')return op==='w'?((mine&&['res','log','tx'].includes(coll))||has):((mine&&coll==='res')||has);
   return mine||has}
 async function cloudPush(){if(!CL.on||!CL.uid||!CL.loaded)return;if(CL.busy){CL.dirty=true;return}CL.busy=true;CL.dirty=false;const sb=CL.sb;
-  try{const cur=docsOf(),up=[],del={};
+  try{const cur=docsOf(),up=[],del={},bad=[];   /* bad: colecciones que el servidor rechaza por permisos (RLS) aunque la web las diera por permitidas */
     cur.forEach((d,k)=>{const js=JSON.stringify(d.data);if(CL.snap.get(k)!==js)up.push({coll:d.coll,id:d.id,owner:d.owner,data:d.data})});
     CL.snap.forEach((_,k)=>{if(!cur.has(k)){const i=k.indexOf('|');(del[k.slice(0,i)]=del[k.slice(0,i)]||[]).push(k.slice(i+1))}});
     const rls=r=>r&&r.error&&/row-level security/i.test(r.error.message||'');
+    /* La auditoría solo se AÑADE: se inserta (no upsert). Un upsert exige poder LEER la fila y los niveles de staff sin permiso «sistema» no leen la auditoría, así que cada acción suya (aprobar un vuelo, etc.) hacía fallar el guardado con «row-level security». */
+    const ua=[];for(let i=up.length-1;i>=0;i--)if(up[i].coll==='audit')ua.push(up.splice(i,1)[0]);
+    if(ua.length){let r=await sb.from('nx_docs').insert(ua);if(r.error&&r.error.code==='23505')r=await sb.from('nx_docs').upsert(ua,{onConflict:'coll,id'});
+      if(r.error){if(rls(r))bad.push('audit');else throw r.error}}
     for(let i=0;i<up.length;i+=200){let ch=up.slice(i,i+200),r=await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'});
       if(rls(r)){ch=ch.filter(x=>nxMayWrite(x.coll,x.owner,'w'));console.warn('RLS: se omiten datos sin permiso:',[...new Set(up.filter(x=>!ch.includes(x)).map(x=>x.coll))].join(', '));r=ch.length?await sb.from('nx_docs').upsert(ch,{onConflict:'coll,id'}):{}}
+      if(rls(r)){   /* sigue rechazado: se prueba colección a colección para guardar lo que sí se puede y saber qué falla */
+        const by={};ch.forEach(x=>(by[x.coll]=by[x.coll]||[]).push(x));r={};
+        for(const c of Object.keys(by)){const rr=await sb.from('nx_docs').upsert(by[c],{onConflict:'coll,id'});if(rr.error){if(rls(rr))bad.push(c);else throw rr.error}}}
       if(r.error)throw r.error}
     for(const c of Object.keys(del)){let ids=del[c],r=await sb.from('nx_docs').delete().eq('coll',c).in('id',ids);
       if(rls(r)){ids=nxMayWrite(c,null,'d')?ids:[];r=ids.length?await sb.from('nx_docs').delete().eq('coll',c).in('id',ids):{}}
+      if(rls(r)){bad.push(c+' (borrado)');r={}}
       if(r.error)throw r.error}
     for(const p of S.pilots){const row=pilotRows(p),js=JSON.stringify(row);if(CL.psnap[p.id]===js)continue;
       CL.pc=null;const a=await sb.from('profiles').update(Object.assign({data:row.data},row.cols)).eq('id',p.uid);if(a.error)throw a.error;
       const b=await sb.from('profile_private').upsert({id:p.uid,data:row.priv});if(b.error)throw b.error}
     cur.forEach((d,k)=>CL.snap.set(k,JSON.stringify(d.data)));CL.snap.forEach((_,k)=>{if(!cur.has(k))CL.snap.delete(k)});S.pilots.forEach(p=>CL.psnap[p.id]=psnapOf(p));
+    if(bad.length)throw new Error(t('Sin permiso en el servidor para guardar: ','No server permission to save: ')+[...new Set(bad)].join(', ')+' (row-level security)')
   }catch(e){const m=(e&&e.message)||String(e);toast(t('No se pudo guardar en la base de datos: ','Could not save to the database: ')+m);dg('guardado',m,'guardado en la nube');try{await cloudPull();render()}catch(x){}}
   finally{CL.busy=false;if(CL.dirty)cloudSaveSoon()}}
 /* «Recordarme»: con la casilla marcada la sesión se guarda en el dispositivo; sin marcar, solo hasta cerrar el navegador */
@@ -126,7 +150,7 @@ const remStore={getItem:k=>{try{return sessionStorage.getItem(k)??localStorage.g
   removeItem:k=>{try{sessionStorage.removeItem(k);localStorage.removeItem(k)}catch(e){}}};
 function cloudSaveSoon(){clearTimeout(CL.timer);CL.timer=setTimeout(cloudPush,500)}
 async function cloudStart(){const c=window.NX_CFG||{};if(!(c.supabaseUrl&&c.anonKey))return false;
-  try{await loadSB();CL.sb=window.supabase.createClient(c.supabaseUrl,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storage:remStore}});CL.on=true;
+  try{await loadSB();CL.sb=window.supabase.createClient(c.supabaseUrl,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storage:remStore},global:{fetch:nxFetch}});CL.on=true;
     CL.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{if(window.nxRecMode!=='ok'){window.nxRecMode='ok';if(location.hash==='#nueva-clave')render();else location.hash='nueva-clave'}},900)});
     const r=await CL.sb.auth.getSession();const u=r.data&&r.data.session&&r.data.session.user;CL.uid=u?u.id:null;CL.email=u?u.email:'';
     cloudBlank();await cloudPull();

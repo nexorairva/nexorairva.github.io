@@ -72,8 +72,8 @@ document.addEventListener('change',async e=>{const x=e.target;if(!x)return;
     try{bnSet(m[1],await bnStore(b))}catch(er){bnSet(m[1],bnCur(m[1]));toast(t('No se pudo cargar la imagen.','Could not load the image.'))}}});
 async function bnMake(){const c=await bnCanvas();if(!c){toast(t('No se pudo generar el banner.','Could not generate the banner.'));return null}return bnBlob(c)}
 Object.assign(A,{
- bnasg:async()=>{const d=bnD(),b=await bnMake();if(!b)return;const u=await bnStore(b);if(!u)return;
-  if(!d.id){ if(d.k==='n'){bnSet('n',u);const f=document.getElementById('bnf-n');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});toast(t('Banner puesto en el formulario de la noticia. Escribe el título y publica.','Banner set in the news form. Write the title and publish.'))}
+ bnasg:async()=>{const d=bnD();if(!can(d.k==='n'?'noticias':'operaciones'))return toast(t('Con tu rol no puedes asignar banners a esto. Descarga el JPG y pásaselo a quien lo publique.','Your role cannot assign banners here. Download the JPG and pass it to whoever publishes it.'));const b=await bnMake();if(!b)return;const u=await bnStore(b);if(!u)return;
+  if(!d.id){ if(d.k==='n'){bnSet('n',u);const f=document.getElementById('bnf-n');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});toast(t('Banner puesto en el formulario de la noticia (Staff → Noticias). Escribe el título y publica.','Banner set in the news form (Staff → News). Write the title and publish.'))}
     else if(d.k==='t'){if(!ui.tb||ui.tb.id)ui.tb=tbNew();ui.tb.banner=u;toast(t('Banner puesto en el editor de un tour nuevo (Staff → Operaciones → Tours).','Banner set in the new-tour editor (Staff → Operations → Tours).'))}
     else{bnSet('e',u);toast(t('Banner puesto en el formulario de evento nuevo (Staff → Operaciones → Eventos).','Banner set in the new-event form (Staff → Operations → Events).'))}return}
   const it=d.k==='n'?S.news.find(x=>x.id===d.id):d.k==='t'?(S.tours||[]).find(x=>x.id===d.id):(S.events||[]).find(x=>x.id===d.id);if(!it)return toast(t('No se encuentra ese elemento.','Item not found.'));
