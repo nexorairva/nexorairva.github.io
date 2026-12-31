@@ -1,0 +1,38 @@
+/* ===== Discord: vincular la cuenta y recibir el rol de piloto =====
+   El piloto pulsa «Vincular Discord» e inicia sesión con Discord (Supabase añade esa identidad a su cuenta; no crea otra cuenta).
+   Después la web manda su sesión al script del hosting (api.nexoraair.com/discord-rol.php). Ese script NO se fía del navegador: pregunta a
+   Supabase quién es la sesión, qué cuenta de Discord tiene vinculada y si su alta está aprobada, y solo entonces da el rol con el bot.
+   Sin cambios de esquema ni claves en la web. */
+const DR_URL='https://api.nexoraair.com/discord-rol.php';
+const DRS={linked:null,busy:false,msg:'',ok:false,loading:false};
+const drMsgs={rol_dado:['¡Listo! Ya tienes el rol de piloto en el Discord de NEXORA AIR.','Done! You now have the pilot role on the NEXORA AIR Discord.'],
+  sin_vinculo:['Primero vincula tu cuenta de Discord.','Link your Discord account first.'],
+  no_activo:['Tu alta todavía no está aprobada: cuando lo esté, vuelve a pulsar este botón.','Your sign-up is not approved yet: once it is, press this button again.'],
+  no_en_servidor:['Todavía no estás en el servidor de Discord. Pulsa «Abrir Discord», únete y vuelve a pulsar este botón.','You are not on the Discord server yet. Press “Open Discord”, join and press this button again.'],
+  espera:['Espera unos segundos y vuelve a intentarlo.','Wait a few seconds and try again.'],
+  sesion:['Vuelve a iniciar sesión en la web y prueba otra vez.','Sign in to the website again and retry.']};
+const drMsg=j=>{const m=drMsgs[j&&j.motivo];return m?t(m[0],m[1]):t('No se pudo dar el rol ahora mismo. Avisa al staff por Discord.','The role could not be given right now. Tell the staff on Discord.')};
+const drPaint=()=>{if(typeof nxPaint==='function')nxPaint();else render()};
+async function drLoad(){if(DRS.loading||!CL.on||!CL.sb||!CL.uid)return;DRS.loading=true;
+  try{const r=await CL.sb.auth.getUserIdentities();const L=(r.data&&r.data.identities)||[];DRS.linked=L.some(i=>i.provider==='discord')}catch(e){DRS.linked=false}
+  DRS.loading=false;drPaint();
+  /* al volver de Discord tras vincular, se pide el rol una sola vez sin que el piloto tenga que pulsar nada */
+  let pend=false;try{pend=sessionStorage.getItem('nx-dc-pend')==='1';if(pend)sessionStorage.removeItem('nx-dc-pend')}catch(e){}
+  if(pend&&DRS.linked)A.drrol()}
+function drCard(){if(!(S.session&&CL.on&&CL.sb&&CL.uid))return '';
+  if(DRS.linked===null){drLoad();return ''}
+  const l=DRS.linked,join=typeof dcLink==='function'?dcLink():'';
+  return card(t('Discord y rol de piloto','Discord and pilot role'),`<div class="pad stack">
+    <p class="muted" style="margin:0">${l?t('Tu cuenta de Discord está vinculada. Si todavía no tienes el rol de piloto en el servidor, pídelo aquí: se da solo si tu alta está aprobada.','Your Discord account is linked. If you do not have the pilot role on the server yet, ask for it here: it is only given if your sign-up is approved.'):t('Vincula tu cuenta de Discord para recibir automáticamente el rol de piloto de NEXORA AIR en el servidor. Tienes que estar dentro del servidor de Discord.','Link your Discord account to automatically receive the NEXORA AIR pilot role on the server. You must be on the Discord server.')}</p>
+    ${DRS.msg?`<p style="margin:0"><b>${esc(DRS.msg)}</b></p>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${l?btn(DRS.busy?t('Comprobando…','Checking…'):t('Pedir mi rol de piloto','Ask for my pilot role'),'drrol','','pri sm'):btn(t('Vincular Discord','Link Discord'),'drvinc','','pri sm')}${join}</div></div>`)}
+A.drvinc=async()=>{if(!(CL.on&&CL.sb&&CL.uid))return;
+  try{sessionStorage.setItem('nx-dc-pend','1')}catch(e){}
+  const r=await CL.sb.auth.linkIdentity({provider:'discord',options:{redirectTo:location.origin+location.pathname+'#p-perfil'}});
+  if(r.error){try{sessionStorage.removeItem('nx-dc-pend')}catch(e){}toast(t('No se pudo vincular Discord: ','Could not link Discord: ')+(r.error.message||''))}};
+A.drrol=async()=>{if(DRS.busy)return;DRS.busy=true;DRS.msg='';drPaint();
+  try{const s=(await CL.sb.auth.getSession()).data.session;if(!s)throw new Error('sesion');
+    const r=await fetch(DR_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:s.access_token})});
+    const j=await r.json();DRS.ok=!!j.ok;DRS.msg=drMsg(j)}
+  catch(e){DRS.ok=false;DRS.msg=t('No se pudo conectar con el servicio de Discord. Inténtalo de nuevo en un minuto.','Could not reach the Discord service. Try again in a minute.')}
+  DRS.busy=false;drPaint()};
