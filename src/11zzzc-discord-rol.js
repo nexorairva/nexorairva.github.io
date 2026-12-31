@@ -39,3 +39,10 @@ A.drrol=async()=>{if(DRS.busy)return;DRS.busy=true;DRS.msg='';drPaint();
   DRS.busy=false;drPaint()};
 /* Al volver de Discord, Supabase devuelve la web sin el #p-perfil: si había un vínculo en marcha, se te lleva al perfil, donde se pide el rol */
 setInterval(()=>{try{if(sessionStorage.getItem('nx-dc-pend')==='1'&&CL.uid&&S.session&&location.hash!=='#p-perfil')location.hash='p-perfil'}catch(e){}},1500);
+/* Aviso en el Inicio del portal para el piloto activo que aún no ha vinculado Discord (desaparece al vincular; «Ahora no» lo oculta 30 días en este navegador) */
+const drNo=()=>{try{return Date.now()-(+localStorage.getItem('nx-dc-no')||0)<30*864e5}catch(e){return false}};
+function drBanner(){if(!(S.session&&CL.on&&CL.sb&&CL.uid)||drNo())return '';const p=me();if(!p||p.status!=='Active')return '';
+  if(DRS.linked===null){drLoad();return ''}
+  if(DRS.linked)return '';
+  return `<div class="card pad" style="border-color:var(--lime,#7ED321)"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div style="min-width:220px;flex:1"><b>${t('Vincula tu Discord y recibe tu rol de piloto','Link your Discord and get your pilot role')}</b><div class="muted" style="font-size:.92rem">${t('Un clic: inicias sesión con Discord y el rol de piloto de NEXORA AIR se te da solo en el servidor.','One click: sign in with Discord and the NEXORA AIR pilot role is given to you on the server automatically.')}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Vincular Discord','Link Discord'),'drvinc','','pri sm')}${btn(t('Ahora no','Not now'),'drno','','sm')}</div></div></div>`}
+A.drno=()=>{try{localStorage.setItem('nx-dc-no',String(Date.now()))}catch(e){}render()};
