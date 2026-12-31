@@ -14,13 +14,13 @@ const drMsgs={rol_dado:['¡Listo! Ya tienes el rol de piloto en el Discord de NE
 const drMsg=j=>{const m=drMsgs[j&&j.motivo];return m?t(m[0],m[1]):t('No se pudo dar el rol ahora mismo. Avisa al staff por Discord.','The role could not be given right now. Tell the staff on Discord.')};
 const drPaint=()=>{if(typeof nxPaint==='function')nxPaint();else render()};
 async function drLoad(){if(DRS.loading||!CL.on||!CL.sb||!CL.uid)return;DRS.loading=true;
-  try{const r=await CL.sb.auth.getUserIdentities();const L=(r.data&&r.data.identities)||[];DRS.linked=L.some(i=>i.provider==='discord')}catch(e){DRS.linked=false}
+  try{const r=await Promise.race([CL.sb.auth.getUserIdentities(),new Promise((_,no)=>setTimeout(()=>no(new Error('tiempo')),8000))]);const L=(r.data&&r.data.identities)||[];DRS.linked=L.some(i=>i.provider==='discord')}catch(e){DRS.linked=false}
   DRS.loading=false;drPaint();
   /* al volver de Discord tras vincular, se pide el rol una sola vez sin que el piloto tenga que pulsar nada */
   let pend=false;try{pend=sessionStorage.getItem('nx-dc-pend')==='1';if(pend)sessionStorage.removeItem('nx-dc-pend')}catch(e){}
   if(pend&&DRS.linked)A.drrol()}
 function drCard(){if(!(S.session&&CL.on&&CL.sb&&CL.uid))return '';
-  if(DRS.linked===null){drLoad();return ''}
+  if(DRS.linked===null){drLoad();return card(t('Discord y rol de piloto','Discord and pilot role'),`<div class="pad"><p class="muted" style="margin:0">${t('Comprobando tu cuenta de Discord…','Checking your Discord account…')}</p></div>`)}
   const l=DRS.linked,join=typeof dcLink==='function'?dcLink():'';
   return card(t('Discord y rol de piloto','Discord and pilot role'),`<div class="pad stack">
     <p class="muted" style="margin:0">${l?t('Tu cuenta de Discord está vinculada. Si todavía no tienes el rol de piloto en el servidor, pídelo aquí: se da solo si tu alta está aprobada.','Your Discord account is linked. If you do not have the pilot role on the server yet, ask for it here: it is only given if your sign-up is approved.'):t('Vincula tu cuenta de Discord para recibir automáticamente el rol de piloto de NEXORA AIR en el servidor. Tienes que estar dentro del servidor de Discord.','Link your Discord account to automatically receive the NEXORA AIR pilot role on the server. You must be on the Discord server.')}</p>
@@ -36,3 +36,5 @@ A.drrol=async()=>{if(DRS.busy)return;DRS.busy=true;DRS.msg='';drPaint();
     const j=await r.json();DRS.ok=!!j.ok;DRS.msg=drMsg(j)}
   catch(e){DRS.ok=false;DRS.msg=t('No se pudo conectar con el servicio de Discord. Inténtalo de nuevo en un minuto.','Could not reach the Discord service. Try again in a minute.')}
   DRS.busy=false;drPaint()};
+/* Al volver de Discord, Supabase devuelve la web sin el #p-perfil: si había un vínculo en marcha, se te lleva al perfil, donde se pide el rol */
+setInterval(()=>{try{if(sessionStorage.getItem('nx-dc-pend')==='1'&&CL.uid&&S.session&&location.hash!=='#p-perfil')location.hash='p-perfil'}catch(e){}},1500);
