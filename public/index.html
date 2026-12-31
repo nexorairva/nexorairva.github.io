@@ -1341,7 +1341,7 @@ function vDash(){ui.opsSearch=false;const p=me(),s=stats(p.id),rs=myRes(p.id),nx
    live:`<div class="dlive">${liveCard({trail:p.id})}</div>`,dc:dcCard(1)};
   const nuev=S.notes.filter(n=>n.to===p.id).slice(-4).reverse(),pos=rankList('gen').findIndex(x=>x.p.id===p.id);
   const mine=S.log.filter(e=>e.pilot===p.id),rev=mine.filter(e=>e.status==='En revisión').length,mo=inW(lE(p.id),win('month'));
-  return opsBar('portal')+head(t('Centro de operaciones','Operations Center'),t('Hola, ','Hello, ')+esc(p.name.split(' ')[0])+'. '+t('Lo que vuelas, lo que falta por hacer y todo para preparar tu próximo vuelo. Cancelación libre hasta la salida, incluso tras el check-in.','What you are flying, what is left to do and everything to prepare your next flight. Free cancellation until departure, even after check-in.'),`<button class="btn sm" data-a="edit">${ui.edit?t('Terminar','Done'):t('Personalizar','Customize')}</button>`)+
+  return opsBar('portal')+head(t('Centro de operaciones','Operations Center'),t('Hola, ','Hello, ')+esc(p.name.split(' ')[0])+'. '+t('Lo que vuelas, lo que falta por hacer y todo para preparar tu próximo vuelo. Cancelación libre hasta la salida, incluso tras el check-in.','What you are flying, what is left to do and everything to prepare your next flight. Free cancellation until departure, even after check-in.'),`<button class="btn sm" data-a="edit">${ui.edit?t('Terminar','Done'):t('Personalizar','Customize')}</button>`)+(typeof drBanner==='function'?drBanner():'')+
   `<div class="tiles card"><div><b>${rs.length}</b><span>${t('reservas activas','active bookings')}</span></div><div><b style="font-size:1.3rem">${nx?fdt(nx.depTs):'—'}</b><span>${t('próxima salida','next departure')}</span></div><div><b>${rev}</b><span>${t('vuelos en revisión','flights under review')}</span></div><div><b>${mo.length}</b><span>${t('vuelos este mes','flights this month')}</span></div></div>
   ${(()=>{const a=on('live'),d=on('dc')&&(ui.edit||!!dcGid());return`<div class="top2"><div class="stack">${a?W.live:''}${vpassBlock(p)}${card(t('Mis reservas','My bookings'),rs.length?`<div class="pad stack">${rs.map(bpass).join('')}</div>`:`<div class="empty">${t('Sin vuelos reservados.','No booked flights.')}</div>`)}${recCard(p)}</div><div class="stack">${pilotCard(p,s)}${d?W.dc:''}</div></div>`})()}
   ${hitoStrip()}
@@ -6260,6 +6260,13 @@ A.drrol=async()=>{if(DRS.busy)return;DRS.busy=true;DRS.msg='';drPaint();
   DRS.busy=false;drPaint()};
 /* Al volver de Discord, Supabase devuelve la web sin el #p-perfil: si había un vínculo en marcha, se te lleva al perfil, donde se pide el rol */
 setInterval(()=>{try{if(sessionStorage.getItem('nx-dc-pend')==='1'&&CL.uid&&S.session&&location.hash!=='#p-perfil')location.hash='p-perfil'}catch(e){}},1500);
+/* Aviso en el Inicio del portal para el piloto activo que aún no ha vinculado Discord (desaparece al vincular; «Ahora no» lo oculta 30 días en este navegador) */
+const drNo=()=>{try{return Date.now()-(+localStorage.getItem('nx-dc-no')||0)<30*864e5}catch(e){return false}};
+function drBanner(){if(!(S.session&&CL.on&&CL.sb&&CL.uid)||drNo())return '';const p=me();if(!p||p.status!=='Active')return '';
+  if(DRS.linked===null){drLoad();return ''}
+  if(DRS.linked)return '';
+  return `<div class="card pad" style="border-color:var(--lime,#7ED321)"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div style="min-width:220px;flex:1"><b>${t('Vincula tu Discord y recibe tu rol de piloto','Link your Discord and get your pilot role')}</b><div class="muted" style="font-size:.92rem">${t('Un clic: inicias sesión con Discord y el rol de piloto de NEXORA AIR se te da solo en el servidor.','One click: sign in with Discord and the NEXORA AIR pilot role is given to you on the server automatically.')}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn(t('Vincular Discord','Link Discord'),'drvinc','','pri sm')}${btn(t('Ahora no','Not now'),'drno','','sm')}</div></div></div>`}
+A.drno=()=>{try{localStorage.setItem('nx-dc-no',String(Date.now()))}catch(e){}render()};
 /* ===== boot ===== */
 (async()=>{
   const cloud=await cloudStart();
