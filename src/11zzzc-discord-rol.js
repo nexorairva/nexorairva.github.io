@@ -11,7 +11,7 @@ const drMsgs={rol_dado:['¡Listo! Ya tienes el rol de piloto en el Discord de NE
   no_en_servidor:['Todavía no estás en el servidor de Discord. Pulsa «Abrir Discord», únete y vuelve a pulsar este botón.','You are not on the Discord server yet. Press “Open Discord”, join and press this button again.'],
   espera:['Espera unos segundos y vuelve a intentarlo.','Wait a few seconds and try again.'],
   sesion:['Vuelve a iniciar sesión en la web y prueba otra vez.','Sign in to the website again and retry.']};
-const drMsg=j=>{const m=drMsgs[j&&j.motivo];return m?t(m[0],m[1]):t('No se pudo dar el rol ahora mismo. Avisa al staff por Discord.','The role could not be given right now. Tell the staff on Discord.')};
+const drMsg=j=>{const m=drMsgs[j&&j.motivo];return m?t(m[0],m[1]):t('No se pudo dar el rol ahora mismo. Avisa al staff por Discord.','The role could not be given right now. Tell the staff on Discord.')+(j&&/^[a-z_]{3,20}$/.test(j.motivo||'')?' ['+j.motivo+']':'')};
 /* nxPaint se aplaza hasta 8 s tras cualquier clic (para no molestar al escribir): aquí el piloto acaba de pulsar un botón y tiene que ver la respuesta al instante, salvo que esté escribiendo en un campo o haya una ventana abierta */
 const drPaint=()=>{const a=document.activeElement;if((a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||document.querySelector('#modal .bg')){if(typeof nxPaint==='function')nxPaint();return}const y=window.scrollY;render();if(window.scrollY!==y)window.scrollTo(0,y)};
 async function drLoad(){if(DRS.loading||!CL.on||!CL.sb||!CL.uid)return;DRS.loading=true;
